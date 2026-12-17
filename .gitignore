@@ -1,0 +1,187 @@
+# =========================================================
+# Agentic Knowledge Assistant
+# =========================================================
+
+# ---------------------------------------------------------
+# Local document data
+# 取得資料、利用者文書、会話DBには業務情報が含まれ得るため追跡しない
+# ---------------------------------------------------------
+data/**
+*.sqlite3
+*.sqlite3-wal
+*.sqlite3-shm
+
+# 評価caseは追跡するが、モデル出力を含む実行結果は追跡しない
+evals/public-corpus/runs/**
+evals/public-corpus/retrieval-runs/**
+
+input/**
+!input/
+!input/**/
+!input/**/.gitkeep
+!input/**/README.md
+
+raw/**
+processed/**
+interim/**
+external/**
+
+# Downloaded files / archives
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+*.7z
+*.rar
+
+# Large tabular / array data
+*.csv
+*.tsv
+*.xlsx
+*.xls
+*.parquet
+*.feather
+*.pkl
+*.pickle
+*.joblib
+*.npy
+*.npz
+*.h5
+*.hdf5
+
+# ---------------------------------------------------------
+# Models / checkpoints
+# ---------------------------------------------------------
+models/
+
+checkpoints/
+weights/
+*.ckpt
+*.pt
+*.pth
+*.onnx
+*.bin
+*.safetensors
+*.model
+*.cbm
+*.lgb
+*.xgb
+
+# ---------------------------------------------------------
+# Experiment outputs
+# ---------------------------------------------------------
+outputs/**
+!outputs/
+!outputs/**/
+!outputs/**/.gitkeep
+
+# 一時的な出力物は公開対象にせず、必要な結果は正本の文書へ転記する
+output/
+results/
+result/
+runs/
+
+# Commit run metadata, but keep generated submission files local.
+!outputs/runs/
+!outputs/runs/**/
+!outputs/runs/**/run_metadata.json
+!outputs/runs/**/evaluation_summary.json
+
+artifacts/
+mlruns/
+wandb/
+lightning_logs/
+tensorboard/
+logs/
+*.log
+
+# ---------------------------------------------------------
+# Secrets / credentials
+# ---------------------------------------------------------
+.env
+.env.*
+!.env.example
+
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+
+# ---------------------------------------------------------
+# Python
+# ---------------------------------------------------------
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+.venv/
+venv/
+env/
+ENV/
+
+# ---------------------------------------------------------
+# Jupyter / notebooks
+# ---------------------------------------------------------
+.ipynb_checkpoints/
+*.nbconvert.ipynb
+/notebooks/*.ipynb
+
+# ---------------------------------------------------------
+# OS / editor
+# ---------------------------------------------------------
+.DS_Store
+Thumbs.db
+
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# ---------------------------------------------------------
+# Build / cache
+# ---------------------------------------------------------
+.cache/
+cache/
+tmp/
+temp/
+build/
+dist/
+*.egg-info/
+
+# Node / frontend
+node_modules/
+.vite/
+*.tsbuildinfo
+
+# ---------------------------------------------------------
+# Coverage
+# ---------------------------------------------------------
+coverage/
+.coverage
+htmlcov/
+
+# ---------------------------------------------------------
+# Spec Kit / agent integration
+# ---------------------------------------------------------
+# Spec Kitが生成したskillだけを共有し、将来追加されるagent固有stateは除外する
+# agent用directoryには端末固有情報やcredentialが入る可能性があるためである
+.agents/*
+!.agents/skills/
+!.agents/skills/**
+
+# IDEや個人環境にだけ適用するPoetry設定
+/poetry.toml
+
+# Agentのlocal-only設定
+CLAUDE.local.md
+.claude/settings.local.json
+.agent-handoff.md
+/.ai/reviews/
+/.codex/
+/.publication-*.md

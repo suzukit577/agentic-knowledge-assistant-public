@@ -1,0 +1,201 @@
+{
+  "schema_version": 1,
+  "corpus_id": "digital-agency-guidelines",
+  "corpus_version": "2026-07-15",
+  "cases": [
+    {
+      "case_id": "retrieval_exact_ds100",
+      "category": "exact_identifier",
+      "split": "calibration",
+      "query": "DS-100の構成",
+      "expected_document_ids": ["doc_757d9db5f375f04b513d9c541ef4500c65a89ab0e6111cf3a5b877f7e61c2eff"],
+      "expected_chunks": [{"document_id": "doc_757d9db5f375f04b513d9c541ef4500c65a89ab0e6111cf3a5b877f7e61c2eff", "required_terms": ["標準ガイドライン群"]}]
+    },
+    {
+      "case_id": "retrieval_exact_ds110",
+      "category": "exact_identifier",
+      "split": "calibration",
+      "query": "DS-110の目的",
+      "expected_document_ids": ["doc_b12ef0445b2b6ce823d277aafc46f3d991b997e2cdd5d57dad59aef23fd92dee"],
+      "expected_chunks": [{"document_id": "doc_b12ef0445b2b6ce823d277aafc46f3d991b997e2cdd5d57dad59aef23fd92dee", "required_terms": ["標準ガイドライン"]}]
+    },
+    {
+      "case_id": "retrieval_exact_ds120",
+      "category": "exact_identifier",
+      "query": "DS-120のサービスデザイン",
+      "expected_document_ids": ["doc_47a027be58578352c321a071ab020799ef9f0f647b1f47654fbed5c1084c3bae"],
+      "expected_chunks": [{"document_id": "doc_47a027be58578352c321a071ab020799ef9f0f647b1f47654fbed5c1084c3bae", "required_terms": ["サービスデザイン"]}]
+    },
+    {
+      "case_id": "retrieval_exact_ds130",
+      "category": "exact_identifier",
+      "query": "DS-130の用語定義",
+      "expected_document_ids": ["doc_fa30de3a63c51befb4599a1ef137a5c50794bf4619002c8b6b8912d0377bd676"],
+      "expected_chunks": [{"document_id": "doc_fa30de3a63c51befb4599a1ef137a5c50794bf4619002c8b6b8912d0377bd676", "required_terms": ["用語"]}]
+    },
+    {
+      "case_id": "retrieval_exact_wbs",
+      "category": "exact_identifier",
+      "query": "WBS例の管理項目",
+      "expected_document_ids": ["doc_74d058b7649a40a6385d77546d827f8a23b90571d5214a09dbb99567c869ca31"],
+      "expected_chunks": [{"document_id": "doc_74d058b7649a40a6385d77546d827f8a23b90571d5214a09dbb99567c869ca31", "required_terms": ["WBS"]}]
+    },
+    {
+      "case_id": "retrieval_exact_pjmo",
+      "category": "exact_identifier",
+      "query": "PJMOとPMOの用語説明",
+      "expected_document_ids": ["doc_fa30de3a63c51befb4599a1ef137a5c50794bf4619002c8b6b8912d0377bd676"],
+      "expected_chunks": [{"document_id": "doc_fa30de3a63c51befb4599a1ef137a5c50794bf4619002c8b6b8912d0377bd676", "required_terms": ["PJMO", "PMO"]}]
+    },
+    {
+      "case_id": "retrieval_paraphrase_commentary",
+      "category": "paraphrase",
+      "split": "calibration",
+      "query": "標準文書の各項目を詳しく読み解く解説資料",
+      "expected_document_ids": ["doc_b12ef0445b2b6ce823d277aafc46f3d991b997e2cdd5d57dad59aef23fd92dee"],
+      "expected_chunks": [{"document_id": "doc_b12ef0445b2b6ce823d277aafc46f3d991b997e2cdd5d57dad59aef23fd92dee", "required_terms": ["解説"]}]
+    },
+    {
+      "case_id": "retrieval_paraphrase_practical",
+      "category": "paraphrase",
+      "split": "calibration",
+      "query": "行政情報システムを実務で進めるためのノウハウ",
+      "expected_document_ids": ["doc_47a027be58578352c321a071ab020799ef9f0f647b1f47654fbed5c1084c3bae"],
+      "expected_chunks": [{"document_id": "doc_47a027be58578352c321a071ab020799ef9f0f647b1f47654fbed5c1084c3bae", "required_terms": ["実践"]}]
+    },
+    {
+      "case_id": "retrieval_paraphrase_glossary",
+      "category": "paraphrase",
+      "query": "標準体系で使われる言葉の意味を調べたい",
+      "expected_document_ids": ["doc_fa30de3a63c51befb4599a1ef137a5c50794bf4619002c8b6b8912d0377bd676"],
+      "expected_chunks": [{"document_id": "doc_fa30de3a63c51befb4599a1ef137a5c50794bf4619002c8b6b8912d0377bd676", "required_terms": ["用語"]}]
+    },
+    {
+      "case_id": "retrieval_paraphrase_user_centered",
+      "category": "paraphrase",
+      "query": "住民のニーズを調べて行政サービスを改善する進め方",
+      "expected_document_ids": ["doc_47a027be58578352c321a071ab020799ef9f0f647b1f47654fbed5c1084c3bae"],
+      "expected_chunks": [{"document_id": "doc_47a027be58578352c321a071ab020799ef9f0f647b1f47654fbed5c1084c3bae", "required_terms": ["利用者中心"]}]
+    },
+    {
+      "case_id": "retrieval_paraphrase_risk",
+      "category": "paraphrase",
+      "query": "プロジェクトの不確実性を評価して記録する表",
+      "expected_document_ids": ["doc_79b85deda2839788925e94225ced929343a76f03cca39d35071375d4bc717556"],
+      "expected_chunks": [{"document_id": "doc_79b85deda2839788925e94225ced929343a76f03cca39d35071375d4bc717556", "required_terms": ["リスク"]}]
+    },
+    {
+      "case_id": "retrieval_paraphrase_requirements",
+      "category": "paraphrase",
+      "query": "機能と非機能の要求を整理する文書のひな型",
+      "expected_document_ids": ["doc_87e185ebf82926ca1664684d2587d39f930eb7919195806316e6d307fecc7d37"],
+      "expected_chunks": [{"document_id": "doc_87e185ebf82926ca1664684d2587d39f930eb7919195806316e6d307fecc7d37", "required_terms": ["非機能要件"]}]
+    },
+    {
+      "case_id": "retrieval_titleless_structure",
+      "category": "titleless",
+      "split": "calibration",
+      "query": "政府情報システムの標準体系はどんな文書で構成されますか",
+      "expected_document_ids": ["doc_757d9db5f375f04b513d9c541ef4500c65a89ab0e6111cf3a5b877f7e61c2eff"],
+      "expected_chunks": [{"document_id": "doc_757d9db5f375f04b513d9c541ef4500c65a89ab0e6111cf3a5b877f7e61c2eff", "required_terms": ["標準ガイドライン群"]}]
+    },
+    {
+      "case_id": "retrieval_titleless_rules",
+      "category": "titleless",
+      "split": "calibration",
+      "query": "標準ガイドラインの規定を項目ごとに確認したい",
+      "expected_document_ids": ["doc_b12ef0445b2b6ce823d277aafc46f3d991b997e2cdd5d57dad59aef23fd92dee"],
+      "expected_chunks": [{"document_id": "doc_b12ef0445b2b6ce823d277aafc46f3d991b997e2cdd5d57dad59aef23fd92dee", "required_terms": ["規定"]}]
+    },
+    {
+      "case_id": "retrieval_titleless_workplan",
+      "category": "titleless",
+      "query": "作業の担当者と開始日と終了日を一覧で管理したい",
+      "expected_document_ids": ["doc_74d058b7649a40a6385d77546d827f8a23b90571d5214a09dbb99567c869ca31"],
+      "expected_chunks": [{"document_id": "doc_74d058b7649a40a6385d77546d827f8a23b90571d5214a09dbb99567c869ca31", "required_terms": ["開始日", "終了日"]}]
+    },
+    {
+      "case_id": "retrieval_titleless_risk_columns",
+      "category": "titleless",
+      "query": "リスクの発生可能性や影響度を記録する項目",
+      "expected_document_ids": ["doc_79b85deda2839788925e94225ced929343a76f03cca39d35071375d4bc717556"],
+      "expected_chunks": [{"document_id": "doc_79b85deda2839788925e94225ced929343a76f03cca39d35071375d4bc717556", "required_terms": ["発生確率", "影響度"]}]
+    },
+    {
+      "case_id": "retrieval_titleless_template_sections",
+      "category": "titleless",
+      "query": "要件を定義するときの標準的な章立て",
+      "expected_document_ids": ["doc_87e185ebf82926ca1664684d2587d39f930eb7919195806316e6d307fecc7d37"],
+      "expected_chunks": [{"document_id": "doc_87e185ebf82926ca1664684d2587d39f930eb7919195806316e6d307fecc7d37", "required_terms": ["要件定義"]}]
+    },
+    {
+      "case_id": "retrieval_titleless_terms_slides",
+      "category": "titleless",
+      "query": "標準ガイドライン独自の考え方を図で説明した資料",
+      "expected_document_ids": ["doc_9be6b1ce8ad90b15526cf2a71fd4ddec8759388a2427592f788f369b73b358ef"],
+      "expected_chunks": [{"document_id": "doc_9be6b1ce8ad90b15526cf2a71fd4ddec8759388a2427592f788f369b73b358ef", "required_terms": ["PMO"]}]
+    },
+    {
+      "case_id": "retrieval_multi_ds100_ds110",
+      "category": "multi_document",
+      "split": "calibration",
+      "query": "DS-100とDS-110の役割を比較したい",
+      "expected_document_ids": ["doc_757d9db5f375f04b513d9c541ef4500c65a89ab0e6111cf3a5b877f7e61c2eff", "doc_b12ef0445b2b6ce823d277aafc46f3d991b997e2cdd5d57dad59aef23fd92dee"],
+      "expected_chunks": [
+        {"document_id": "doc_757d9db5f375f04b513d9c541ef4500c65a89ab0e6111cf3a5b877f7e61c2eff", "required_terms": ["標準ガイドライン群"]},
+        {"document_id": "doc_b12ef0445b2b6ce823d277aafc46f3d991b997e2cdd5d57dad59aef23fd92dee", "required_terms": ["規定"]}
+      ]
+    },
+    {
+      "case_id": "retrieval_multi_ds110_ds120",
+      "category": "multi_document",
+      "split": "calibration",
+      "query": "DS-110とDS-120の使い方の違い",
+      "expected_document_ids": ["doc_b12ef0445b2b6ce823d277aafc46f3d991b997e2cdd5d57dad59aef23fd92dee", "doc_47a027be58578352c321a071ab020799ef9f0f647b1f47654fbed5c1084c3bae"],
+      "expected_chunks": [
+        {"document_id": "doc_b12ef0445b2b6ce823d277aafc46f3d991b997e2cdd5d57dad59aef23fd92dee", "required_terms": ["規定"]},
+        {"document_id": "doc_47a027be58578352c321a071ab020799ef9f0f647b1f47654fbed5c1084c3bae", "required_terms": ["実践"]}
+      ]
+    },
+    {
+      "case_id": "retrieval_multi_rule_practice",
+      "category": "multi_document",
+      "query": "標準の規定と実務上の進め方を横断して確認したい",
+      "expected_document_ids": ["doc_b12ef0445b2b6ce823d277aafc46f3d991b997e2cdd5d57dad59aef23fd92dee", "doc_47a027be58578352c321a071ab020799ef9f0f647b1f47654fbed5c1084c3bae"],
+      "expected_chunks": [
+        {"document_id": "doc_b12ef0445b2b6ce823d277aafc46f3d991b997e2cdd5d57dad59aef23fd92dee", "required_terms": ["規定"]},
+        {"document_id": "doc_47a027be58578352c321a071ab020799ef9f0f647b1f47654fbed5c1084c3bae", "required_terms": ["実践"]}
+      ]
+    },
+    {
+      "case_id": "retrieval_multi_standard_terms",
+      "category": "multi_document",
+      "query": "標準体系の構成と用語定義をそれぞれ確認したい",
+      "expected_document_ids": ["doc_757d9db5f375f04b513d9c541ef4500c65a89ab0e6111cf3a5b877f7e61c2eff", "doc_fa30de3a63c51befb4599a1ef137a5c50794bf4619002c8b6b8912d0377bd676"],
+      "expected_chunks": [
+        {"document_id": "doc_757d9db5f375f04b513d9c541ef4500c65a89ab0e6111cf3a5b877f7e61c2eff", "required_terms": ["標準ガイドライン群"]},
+        {"document_id": "doc_fa30de3a63c51befb4599a1ef137a5c50794bf4619002c8b6b8912d0377bd676", "required_terms": ["用語"]}
+      ]
+    },
+    {
+      "case_id": "retrieval_multi_plan_risk",
+      "category": "multi_document",
+      "query": "作業計画とリスク管理のテンプレートを比較したい",
+      "expected_document_ids": ["doc_74d058b7649a40a6385d77546d827f8a23b90571d5214a09dbb99567c869ca31", "doc_79b85deda2839788925e94225ced929343a76f03cca39d35071375d4bc717556"],
+      "expected_chunks": [
+        {"document_id": "doc_74d058b7649a40a6385d77546d827f8a23b90571d5214a09dbb99567c869ca31", "required_terms": ["開始日"]},
+        {"document_id": "doc_79b85deda2839788925e94225ced929343a76f03cca39d35071375d4bc717556", "required_terms": ["リスク"]}
+      ]
+    },
+    {
+      "case_id": "retrieval_multi_requirements_terms",
+      "category": "multi_document",
+      "query": "要件定義のひな型と用語の説明資料を横断したい",
+      "expected_document_ids": ["doc_87e185ebf82926ca1664684d2587d39f930eb7919195806316e6d307fecc7d37", "doc_9be6b1ce8ad90b15526cf2a71fd4ddec8759388a2427592f788f369b73b358ef"],
+      "expected_chunks": [
+        {"document_id": "doc_87e185ebf82926ca1664684d2587d39f930eb7919195806316e6d307fecc7d37", "required_terms": ["要件定義"]},
+        {"document_id": "doc_9be6b1ce8ad90b15526cf2a71fd4ddec8759388a2427592f788f369b73b358ef", "required_terms": ["PMO"]}
+      ]
+    }
+  ]
+}

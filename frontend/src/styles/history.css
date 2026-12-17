@@ -1,0 +1,199 @@
+/* 会話履歴とlocal状態表示のstyle */
+.scenario-panel {
+  padding: 32px 24px;
+  background: #f4f6f1;
+  border-right: 1px solid var(--line);
+}
+
+.panel-heading h2,
+.conversation-heading h2 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 22px;
+  letter-spacing: -0.025em;
+}
+
+.panel-heading > p:last-child,
+.conversation-heading > div > p:last-child {
+  margin: 10px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.history-panel {
+  position: sticky;
+  top: var(--app-header-height);
+  height: calc(100vh - var(--app-header-height));
+  display: flex;
+  flex-direction: column;
+}
+
+.history-heading {
+  display: grid;
+  gap: 17px;
+}
+
+.new-conversation-button {
+  width: 100%;
+  padding: 11px 14px;
+  color: #f8fff7;
+  background: var(--forest);
+  border: 0;
+  border-radius: 9px;
+  min-height: 42px;
+  font-size: var(--text-control);
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.new-conversation-button:hover:not(:disabled) {
+  background: #0e5b41;
+}
+
+.new-conversation-button:disabled,
+.delete-conversation-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.history-item:disabled {
+  /* 実行中も過去の会話名は読むため、操作不可を低opacityで表さない */
+  cursor: not-allowed;
+}
+
+.history-list {
+  flex: 1 1 auto;
+  min-height: 80px;
+  margin-top: 20px;
+  display: grid;
+  /* Scroll領域へ収める際にrowを縮めると、titleだけが数pxまで潰れる */
+  grid-auto-rows: max-content;
+  align-content: start;
+  gap: 7px;
+  overflow-y: auto;
+}
+
+.history-item {
+  width: 100%;
+  min-height: 70px;
+  padding: 13px 14px;
+  display: grid;
+  gap: 5px;
+  text-align: left;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  cursor: pointer;
+}
+
+.history-item:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.72);
+  border-color: #dce3db;
+}
+
+.history-item-active {
+  background: #fff;
+  border-color: #b9cbaa;
+  box-shadow: 0 5px 18px rgba(29, 51, 41, 0.06);
+}
+
+.history-item strong {
+  overflow: hidden;
+  font-size: var(--text-control);
+  line-height: 1.45;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.history-item span,
+.history-status {
+  color: var(--muted);
+  font-size: var(--text-caption);
+}
+
+.history-status {
+  margin: 8px 2px;
+  line-height: 1.6;
+}
+
+.history-error {
+  margin-top: 14px;
+  padding: 10px 11px;
+  color: #73362a;
+  background: #fff0ec;
+  border: 1px solid #f0c9bf;
+  border-radius: 8px;
+  font-size: var(--text-caption);
+}
+
+.history-error p {
+  margin: 0;
+  line-height: 1.5;
+}
+
+.history-error button {
+  margin-top: 7px;
+  padding: 0;
+  color: currentColor;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid currentColor;
+  font-size: var(--text-caption);
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.system-card {
+  margin-top: auto;
+  padding-top: 22px;
+  border-top: 1px solid var(--line);
+}
+
+.system-card-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #768078;
+  font-size: var(--text-caption);
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.system-card-heading button,
+.clear-button {
+  padding: 0;
+  color: var(--forest);
+  background: none;
+  border: 0;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.system-card dl {
+  margin: 13px 0 0;
+}
+
+.system-card dl div {
+  padding: 8px 0;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px solid #e4e7e2;
+  font-size: var(--text-caption);
+}
+
+.system-card dt {
+  color: #879188;
+}
+
+.system-card dd {
+  margin: 0;
+  max-width: 160px;
+  overflow: hidden;
+  color: #415047;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

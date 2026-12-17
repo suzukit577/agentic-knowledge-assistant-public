@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "corpus_id": "government-interoperability-framework",
+  "corpus_version": "2.3-2026-03-24",
+  "title": "政府相互運用性フレームワーク（GIF）",
+  "landing_page_url": "https://www.digital.go.jp/policies/data_strategy_government_interoperability_framework",
+  "publisher": "デジタル庁",
+  "license_name": "CC0-1.0",
+  "license_url": "https://github.com/digital-go-jp/GIF/blob/201a52fdf6320432bffc5490f2d8fef8cd3d73ce/license",
+  "attribution": "出典：「政府相互運用性フレームワーク（GIF）」（デジタル庁）（https://www.digital.go.jp/policies/data_strategy_government_interoperability_framework）、CC0-1.0（https://github.com/digital-go-jp/GIF/blob/201a52fdf6320432bffc5490f2d8fef8cd3d73ce/license）",
+  "modified_notice": "デジタル庁「政府相互運用性フレームワーク（GIF）」をもとに本プロジェクトが抽出・索引化・要約して作成",
+  "artifacts": [
+    {
+      "logical_id": "gif-2-3",
+      "title": "政府相互運用性フレームワーク（GIF）2.3",
+      "role": "reference_bundle",
+      "source_url": "https://www.digital.go.jp/assets/contents/node/basic_page/field_ref_resources/4e06cf86-4403-47a8-bd67-52f8ea5ec66b/8627b40a/GIF-2.3.zip",
+      "source_updated_at": "2026-03-24",
+      "file_name": "GIF-2.3.zip",
+      "media_type": "application/zip",
+      "sha256": "c157ffba10414ff7f618778bf35d7ec005a02aded9de7418368fc7057c2d4176",
+      "expected_size": 22246079,
+      "max_download_bytes": 26214400,
+      "archive_policy": {
+        "allowed_extensions": [
+          ".docx",
+          ".md",
+          ".pdf",
+          ".pptx",
+          ".svg",
+          ".xlsx",
+          ".xsd",
+          "<none>"
+        ],
+        "max_entries": 150,
+        "max_member_bytes": 8388608,
+        "max_total_bytes": 67108864,
+        "max_compression_ratio": 200
+      }
+    }
+  ]
+}

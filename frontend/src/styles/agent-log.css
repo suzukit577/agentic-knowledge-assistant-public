@@ -1,0 +1,241 @@
+/* 進行中のAgent logとstreaming状態のstyle */
+/* 右カラムは状態を先に示し、詳しい操作は高さを制限したlogへ分離する */
+.agent-log-current {
+  min-height: 56px;
+  padding: 10px 11px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  background: #fff;
+  border: 1px solid #dce3dd;
+  border-radius: 8px;
+}
+
+.agent-log-current-dot {
+  width: 9px;
+  height: 9px;
+  flex: 0 0 auto;
+  background: #7e8b83;
+  border-radius: 50%;
+}
+
+.agent-log-current-dot.status-started {
+  background: var(--forest);
+  box-shadow: 0 0 0 4px rgba(22, 76, 59, 0.1);
+  animation: pulse 1.4s infinite;
+}
+
+.agent-log-current-dot.status-failed {
+  background: #b55d46;
+}
+
+.agent-log-current > div {
+  min-width: 0;
+  flex: 1;
+}
+
+.agent-log-current small,
+.agent-log-current strong {
+  display: block;
+}
+
+.agent-log-current small {
+  color: #79857d;
+  font-size: 10px;
+  font-weight: 750;
+}
+
+.agent-log-current strong {
+  margin-top: 1px;
+  overflow: hidden;
+  color: #2d3b33;
+  font-size: var(--text-caption);
+  font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.agent-log-current-status {
+  color: #66746b;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.agent-progress {
+  margin: 12px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  list-style: none;
+}
+
+.agent-progress li {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: 7px minmax(0, 1fr);
+  align-items: center;
+  gap: 4px;
+  color: #8a948e;
+}
+
+.agent-progress li > span:first-child {
+  width: 7px;
+  height: 7px;
+  background: #d0d6d1;
+  border-radius: 50%;
+}
+
+.agent-progress small {
+  overflow: hidden;
+  font-size: 10px;
+  font-weight: 750;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.agent-progress .progress-completed {
+  color: #53645a;
+}
+
+.agent-progress .progress-completed > span:first-child {
+  background: #7ca24c;
+}
+
+.agent-progress .progress-started {
+  color: var(--forest);
+}
+
+.agent-progress .progress-started > span:first-child {
+  background: var(--forest);
+  box-shadow: 0 0 0 3px rgba(22, 76, 59, 0.1);
+}
+
+.agent-progress .progress-failed > span:first-child {
+  background: #b55d46;
+}
+
+.agent-log-list {
+  max-height: min(44vh, 390px);
+  margin: 16px 0 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  scrollbar-gutter: stable;
+}
+
+.agent-log-list li {
+  padding: 9px 2px;
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr);
+  gap: 8px;
+  border-top: 1px solid #e0e5df;
+}
+
+.agent-log-list time {
+  padding-top: 2px;
+  color: #87928b;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 9px;
+}
+
+.agent-log-list li > div {
+  min-width: 0;
+}
+
+.agent-log-phase {
+  margin-right: 6px;
+  color: #708077;
+  font-size: 9px;
+  font-weight: 850;
+  letter-spacing: 0.05em;
+}
+
+.agent-log-list strong {
+  color: #34443a;
+  font-size: var(--text-caption);
+  font-weight: 750;
+  line-height: 1.45;
+}
+
+.agent-log-list p {
+  margin: 3px 0 0;
+  display: -webkit-box;
+  overflow: hidden;
+  color: #77837b;
+  font-size: 10px;
+  line-height: 1.45;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.request-id {
+  margin: 15px 0 0;
+  color: #66736b;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: var(--text-caption);
+}
+
+.thinking-card {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+}
+
+.thinking-pulse {
+  width: 13px;
+  height: 13px;
+  flex: 0 0 auto;
+  background: var(--lime);
+  border-radius: 50%;
+  box-shadow: 0 0 0 0 rgba(134, 184, 60, 0.4);
+  animation: pulse 1.4s infinite;
+}
+
+.thinking-card strong {
+  font-size: var(--text-control);
+}
+
+.thinking-card p {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: var(--text-caption);
+}
+
+.streaming-answer {
+  border-color: #b9cbaa;
+}
+
+.streaming-badge {
+  padding: 5px 9px;
+  color: #315629;
+  background: var(--lime-soft);
+  border-radius: 999px;
+  font-size: var(--text-caption);
+  font-weight: 800;
+}
+
+.streaming-cursor {
+  display: inline-block;
+  width: 2px;
+  height: 1.1em;
+  margin-left: 3px;
+  vertical-align: -0.16em;
+  background: var(--forest);
+  animation: cursor-blink 0.9s steps(2, start) infinite;
+}
+
+@keyframes cursor-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+@keyframes pulse {
+  70% {
+    box-shadow: 0 0 0 9px rgba(134, 184, 60, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(134, 184, 60, 0);
+  }
+}

@@ -1,0 +1,315 @@
+/* Desktopの構造を保ったまま狭い画面へ並べ替える */
+@media (max-width: 1180px) {
+  .workspace {
+    grid-template-columns: 280px minmax(0, 1fr);
+  }
+
+  .context-panel {
+    position: static;
+    grid-column: 1 / -1;
+    height: auto;
+    border-top: 1px solid var(--line);
+    border-left: 0;
+  }
+
+  .agent-log-list {
+    max-height: 320px;
+  }
+}
+
+@media (max-width: 860px) {
+  :root {
+    --app-header-height: 76px;
+  }
+
+  .topbar {
+    height: var(--app-header-height);
+    padding: 16px 22px;
+  }
+
+  .topbar h1 {
+    white-space: normal;
+    font-size: 18px;
+    line-height: 1.2;
+  }
+
+  .topbar h1 span {
+    display: none;
+  }
+
+  .topbar-actions {
+    flex-shrink: 0;
+  }
+
+  .workspace {
+    display: block;
+  }
+
+  .context-panel {
+    padding: 26px 22px;
+  }
+
+  .scenario-panel {
+    padding: 24px 22px;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .history-panel {
+    position: static;
+    height: auto;
+  }
+
+  .history-heading {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+  }
+
+  .new-conversation-button {
+    width: auto;
+  }
+
+  .panel-heading > p:last-child,
+  .system-card {
+    display: none;
+  }
+
+  .history-list {
+    display: flex;
+    overflow-x: auto;
+    overflow-y: hidden;
+    margin-top: 17px;
+    padding-bottom: 3px;
+  }
+
+  .history-item {
+    min-width: 210px;
+    max-width: 260px;
+  }
+
+  .conversation-heading {
+    padding: 25px 22px 20px;
+  }
+
+  .conversation {
+    padding: 30px 22px 20px;
+  }
+
+  .composer {
+    padding: 14px 22px 18px;
+  }
+
+  .notice {
+    width: calc(100% - 44px);
+  }
+}
+
+@media (max-width: 560px) {
+  .topbar {
+    padding: 14px 16px;
+  }
+
+  .brand-signal {
+    width: 37px;
+    height: 37px;
+  }
+
+  .brand-block {
+    gap: 9px;
+  }
+
+  .topbar .eyebrow {
+    display: none;
+  }
+
+  .topbar h1 {
+    font-size: 16px;
+  }
+
+  .health-badge {
+    padding: 7px;
+    gap: 0;
+    font-size: 0;
+  }
+
+  .topbar-actions {
+    gap: 6px;
+  }
+
+  .documents-button {
+    padding: 7px 8px;
+    font-size: var(--text-caption);
+    white-space: nowrap;
+  }
+
+  .topbar {
+    gap: 8px;
+  }
+
+  .topbar .documents-button {
+    gap: 6px;
+  }
+
+  .topbar .documents-button strong {
+    padding-left: 6px;
+  }
+
+  .scenario-panel {
+    padding: 20px 16px;
+  }
+
+  .context-panel {
+    padding: 24px 16px;
+    display: block;
+  }
+
+  .context-log-section {
+    margin-top: 20px;
+  }
+
+  .history-heading {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .new-conversation-button {
+    width: 100%;
+  }
+
+  .conversation-heading {
+    padding: 22px 16px 18px;
+  }
+
+  .conversation-heading > div > p:last-child {
+    display: none;
+  }
+
+  .conversation-heading h2,
+  .panel-heading h2 {
+    font-size: 18px;
+  }
+
+  .clear-button {
+    margin-top: 10px;
+    flex: 0 0 auto;
+  }
+
+  .conversation {
+    padding: 25px 16px 15px;
+  }
+
+  .empty-state {
+    min-height: 230px;
+  }
+
+  .empty-samples {
+    grid-template-columns: 1fr;
+  }
+
+  .user-message {
+    gap: 5px;
+  }
+
+  .user-message p {
+    max-width: 90%;
+  }
+
+  .answer-card,
+  .thinking-card {
+    padding: 20px 17px;
+  }
+
+  .source-list {
+    display: grid;
+  }
+
+  .source-list li {
+    width: 100%;
+  }
+
+  .source-list strong {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+
+  .question-shortcut {
+    display: none;
+  }
+
+  .form-hints span + span {
+    padding-left: 0;
+    border-left: 0;
+  }
+
+  .result-meta {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .result-meta div,
+  .result-meta div:first-child {
+    padding: 0;
+    border-right: 0;
+  }
+
+  .composer {
+    position: static;
+    padding: 12px 16px 16px;
+  }
+
+  .notice {
+    width: calc(100% - 32px);
+    grid-template-columns: 1fr;
+  }
+
+  .notice small {
+    grid-column: 1;
+  }
+
+  .document-drawer {
+    padding: 23px 17px 20px;
+  }
+
+  .document-filters {
+    grid-template-columns: 1fr;
+  }
+
+  .document-filters label:first-child {
+    grid-column: 1;
+  }
+}
+
+@media (max-width: 480px) {
+  /* 固定headerの3導線を重ねないため、狭い幅では装飾iconだけを省く */
+  .topbar {
+    padding-right: 12px;
+    padding-left: 12px;
+  }
+
+  .brand-signal {
+    display: none;
+  }
+
+  .topbar h1 {
+    font-size: 15px;
+  }
+}
+
+@media (max-width: 380px) {
+  /* 最小幅ではtitleをわずかに詰め、資料と稼働状態を残す */
+  .topbar h1 {
+    font-size: 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

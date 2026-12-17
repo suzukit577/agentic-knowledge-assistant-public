@@ -1,0 +1,103 @@
+"""Semanticとlexicalの順位統合と候補制約を検証する"""
+
+import unittest
+
+from langchain_core.documents import Document
+
+from rag_app.hybrid_retrieval import HybridVectorStore, _fuse_rankings
+from rag_app.vector_store import NumpyVectorStore
+from tests.test_vector_store import FakeEmbeddings
+
+
+class HybridVectorStoreTest(unittest.TestCase):
+    def setUp(self) -> None:
+        self.documents = [
+            Document(
+                page_content="一般的な説明",
+                metadata={"document_id": "doc_a", "title": "DS-100", "page": 1},
+            ),
+            Document(
+                page_content="逐条解説",
+                metadata={"document_id": "doc_b", "title": "DS-110", "page": 2},
+            ),
+            Document(
+                page_content="逐条解説",
+                metadata={"document_id": "doc_b", "title": "DS-110", "page": 2},
+            ),
+            Document(
+                page_content="実践ガイド",
+                metadata={"document_id": "doc_c", "title": "DS-120", "page": 3},
+            ),
+        ]
+        embeddings = FakeEmbeddings(
+            {
+                "一般的な説明": [0.0, 0.0],
+                "逐条解説": [1.0, 0.0],
+                "実践ガイド": [2.0, 0.0],
+                "DS-110": [0.0, 0.0],
+                "比較 DS-110 DS-120": [0.0, 0.0],
+            }
+        )
+        self.embeddings = embeddings
+        dense = NumpyVectorStore.build(self.documents, embeddings)
+        self.store = HybridVectorStore(dense)
+
+    def test_keeps_semantic_baseline_and_promotes_lexical_match(self) -> None:
+        comparison = self.store.compare_rankings("DS-110", k=3)
+
+        self.assertEqual(comparison.semantic[0][0].metadata["document_id"], "doc_a")
+        self.assertEqual(comparison.lexical[0][0].metadata["document_id"], "doc_b")
+        self.assertEqual(comparison.fused[0].document.metadata["document_id"], "doc_b")
+        self.assertEqual(comparison.fused[0].lexical_rank, 1)
+        self.assertEqual(self.embeddings.query_calls, ["DS-110"])
+
+    def test_deduplicates_same_chunk_and_applies_filter(self) -> None:
+        results = self.store.similarity_search_with_score(
+            "DS-110",
+            k=3,
+            filter={"document_id": "doc_b"},
+        )
+
+        self.assertEqual(len(results), 1)
+        self.assertEqual(results[0][0].metadata["document_id"], "doc_b")
+
+    def test_empty_query_does_not_call_embedding(self) -> None:
+        self.assertEqual(self.store.similarity_search("　", k=3), [])
+        self.assertEqual(self.embeddings.query_calls, [])
+
+    def test_multi_document_query_keeps_more_than_one_document(self) -> None:
+        results = self.store.similarity_search("比較 DS-110 DS-120", k=3)
+
+        self.assertGreaterEqual(
+            len({document.metadata["document_id"] for document in results}),
+            2,
+        )
+
+    def test_lexical_only_candidate_can_beat_low_rank_semantic_candidates(self) -> None:
+        semantic = [
+            (
+                Document(
+                    page_content=f"semantic {index}",
+                    metadata={"document_id": f"doc_semantic_{index}"},
+                ),
+                float(index),
+            )
+            for index in range(1, 51)
+        ]
+        lexical_only = Document(
+            page_content="PJMO exact identifier",
+            metadata={"document_id": "doc_lexical_only"},
+        )
+
+        fused = _fuse_rankings(semantic, [(lexical_only, 10.0)])
+        lexical_rank = next(
+            index
+            for index, candidate in enumerate(fused, start=1)
+            if candidate.document is lexical_only
+        )
+
+        self.assertLessEqual(lexical_rank, 10)
+
+
+if __name__ == "__main__":
+    unittest.main()

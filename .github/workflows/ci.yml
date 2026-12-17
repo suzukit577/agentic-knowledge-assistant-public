@@ -1,0 +1,56 @@
+name: Quality gates
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quality-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test-and-build:
+    name: Python and frontend
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1固定
+        with:
+          persist-credentials: false
+      - name: Set up uv
+        uses: astral-sh/setup-uv@c18668ad3cf93ea998bef934396af7bb5c839dc7 # v10.2.0固定
+        with:
+          version: "0.12.20"
+          enable-cache: false
+      - name: Set up Python
+        run: uv python install 3.13
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0固定
+        with:
+          node-version: "22.12.0"
+          package-manager-cache: false
+      - name: Install locked dependencies
+        run: |
+          uv sync --locked
+          npm --prefix frontend ci --ignore-scripts
+      - name: Run Python tests
+        run: uv run python -m unittest discover -s tests -v
+      - name: Lint Python
+        run: uv run ruff check rag_app scripts tests
+      - name: Run frontend tests
+        run: npm --prefix frontend run test
+      - name: Check frontend types
+        run: npm --prefix frontend run typecheck
+      - name: Build frontend
+        run: npm --prefix frontend run build
+      - name: Check formatting
+        run: uv run pre-commit run --all-files
+      - name: Check whitespace errors
+        run: git diff --check

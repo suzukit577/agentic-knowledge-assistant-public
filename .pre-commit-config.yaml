@@ -1,0 +1,24 @@
+# lockfileで固定したformatterを使い、hook専用環境とのversion差を作らない
+repos:
+  - repo: local
+    hooks:
+      - id: ruff-check
+        name: Ruff lint (Python)
+        entry: uv run --no-sync ruff check
+        language: system
+        types_or: [python, pyi]
+
+      - id: ruff-format
+        name: Ruff format (Python)
+        entry: uv run --no-sync ruff format
+        language: system
+        types_or: [python, pyi]
+
+      - id: prettier-format
+        name: Prettier format (Frontend)
+        entry: >-
+          npm exec --offline --prefix frontend -- prettier --write
+          --config .prettierrc.json --ignore-path .prettierignore
+        language: system
+        files: ^frontend/.*\.(css|html|json|ts|tsx)$
+        exclude: ^frontend/package-lock\.json$

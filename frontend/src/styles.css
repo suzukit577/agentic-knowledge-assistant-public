@@ -1,0 +1,9 @@
+/* Cascadeの依存順を固定し、UI領域ごとの変更を局所化する */
+@import "./styles/foundation.css";
+@import "./styles/history.css";
+@import "./styles/context-panel.css";
+@import "./styles/conversation.css";
+@import "./styles/agent-log.css";
+@import "./styles/documents.css";
+@import "./styles/composer.css";
+@import "./styles/responsive.css";

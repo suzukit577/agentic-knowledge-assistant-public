@@ -1,0 +1,184 @@
+"""実行計画から許可済みの処理を選び、最終回答まで検証する"""
+
+from langchain_core.vectorstores import VectorStore
+
+from rag_app.agent_composition import (
+    answer_composite_question,
+    needs_composition,
+    run_specialist,
+    specialist_families,
+)
+from rag_app.agents.multi_document import answer_multi_document_question
+from rag_app.agents.runtime import AgentAnswer
+from rag_app.answering import (
+    RoutingResult,
+    accepted_result,
+    answer_with_baseline_rag,
+    fallback_result,
+    finish_candidate,
+)
+from rag_app.route_planner import plan_question
+from rag_app.route_rules import requests_structural_diff
+from rag_app.trace import emit_trace
+from rag_app.workspace_models import DocumentWorkspaceSnapshot
+
+
+def route_question(
+    question: str,
+    *,
+    snapshot: DocumentWorkspaceSnapshot,
+    vector_store: VectorStore,
+    model,
+    baseline_chain,
+) -> RoutingResult:
+    """質問を計画し、snapshot内のread-only Agentだけを実行する"""
+
+    plan = plan_question(question, snapshot, model)
+    if plan is None:
+        # Plannerの一時失敗時も、同じlocal indexだけを使う通常RAGへ限定する
+        return answer_with_baseline_rag(
+            question,
+            question,
+            vector_store,
+            baseline_chain,
+            model,
+        )
+    if plan.needs_clarification:
+        emit_trace("route_selected", route="planner_clarification")
+        return accepted_result(
+            "planner_clarification",
+            AgentAnswer(
+                answer="確認したい内容や条件を、もう少し具体的に教えてください。",
+                reason="質問だけでは調査内容を一意に決められませんでした",
+            ),
+        )
+
+    required = set(plan.required_capabilities)
+    if plan.intent == "compare" and requests_structural_diff(question):
+        emit_trace("route_selected", route="multi_document")
+        candidate = answer_multi_document_question(
+            question,
+            tuple(plan.subqueries),
+            snapshot,
+            model,
+            answer_format=plan.answer_format,
+        )
+        return finish_candidate(
+            "multi_document",
+            question,
+            candidate,
+            model,
+            "Multi-document Agentが十分な根拠を取得できませんでした",
+            retry_candidate=lambda retry: answer_multi_document_question(
+                question,
+                (*plan.subqueries, retry),
+                snapshot,
+                model,
+                answer_format=plan.answer_format,
+            ),
+        )
+    if needs_composition(required, plan.intent):
+        emit_trace("route_selected", route="composite")
+        candidate = answer_composite_question(
+            question,
+            tuple(plan.subqueries),
+            required,
+            plan.intent,
+            snapshot,
+            vector_store,
+            model,
+            plan.answer_format,
+        )
+        return finish_candidate(
+            "composite",
+            question,
+            candidate,
+            model,
+            "複数の専門調査を統合できるだけの根拠を取得できませんでした",
+            retry_candidate=lambda retry: answer_composite_question(
+                question,
+                (*plan.subqueries, retry),
+                required,
+                plan.intent,
+                snapshot,
+                vector_store,
+                model,
+                plan.answer_format,
+            ),
+        )
+    # 概念比較は構造diffでなければ、資料横断の本文検索へ統一する
+    families = (
+        ("retrieval",)
+        if plan.intent == "compare"
+        else specialist_families(required, plan.intent)
+    )
+    if len(families) == 1:
+        family = families[0]
+        outcome = run_specialist(
+            family,
+            question,
+            tuple(plan.subqueries),
+            snapshot,
+            vector_store,
+            model,
+            plan.answer_format,
+        )
+        if outcome is None and family == "table":
+            return accepted_result(
+                "planner_clarification",
+                AgentAnswer(
+                    answer="表で調べたい項目や条件を、もう少し具体的に教えてください。",
+                    reason="質問内容から関連する表を決められませんでした",
+                ),
+            )
+        if outcome is not None:
+            emit_trace("route_selected", route=outcome.route)
+            return finish_candidate(
+                outcome.route,
+                question,
+                outcome.candidate,
+                model,
+                f"{outcome.route} Agentが十分な根拠を取得できませんでした",
+                retry_candidate=lambda retry: _retry_specialist(
+                    family,
+                    question,
+                    (*plan.subqueries, retry),
+                    snapshot,
+                    vector_store,
+                    model,
+                    plan.answer_format,
+                ),
+            )
+
+    # 表・画像等のspecialistは順次このallowlistへ接続する。未知toolを推測実行しない
+    emit_trace("route_selected", route="unsupported_plan")
+    return fallback_result(
+        "unsupported_plan",
+        f"{plan.intent}に必要な専門toolはまだ接続されていません",
+    )
+
+
+def _retry_specialist(
+    family: str,
+    question: str,
+    search_queries: tuple[str, ...],
+    snapshot: DocumentWorkspaceSnapshot,
+    vector_store,
+    model,
+    answer_format,
+) -> AgentAnswer | None:
+    """Verifier retryも初回と同じ専門処理登録表から実行する"""
+
+    outcome = run_specialist(
+        family,
+        question,
+        search_queries,
+        snapshot,
+        vector_store,
+        model,
+        answer_format,
+    )
+    return None if outcome is None else outcome.candidate
+
+
+__all__ = ["route_question"]

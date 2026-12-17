@@ -1,0 +1,4 @@
+# 生成物とlockfileは手動編集しない。hookも同じ境界を使う
+frontend/dist/
+frontend/node_modules/
+frontend/package-lock.json

@@ -1,0 +1,85 @@
+{
+  "schema_version": 1,
+  "corpus_id": "digital-agency-guidelines",
+  "corpus_version": "2026-07-15",
+  "title": "デジタル社会推進標準ガイドライン",
+  "landing_page_url": "https://www.digital.go.jp/resources/standard_guidelines",
+  "publisher": "デジタル庁",
+  "license_name": "PDL1.0",
+  "license_url": "https://www.digital.go.jp/resources/open_data/public_data_license_v1.0",
+  "attribution": "出典：「デジタル社会推進標準ガイドライン」（デジタル庁）（https://www.digital.go.jp/resources/standard_guidelines）、PDL1.0（https://www.digital.go.jp/resources/open_data/public_data_license_v1.0）",
+  "modified_notice": "デジタル庁「デジタル社会推進標準ガイドライン」をもとに本プロジェクトが抽出・索引化・要約して作成",
+  "artifacts": [
+    {
+      "logical_id": "ds-100",
+      "title": "DS-100 デジタル・ガバメント推進標準ガイドライン",
+      "role": "guideline",
+      "source_url": "https://www.digital.go.jp/assets/contents/node/basic_page/field_ref_resources/e2a06143-ed29-4f1d-9c31-0f06fca67afc/54d8725e/20260715_resources_standard_guidelines_guideline_01.pdf",
+      "source_updated_at": "2026-07-15",
+      "file_name": "DS-100_デジタル・ガバメント推進標準ガイドライン.pdf",
+      "media_type": "application/pdf",
+      "sha256": "da33794425dc7ed6d374d33821b44f7d20199a040a963300db98c920b017223f",
+      "expected_size": 2349299,
+      "max_download_bytes": 4194304,
+      "archive_policy": null
+    },
+    {
+      "logical_id": "ds-110",
+      "title": "DS-110 デジタル・ガバメント推進標準ガイドライン解説書",
+      "role": "commentary",
+      "source_url": "https://www.digital.go.jp/assets/contents/node/basic_page/field_ref_resources/e2a06143-ed29-4f1d-9c31-0f06fca67afc/50952dae/20260715_resources_standard_guidelines_guideline_03.pdf",
+      "source_updated_at": "2026-07-15",
+      "file_name": "DS-110_デジタル・ガバメント推進標準ガイドライン解説書.pdf",
+      "media_type": "application/pdf",
+      "sha256": "296eeae91f0b26f0aa8a3aac2667a8fbf9dd727fdb40a64cb52977934086c32b",
+      "expected_size": 8805158,
+      "max_download_bytes": 12582912,
+      "archive_policy": null
+    },
+    {
+      "logical_id": "ds-120",
+      "title": "DS-120 デジタル・ガバメント推進標準ガイドライン実践ガイドブック",
+      "role": "guidebook",
+      "source_url": "https://www.digital.go.jp/assets/contents/node/basic_page/field_ref_resources/e2a06143-ed29-4f1d-9c31-0f06fca67afc/0af5ce68/20260715_resources_standard_guidelines_guideline_05.pdf",
+      "source_updated_at": "2026-07-15",
+      "file_name": "DS-120_デジタル・ガバメント推進標準ガイドライン実践ガイドブック.pdf",
+      "media_type": "application/pdf",
+      "sha256": "43fe4b526b0fcf6b077eb9bee9487147bb698ca333530ee465f42f751b42282e",
+      "expected_size": 24998886,
+      "max_download_bytes": 33554432,
+      "archive_policy": null
+    },
+    {
+      "logical_id": "ds-120-templates",
+      "title": "DS-120 各種テンプレート",
+      "role": "template_bundle",
+      "source_url": "https://www.digital.go.jp/assets/contents/node/basic_page/field_ref_resources/e2a06143-ed29-4f1d-9c31-0f06fca67afc/9117f22a/20260715_resources_standard_guidelines_guideline_07.zip",
+      "source_updated_at": "2026-07-15",
+      "file_name": "DS-120_各種テンプレート.zip",
+      "media_type": "application/zip",
+      "sha256": "ce582513fb9cbf5665d0f19b78c75b476978b972a07f012a671eff262b921a2a",
+      "expected_size": 7963827,
+      "max_download_bytes": 12582912,
+      "archive_policy": {
+        "allowed_extensions": [".docx", ".xlsx", ".pptx"],
+        "max_entries": 40,
+        "max_member_bytes": 52428800,
+        "max_total_bytes": 157286400,
+        "max_compression_ratio": 200
+      }
+    },
+    {
+      "logical_id": "ds-130",
+      "title": "DS-130 標準ガイドライン群用語集",
+      "role": "glossary",
+      "source_url": "https://www.digital.go.jp/assets/contents/node/basic_page/field_ref_resources/e2a06143-ed29-4f1d-9c31-0f06fca67afc/bb231f8c/20260715_resources_standard_guidelines_glossary_01.pdf",
+      "source_updated_at": "2026-07-15",
+      "file_name": "DS-130_標準ガイドライン群用語集.pdf",
+      "media_type": "application/pdf",
+      "sha256": "d8c0589ae6cc8b3c9a7a8bd77d7f3de53167aea83900abc07a5ee4193a732035",
+      "expected_size": 452864,
+      "max_download_bytes": 2097152,
+      "archive_policy": null
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+[project]
+name = "agentic-knowledge-assistant"
+version = "0.1.0"
+requires-python = ">=3.13,<3.14"
+dependencies = [
+    "defusedxml>=0.7.1",
+    "docx2txt>=0.9",
+    "fastapi>=0.141.1",
+    "langchain-community>=0.4.1",
+    "langchain-core>=1.2.23",
+    "langchain-openai>=1.1.11",
+    "langchain-text-splitters>=1.1.1",
+    "numpy>=2.1.0",
+    "openpyxl>=3.1.5",
+    "pandas>=3.0.1",
+    "pillow>=12.0.0",
+    "pydantic>=2.13.4",
+    "pypdf>=6.19.0",
+    "python-dotenv>=1.0.0",
+    "python-pptx>=1.0.2",
+    "uvicorn>=0.51.0",
+]
+
+[tool.uv]
+package = false
+# 推移依存の既知脆弱性を避ける下限であり、これら自体を直接installする設定ではない
+constraint-dependencies = [
+    "aiohttp>=3.14.3",
+    "cryptography>=50.0.0",
+    "multidict>=6.9.1",
+    "urllib3>=2.8.0",
+]
+
+[dependency-groups]
+dev = [
+    # Starlette 1.6以降のTestClientが利用する保守中のhttpx2を明示する
+    "httpx2>=2.12.0",
+    "pre-commit>=4.6.2",
+    "ruff>=0.16.10",
+]
+
+[tool.ruff.lint]
+# 既存codeで安定して運用でき、実害のある誤りを検出するruleから固定する
+select = ["F", "B", "BLE", "UP"]

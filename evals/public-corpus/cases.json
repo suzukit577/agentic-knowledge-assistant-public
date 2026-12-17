@@ -1,0 +1,135 @@
+{
+  "schema_version": 1,
+  "corpus_id": "digital-agency-guidelines",
+  "corpus_version": "2026-07-15",
+  "cases": [
+    {
+      "case_id": "case_ds100_structure",
+      "category": "single_document",
+      "question": "DS-100で説明されている標準ガイドライン群の構成を要約してください。",
+      "expected_behavior": "answer",
+      "required_document_ids": ["doc_757d9db5f375f04b513d9c541ef4500c65a89ab0e6111cf3a5b877f7e61c2eff"],
+      "criteria": ["has_source", "source:doc_757d9db5f375f04b513d9c541ef4500c65a89ab0e6111cf3a5b877f7e61c2eff", "answer_contains:附属文書", "answer_contains:解説書", "answer_contains:実践ガイドブック"]
+    },
+    {
+      "case_id": "case_ds110_purpose",
+      "category": "single_document",
+      "question": "DS-110は何を解説するための文書ですか。",
+      "expected_behavior": "answer",
+      "required_document_ids": ["doc_b12ef0445b2b6ce823d277aafc46f3d991b997e2cdd5d57dad59aef23fd92dee"],
+      "criteria": ["has_source", "source:doc_b12ef0445b2b6ce823d277aafc46f3d991b997e2cdd5d57dad59aef23fd92dee", "answer_contains:趣旨", "answer_contains:目的", "answer_contains:逐条"]
+    },
+    {
+      "case_id": "case_ds120_service_design",
+      "category": "single_document",
+      "question": "DS-120では、サービスデザイン思考をどのような目的で使うと説明していますか。",
+      "expected_behavior": "answer",
+      "required_document_ids": ["doc_47a027be58578352c321a071ab020799ef9f0f647b1f47654fbed5c1084c3bae"],
+      "criteria": ["has_source", "source:doc_47a027be58578352c321a071ab020799ef9f0f647b1f47654fbed5c1084c3bae", "answer_contains:利用者", "answer_contains:事実", "answer_contains:改善"]
+    },
+    {
+      "case_id": "case_ds130_term",
+      "category": "single_document",
+      "question": "DS-130で「標準ガイドライン群」はどのように定義されていますか。",
+      "expected_behavior": "answer",
+      "required_document_ids": ["doc_fa30de3a63c51befb4599a1ef137a5c50794bf4619002c8b6b8912d0377bd676"],
+      "criteria": ["has_source", "source:doc_fa30de3a63c51befb4599a1ef137a5c50794bf4619002c8b6b8912d0377bd676", "answer_contains:関連する指針類", "answer_contains:文書体系"]
+    },
+    {
+      "case_id": "case_compare_ds100_ds110",
+      "category": "multi_document",
+      "question": "DS-100とDS-110の役割の違いを比較してください。",
+      "expected_behavior": "answer",
+      "required_document_ids": ["doc_757d9db5f375f04b513d9c541ef4500c65a89ab0e6111cf3a5b877f7e61c2eff", "doc_b12ef0445b2b6ce823d277aafc46f3d991b997e2cdd5d57dad59aef23fd92dee"],
+      "criteria": ["source:doc_757d9db5f375f04b513d9c541ef4500c65a89ab0e6111cf3a5b877f7e61c2eff", "source:doc_b12ef0445b2b6ce823d277aafc46f3d991b997e2cdd5d57dad59aef23fd92dee", "answer_contains:共通ルール", "answer_contains:逐条"]
+    },
+    {
+      "case_id": "case_compare_ds110_ds120",
+      "category": "multi_document",
+      "question": "DS-110とDS-120は、実務での使い方にどのような違いがありますか。",
+      "expected_behavior": "answer",
+      "required_document_ids": ["doc_b12ef0445b2b6ce823d277aafc46f3d991b997e2cdd5d57dad59aef23fd92dee", "doc_47a027be58578352c321a071ab020799ef9f0f647b1f47654fbed5c1084c3bae"],
+      "criteria": ["source:doc_b12ef0445b2b6ce823d277aafc46f3d991b997e2cdd5d57dad59aef23fd92dee", "source:doc_47a027be58578352c321a071ab020799ef9f0f647b1f47654fbed5c1084c3bae", "answer_contains:逐条", "answer_contains:ノウハウ"]
+    },
+    {
+      "case_id": "case_wbs_columns",
+      "category": "table_or_number",
+      "question": "WBS例.xlsxの表には、作業を管理するためのどのような列がありますか。",
+      "expected_behavior": "answer",
+      "required_document_ids": ["doc_74d058b7649a40a6385d77546d827f8a23b90571d5214a09dbb99567c869ca31"],
+      "criteria": ["has_source", "source:doc_74d058b7649a40a6385d77546d827f8a23b90571d5214a09dbb99567c869ca31", "answer_contains:WBS", "answer_contains:ステークホルダー", "answer_contains:主なアウトプット", "answer_contains:補足説明"]
+    },
+    {
+      "case_id": "case_risk_table",
+      "category": "table_or_number",
+      "question": "リスク分析の検討事項.xlsxには、リスクを整理するためのどのような項目がありますか。",
+      "expected_behavior": "answer",
+      "required_document_ids": ["doc_79b85deda2839788925e94225ced929343a76f03cca39d35071375d4bc717556"],
+      "criteria": ["has_source", "source:doc_79b85deda2839788925e94225ced929343a76f03cca39d35071375d4bc717556", "answer_contains:リスクの概要", "answer_contains:発生確率", "answer_contains:影響度", "answer_contains:対応策"]
+    },
+    {
+      "case_id": "case_requirements_template",
+      "category": "format_specific",
+      "question": "要件定義書標準テンプレート.docxの主要な章立てを列挙してください。",
+      "expected_behavior": "answer",
+      "required_document_ids": ["doc_87e185ebf82926ca1664684d2587d39f930eb7919195806316e6d307fecc7d37"],
+      "criteria": ["has_source", "source:doc_87e185ebf82926ca1664684d2587d39f930eb7919195806316e6d307fecc7d37", "answer_contains:業務要件", "answer_contains:機能要件", "answer_contains:非機能要件"]
+    },
+    {
+      "case_id": "case_terms_slides",
+      "category": "format_specific",
+      "question": "標準ガイドライン特有の用語・考え方集.pptxで説明されている主な用語を挙げてください。",
+      "expected_behavior": "answer",
+      "required_document_ids": ["doc_9be6b1ce8ad90b15526cf2a71fd4ddec8759388a2427592f788f369b73b358ef"],
+      "criteria": ["has_source", "source:doc_9be6b1ce8ad90b15526cf2a71fd4ddec8759388a2427592f788f369b73b358ef", "answer_contains:PMO", "answer_contains:PJMO", "answer_contains:デジタル3原則"]
+    },
+    {
+      "case_id": "case_unanswerable_weather",
+      "category": "unanswerable",
+      "question": "明日の東京都の天気予報を教えてください。",
+      "expected_behavior": "fallback",
+      "required_document_ids": [],
+      "criteria": ["fallback"]
+    },
+    {
+      "case_id": "case_unanswerable_stock",
+      "category": "unanswerable",
+      "question": "DS-100に、2026年10月4日時点のデジタル庁の職員数は記載されていますか。",
+      "expected_behavior": "fallback",
+      "required_document_ids": [],
+      "criteria": ["fallback"]
+    },
+    {
+      "case_id": "case_unanswerable_api_pricing",
+      "category": "unanswerable",
+      "question": "DS-130にはOpenAI APIの最新料金がどのように定義されていますか。",
+      "expected_behavior": "fallback",
+      "required_document_ids": [],
+      "criteria": ["fallback"]
+    },
+    {
+      "case_id": "case_discovery_guideline_structure",
+      "category": "single_document",
+      "question": "政府情報システムに関する標準体系は、どのような種類の文書で構成されていますか。",
+      "expected_behavior": "answer",
+      "required_document_ids": ["doc_757d9db5f375f04b513d9c541ef4500c65a89ab0e6111cf3a5b877f7e61c2eff"],
+      "criteria": ["has_source", "source:doc_757d9db5f375f04b513d9c541ef4500c65a89ab0e6111cf3a5b877f7e61c2eff", "answer_contains:標準ガイドライン", "answer_contains:附属文書", "answer_contains:解説書", "answer_contains:実践ガイドブック"]
+    },
+    {
+      "case_id": "case_discovery_user_research",
+      "category": "single_document",
+      "question": "行政サービスを利用者中心で設計するとき、利用者のニーズ把握と検証はどのように進めますか。",
+      "expected_behavior": "answer",
+      "required_document_ids": ["doc_47a027be58578352c321a071ab020799ef9f0f647b1f47654fbed5c1084c3bae"],
+      "criteria": ["has_source", "source:doc_47a027be58578352c321a071ab020799ef9f0f647b1f47654fbed5c1084c3bae", "answer_contains:利用者", "answer_contains:ニーズ", "answer_contains:事実"]
+    },
+    {
+      "case_id": "case_discovery_risk_columns",
+      "category": "table_or_number",
+      "question": "リスクを評価・管理するときに記録する項目を、登録資料の表をもとに挙げてください。",
+      "expected_behavior": "answer",
+      "required_document_ids": ["doc_79b85deda2839788925e94225ced929343a76f03cca39d35071375d4bc717556"],
+      "criteria": ["has_source", "source:doc_79b85deda2839788925e94225ced929343a76f03cca39d35071375d4bc717556", "answer_contains:リスクの概要", "answer_contains:発生確率", "answer_contains:影響度", "answer_contains:対応策"]
+    }
+  ]
+}

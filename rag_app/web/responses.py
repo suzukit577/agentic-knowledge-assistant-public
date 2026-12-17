@@ -1,0 +1,109 @@
+"""内部データを、公開可能なHTTP応答へ変換する"""
+
+from fastapi.responses import JSONResponse
+
+from rag_app.application import DemoAnswer
+from rag_app.conversation_models import (
+    ConversationDetail,
+    ConversationSummary,
+    StoredTurn,
+)
+from rag_app.web.schemas import (
+    ConversationDetailResponse,
+    ConversationSummaryResponse,
+    DocumentResponse,
+    ErrorResponse,
+    EventResponse,
+    SourceResponse,
+    TurnResponse,
+)
+from rag_app.workspace_models import PublicDocument
+
+# raw trace・絶対pathをHTTPへ出さず、公開DTOだけを組み立てる
+
+
+def _turn_response(
+    stored_turn: StoredTurn,
+    answer: DemoAnswer | None = None,
+) -> TurnResponse:
+    return TurnResponse(
+        conversation_id=stored_turn.conversation_id,
+        turn_id=stored_turn.turn_id,
+        created_at=stored_turn.created_at,
+        # eventだけは今回のHTTP response限定。その他は永続化したturnを
+        # 正本にし、即時responseと再読込後の表示を一致させる
+        request_id=stored_turn.request_id,
+        question=stored_turn.question,
+        answer=stored_turn.answer,
+        outcome=stored_turn.outcome,
+        route=stored_turn.route,
+        verifier_status=stored_turn.verifier_status,
+        sources=[
+            SourceResponse(
+                document_id=source.document_id,
+                title=source.title,
+                publisher=source.publisher,
+                source_url=source.source_url,
+                locator=source.locator,
+            )
+            # DB保存と同じ安全化済みsourceを即時responseにも使用する
+            for source in stored_turn.sources
+        ],
+        events=[
+            EventResponse(
+                stage=event.stage,
+                status=event.status,
+                label=event.label,
+                reason=event.reason,
+            )
+            for event in (() if answer is None else answer.events)
+        ],
+        elapsed_ms=stored_turn.elapsed_ms,
+    )
+
+
+def _summary_response(summary: ConversationSummary) -> ConversationSummaryResponse:
+    return ConversationSummaryResponse(
+        conversation_id=summary.conversation_id,
+        title=summary.title,
+        created_at=summary.created_at,
+        updated_at=summary.updated_at,
+        turn_count=summary.turn_count,
+        snapshot_id=summary.snapshot_id,
+    )
+
+
+def _document_response(item: PublicDocument) -> DocumentResponse:
+    return DocumentResponse(
+        document_id=item.document_id,
+        title=item.title,
+        collection=item.collection,
+        role=item.role,
+        extension=item.extension,
+        publisher=item.publisher,
+        source_url=item.source_url,
+        license_name=item.license_name,
+        license_url=item.license_url,
+        capabilities=list(item.capabilities),
+    )
+
+
+def _detail_response(detail: ConversationDetail) -> ConversationDetailResponse:
+    return ConversationDetailResponse(
+        **_summary_response(detail).model_dump(),
+        turns=[_turn_response(turn) for turn in detail.turns],
+    )
+
+
+def _error_response(
+    status_code: int,
+    code: str,
+    message: str,
+    request_id: str,
+) -> JSONResponse:
+    body = ErrorResponse(
+        request_id=request_id,
+        code=code,
+        message=message,
+    )
+    return JSONResponse(status_code=status_code, content=body.model_dump())

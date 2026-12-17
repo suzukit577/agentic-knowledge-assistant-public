@@ -1,0 +1,139 @@
+/* 通知、質問入力欄、送信操作のstyle */
+.notice {
+  width: min(808px, calc(100% - 72px));
+  margin: 0 auto 12px;
+  padding: 12px 15px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 6px 12px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+.notice-error {
+  color: #73362a;
+  background: #fff0ec;
+  border: 1px solid #f0c9bf;
+}
+
+.notice small {
+  grid-column: 2;
+  opacity: 0.72;
+}
+
+.composer {
+  position: sticky;
+  bottom: 0;
+  padding: 16px 36px 20px;
+  background: linear-gradient(transparent, var(--surface) 18%);
+}
+
+.question-form {
+  width: min(808px, 100%);
+  margin: 0 auto;
+  padding: 13px 13px 10px;
+  background: #fff;
+  border: 1px solid #cfd7d0;
+  border-radius: 14px;
+  box-shadow: 0 14px 42px rgba(28, 48, 39, 0.12);
+}
+
+.question-form:focus-within {
+  border-color: #82a558;
+  box-shadow:
+    0 14px 42px rgba(28, 48, 39, 0.12),
+    0 0 0 3px rgba(137, 177, 82, 0.12);
+}
+
+.question-form textarea {
+  width: 100%;
+  min-height: 68px;
+  padding: 4px 5px;
+  resize: vertical;
+  color: #243129;
+  background: transparent;
+  border: 0;
+  outline: 0;
+  font-size: var(--text-body);
+  line-height: 1.65;
+}
+
+.question-form textarea::placeholder {
+  color: #a1aaa4;
+}
+
+.question-form textarea:disabled {
+  cursor: not-allowed;
+}
+
+.form-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.form-hints {
+  padding-left: 5px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.form-hints span {
+  padding-left: 5px;
+  color: #66736b;
+  font-size: var(--text-caption);
+}
+
+.form-hints span + span {
+  padding-left: 12px;
+  border-left: 1px solid #dce2dc;
+}
+
+.form-footer button {
+  min-width: 96px;
+  padding: 10px 16px;
+  color: #f8fff7;
+  background: var(--forest);
+  border: 0;
+  border-radius: 9px;
+  min-height: 42px;
+  font-size: var(--text-control);
+  font-weight: 800;
+  cursor: pointer;
+  transition:
+    background 150ms ease,
+    transform 150ms ease;
+}
+
+.form-footer button:hover:not(:disabled) {
+  transform: translateY(-1px);
+  background: #0e5b41;
+}
+
+.form-footer button:disabled {
+  color: #939c96;
+  background: #e1e5e1;
+  cursor: not-allowed;
+}
+
+.form-footer .cancel-run-button {
+  color: #7b3024;
+  background: #f7dfd9;
+  border: 1px solid #e7b9ae;
+}
+
+.form-footer .cancel-run-button:hover {
+  color: #fff;
+  background: #9b4637;
+}
+
+.privacy-note {
+  margin: 0 5px 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #dce2dc;
+  color: #465b4e;
+  line-height: 1.55;
+  font-size: var(--text-caption);
+}

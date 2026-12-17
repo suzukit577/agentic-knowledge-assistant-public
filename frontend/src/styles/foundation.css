@@ -1,0 +1,209 @@
+/* 色・文字・header・全体gridの共通基盤 */
+/* 業務文書アシスタントのdesktop/mobile共通style */
+
+:root {
+  color: #17221d;
+  background: #eef1eb;
+  font-family:
+    Inter, "Hiragino Sans", "Yu Gothic UI", "Yu Gothic", system-ui, sans-serif;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  /* 色をtoken化し、状態表示でも本文とのcontrast方針を共有する */
+  --ink: #17221d;
+  --muted: #66736b;
+  --line: #d9ded8;
+  --surface: #f9faf7;
+  --paper: #ffffff;
+  --forest: #164c3b;
+  --forest-dark: #0f382c;
+  --lime: #c9f45a;
+  --lime-soft: #ecfbc8;
+  --danger: #a84331;
+  /* 個別指定を増やさず、本文・操作・補助情報の読みやすさを同じ尺度で保つ */
+  --text-caption: 12px;
+  --text-control: 14px;
+  --text-body: 16px;
+  --text-answer: clamp(17px, 1.3vw, 18px);
+  /* 固定領域が重ならないよう、headerの高さを1か所で管理する */
+  --app-header-height: 84px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  min-width: 320px;
+  background: #eef1eb;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+  font-size: var(--text-body);
+  line-height: 1.6;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+button {
+  color: inherit;
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+summary:focus-visible {
+  outline: 3px solid rgba(114, 163, 42, 0.45);
+  outline-offset: 3px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.app-shell {
+  min-height: 100vh;
+}
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  height: var(--app-header-height);
+  padding: 0 42px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #f7fbf7;
+  background:
+    linear-gradient(105deg, rgba(201, 244, 90, 0.08), transparent 30%),
+    var(--forest-dark);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.brand-block {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.brand-block > div {
+  min-width: 0;
+}
+
+.brand-signal {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  color: var(--forest-dark);
+  background: var(--lime);
+  border-radius: 5px 16px 5px 5px;
+  font-size: 19px;
+  font-weight: 900;
+}
+
+.eyebrow {
+  margin: 0 0 5px;
+  color: #8a968f;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+}
+
+.topbar .eyebrow {
+  color: #a9beb4;
+}
+
+.topbar h1 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 750;
+  letter-spacing: 0.015em;
+  line-height: 1.2;
+}
+
+.topbar h1 span {
+  margin-left: 9px;
+  color: #c7d5ce;
+  font-size: var(--text-control);
+  font-weight: 500;
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.documents-button {
+  padding: 8px 12px;
+  color: #eff8f2;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 8px;
+  font-size: var(--text-control);
+  font-weight: 750;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.documents-button:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.documents-button strong {
+  padding-left: 9px;
+  border-left: 1px solid rgba(255, 255, 255, 0.22);
+  font-size: var(--text-caption);
+}
+
+.health-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 999px;
+  color: #dce6e0;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.health-badge span {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #e4b35c;
+  box-shadow: 0 0 0 4px rgba(228, 179, 92, 0.14);
+}
+
+.health-ready span {
+  background: var(--lime);
+  box-shadow: 0 0 0 4px rgba(201, 244, 90, 0.15);
+}
+
+.workspace {
+  min-height: calc(100vh - var(--app-header-height));
+  display: grid;
+  grid-template-columns: 280px minmax(540px, 1fr) 300px;
+}

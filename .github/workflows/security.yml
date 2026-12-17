@@ -1,0 +1,84 @@
+name: Security audit
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+  schedule:
+    - cron: "23 3 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  python-dependencies:
+    name: Python dependencies
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1固定
+        with:
+          persist-credentials: false
+      - name: Set up uv
+        uses: astral-sh/setup-uv@c18668ad3cf93ea998bef934396af7bb5c839dc7 # v10.2.0固定
+        with:
+          version: "0.12.20"
+          enable-cache: false
+      - name: Set up Python
+        run: uv python install 3.13
+      - name: Install locked dependencies
+        run: uv sync --locked
+      - name: Check dependency consistency
+        run: uv pip check
+      - name: Audit Python dependencies
+        shell: bash
+        run: |
+          PYTHON_SITE_PACKAGES="$(uv run python -c 'import site; print(site.getsitepackages()[0])')"
+          uvx --from pip-audit==2.10.1 pip-audit \
+            --path "$PYTHON_SITE_PACKAGES" \
+            --progress-spinner off
+
+  frontend-dependencies:
+    name: Frontend dependencies
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1固定
+        with:
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0固定
+        with:
+          node-version: "22.12.0"
+          package-manager-cache: false
+      - name: Install locked dependencies
+        run: npm --prefix frontend ci --ignore-scripts
+      - name: Audit frontend dependencies
+        run: npm --prefix frontend audit --audit-level=low
+
+  static-analysis:
+    name: Python static security analysis
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1固定
+        with:
+          persist-credentials: false
+      - name: Set up uv
+        uses: astral-sh/setup-uv@c18668ad3cf93ea998bef934396af7bb5c839dc7 # v10.2.0固定
+        with:
+          version: "0.12.20"
+          enable-cache: false
+      - name: Set up Python
+        run: uv python install 3.13
+      - name: Run Bandit
+        run: uvx --from bandit==1.9.4 bandit -r rag_app scripts -q

@@ -1,0 +1,127 @@
+# Tasks: 検索品質の測定とHybrid Retrieval
+
+**Input**: `specs/004-hybrid-retrieval/`の設計文書
+
+**Tests**: 本featureは検索品質の測定を目的とするため、各storyに失敗testと独立した検証を含める
+
+## Format: `[ID] [P?] [Story] Description`
+
+- **[P]**: 他taskと異なるfileで、依存なしに進められる
+- **[Story]**: 対応するuser story
+
+## Phase 1: Setup
+
+**Purpose**: 評価成果物の配置とGit境界を確定する
+
+- [x] T001 `evals/public-corpus/retrieval-runs/`をGit管理外にするため`.gitignore`を更新する
+
+---
+
+## Phase 2: Foundational
+
+**Purpose**: Semantic baselineを壊さず、同じsnapshotの文書を語彙検索へ渡す
+
+- [x] T002 `tests/test_vector_store.py`へ読み取り専用文書viewとsemantic baselineの失敗testを追加する
+- [x] T003 `rag_app/vector_store.py`へ文書viewとsemantic baseline methodを実装する
+
+**Checkpoint**: 現行semantic検索を単独で呼べ、hybrid側が同一Document集合を参照できる
+
+---
+
+## Phase 3: User Story 1 - 回答生成と分けて検索品質を測る (Priority: P1)
+
+**Goal**: 固定queryと期待資料からsemantic-onlyとhybridの順位を同じrunへ記録する
+
+**Independent Test**: Fake検索結果だけでRecall@1/3/5/10、MRR、完全取得、preflight、終了statusを検証する
+
+### Tests for User Story 1
+
+- [x] T004 [P] [US1] 検索評価schemaとmetricsの失敗testを`tests/test_retrieval_evaluation.py`へ追加する
+- [x] T005 [P] [US1] CLI preflightと終了statusの失敗testを`tests/test_evaluate_retrieval.py`へ追加する
+
+### Implementation for User Story 1
+
+- [x] T006 [US1] 検索suiteとrun modelを`rag_app/retrieval_evaluation_models.py`へ実装する
+- [x] T007 [US1] metrics、preflight、atomic保存を`rag_app/retrieval_evaluation.py`へ実装する
+- [x] T008 [US1] 回答生成を呼ばないCLIを`scripts/evaluate_retrieval.py`へ実装する
+- [x] T009 [US1] 4分類24件以上の固定suiteを`evals/public-corpus/retrieval-cases.json`へ追加する
+
+**Checkpoint**: 回答modelを呼ばず、検索順位と品質条件をrunへ保存できる
+
+---
+
+## Phase 4: User Story 2 - 表現が異なる質問から必要資料を見つける (Priority: P1)
+
+**Goal**: 日本語表記、ASCII識別子、言い換えをsemanticとlexicalの順位統合で補完する
+
+**Independent Test**: Fake Documentでtokenize、filter、BM25順位、RRF、semantic-only比較を検証する
+
+### Tests for User Story 2
+
+- [x] T010 [P] [US2] 語彙正規化、識別子、filterの失敗testを`tests/test_lexical_retrieval.py`へ追加する
+- [x] T011 [P] [US2] RRF、baseline保持、空queryの失敗testを`tests/test_hybrid_retrieval.py`へ追加する
+
+### Implementation for User Story 2
+
+- [x] T012 [US2] ローカルBM25語彙索引を`rag_app/lexical_retrieval.py`へ実装する
+- [x] T013 [US2] 決定的RRF adapterを`rag_app/hybrid_retrieval.py`へ実装する
+- [x] T014 [US2] `rag_app/application_factory.py`でactive dense storeをhybrid adapterへ接続する
+- [x] T015 [US2] 検索CLIをhybrid比較contractへ接続する
+
+**Checkpoint**: Hybridを既定にしつつsemantic-only baselineを同じquery embeddingから比較できる
+
+---
+
+## Phase 5: User Story 3 - 回答に使える候補へ絞る (Priority: P2)
+
+**Goal**: 重複、候補上限、一文書への過度な集中を抑えた候補を既存toolへ渡す
+
+**Independent Test**: 同一chunk重複、同点、filter、候補上限、複数資料の保持をFake順位で検証する
+
+### Tests for User Story 3
+
+- [x] T016 [US3] 重複排除、stable tie、soft diversity、上限の失敗testを`tests/test_hybrid_retrieval.py`へ追加する
+- [x] T017 [US3] Application factory接続の回帰testを`tests/test_application_factory.py`へ追加する
+
+### Implementation for User Story 3
+
+- [x] T018 [US3] `rag_app/hybrid_retrieval.py`へchunk identity、候補上限、soft diversityを実装する
+- [x] T019 [US3] 既存RetrievalToolkitとtabular探索の回帰testを実行し、contract変更がないことを確認する
+
+**Checkpoint**: 既存toolのopaque document IDと最大件数を維持してhybrid候補を返せる
+
+---
+
+## Phase 6: Polish & Cross-Cutting Concerns
+
+- [x] T020 [P] READMEと`docs/architecture/overview.md`へHybrid Retrievalの現行構成を反映する
+- [x] T021 [P] `docs/project/evaluation.md`と`docs/development/quality-gates.md`へ検索評価の実行条件を反映する
+- [x] T022 触れたmoduleをKEEP／MERGE／SPLITで再判定し、必要な再構成だけを適用する
+- [x] T023 unit test、固定検索評価、既存回答評価、repository gateを実行する
+- [x] T024 実測値と未確認事項を文書へ反映し、`spec.md`を実装済みstatusへ更新する
+
+---
+
+## Dependencies & Execution Order
+
+### Phase Dependencies
+
+- Phase 1は独立して開始できる
+- Phase 2は全storyの前提になる
+- User Story 1と2はPhase 2後に独立して実装でき、T015で接続する
+- User Story 3はUser Story 2の順位統合へ品質制約を追加する
+- Phase 6は全storyの後に実行する
+
+### Implementation Strategy
+
+1. Semantic baselineを明示する
+2. 検索評価を回答評価から分離する
+3. Hybrid順位を追加する
+4. 候補品質を既存toolへ接続する
+5. 実測比較後にだけRerankerまたはthresholdの追加を判断する
+
+## Phase 7: Convergence
+
+- [x] T025 lexical-only候補が上位結果へ到達でき、semantic上位候補の再順位付けも維持する失敗testを追加する per FR-006 / SC-002
+- [x] T026 semanticとlexicalのcandidate recallを失わない決定的なfusionへ重みと候補選別を修正する per FR-006 / FR-011
+- [x] T027 重み校正queryとheld-out評価queryを分離し、資料ごとのchunk必要語と設定fingerprintをrunへ保存する per FR-001 / FR-004 / Constitution V

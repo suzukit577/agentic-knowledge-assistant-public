@@ -1,0 +1,247 @@
+"""Pickleを使わない、ローカル専用の小さなVector Store
+
+文書はJSON Lines、ベクトルはNumPyの非pickle形式で保存する。外部公開する
+サーバー機能は持たず、このプロジェクトで必要な類似検索だけを提供する
+"""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+from langchain_core.documents import Document
+from langchain_core.embeddings import Embeddings
+from langchain_core.vectorstores import VectorStore
+from numpy.typing import NDArray
+
+from rag_app.vector_filters import (
+    metadata_matches,
+    parse_filter,
+    reject_unknown_kwargs,
+    validate_vectors,
+)
+from rag_app.vector_index_io import load_index, save_index
+
+DEFAULT_BATCH_SIZE = 100
+
+
+class NumpyVectorStore(VectorStore):
+    """LangChain互換の、読み取り中心のインメモリVector Store"""
+
+    def __init__(
+        self,
+        embedding: Embeddings,
+        documents: Sequence[Document],
+        vectors: NDArray[np.float32],
+    ) -> None:
+        self._embedding = embedding
+        self._documents = tuple(documents)
+        self._vectors = validate_vectors(vectors, len(self._documents))
+
+    @property
+    def embeddings(self) -> Embeddings:
+        """検索クエリのベクトル化に使う実装を返す"""
+
+        return self._embedding
+
+    @property
+    def documents(self) -> tuple[Document, ...]:
+        """検証済みindexと同じ順序の読み取り専用文書集合を返す"""
+
+        # 語彙検索が別のfilesystem走査を行うとsnapshot境界が分裂するため共有する
+        return self._documents
+
+    @classmethod
+    def build(
+        cls,
+        documents: Sequence[Document],
+        embedding: Embeddings,
+        *,
+        batch_size: int = DEFAULT_BATCH_SIZE,
+    ) -> NumpyVectorStore:
+        """文書を一定件数ずつ埋め込み、Vector Storeを構築する"""
+
+        documents = tuple(documents)
+        if not documents:
+            raise ValueError("Vector Storeの構築には1件以上の文書が必要です")
+        if (
+            not isinstance(batch_size, int)
+            or isinstance(batch_size, bool)
+            or batch_size <= 0
+        ):
+            raise ValueError("batch_sizeには1以上の整数を指定してください")
+
+        batches: list[NDArray[np.float32]] = []
+        dimension: int | None = None
+        for start in range(0, len(documents), batch_size):
+            batch = documents[start : start + batch_size]
+            embedded = embedding.embed_documents(
+                [document.page_content for document in batch]
+            )
+            vectors = np.asarray(embedded, dtype=np.float32)
+            if vectors.ndim != 2 or vectors.shape[0] != len(batch):
+                raise ValueError(
+                    "Embeddingが文書数と一致する2次元ベクトルを返しませんでした"
+                )
+            if vectors.shape[1] == 0:
+                raise ValueError("Embeddingの次元数は1以上である必要があります")
+            if dimension is None:
+                dimension = int(vectors.shape[1])
+            elif vectors.shape[1] != dimension:
+                raise ValueError("Embeddingの次元数がbatch間で一致しません")
+            if not np.isfinite(vectors).all():
+                raise ValueError("Embeddingに有限でない値が含まれています")
+            batches.append(vectors)
+
+        return cls(embedding, documents, np.concatenate(batches, axis=0))
+
+    @classmethod
+    def from_documents(
+        cls,
+        documents: list[Document],
+        embedding: Embeddings,
+        *,
+        batch_size: int = DEFAULT_BATCH_SIZE,
+        **kwargs: Any,
+    ) -> NumpyVectorStore:
+        """LangChainの標準factory経由で、batch単位にindexを構築する"""
+
+        reject_unknown_kwargs(kwargs)
+        return cls.build(documents, embedding, batch_size=batch_size)
+
+    @classmethod
+    def from_texts(
+        cls,
+        texts: list[str],
+        embedding: Embeddings,
+        metadatas: list[dict[str, Any]] | None = None,
+        *,
+        ids: list[str] | None = None,
+        batch_size: int = DEFAULT_BATCH_SIZE,
+        **kwargs: Any,
+    ) -> NumpyVectorStore:
+        """文字列からDocumentを作り、batch単位にindexを構築する"""
+
+        reject_unknown_kwargs(kwargs)
+        if metadatas is not None and len(metadatas) != len(texts):
+            raise ValueError("metadatasの件数がtextsの件数と一致しません")
+        if ids is not None and len(ids) != len(texts):
+            raise ValueError("idsの件数がtextsの件数と一致しません")
+
+        documents = [
+            Document(
+                page_content=text,
+                metadata=metadatas[index] if metadatas is not None else {},
+                id=ids[index] if ids is not None else None,
+            )
+            for index, text in enumerate(texts)
+        ]
+        return cls.build(documents, embedding, batch_size=batch_size)
+
+    def similarity_search(
+        self,
+        query: str,
+        k: int = 4,
+        *,
+        filter: dict[str, Any] | None = None,
+        **kwargs: Any,
+    ) -> list[Document]:
+        """二乗L2距離が小さい順に文書を返す"""
+
+        return [
+            document
+            for document, _score in self.similarity_search_with_score(
+                query,
+                k=k,
+                filter=filter,
+                **kwargs,
+            )
+        ]
+
+    def similarity_search_with_score(
+        self,
+        query: str,
+        k: int = 4,
+        *,
+        filter: dict[str, Any] | None = None,
+        **kwargs: Any,
+    ) -> list[tuple[Document, float]]:
+        """文書と二乗L2距離を返す。距離が小さいほど質問に近い"""
+
+        return self.semantic_similarity_search_with_score(
+            query,
+            k=k,
+            filter=filter,
+            **kwargs,
+        )
+
+    def semantic_similarity_search_with_score(
+        self,
+        query: str,
+        k: int = 4,
+        *,
+        filter: dict[str, Any] | None = None,
+        **kwargs: Any,
+    ) -> list[tuple[Document, float]]:
+        """Hybrid導入後も比較可能なsemantic-only順位を返す"""
+
+        reject_unknown_kwargs(kwargs)
+        if not isinstance(k, int) or isinstance(k, bool) or k < 0:
+            raise ValueError("kには0以上の整数を指定してください")
+        predicates = parse_filter(filter)
+        candidate_indices = np.fromiter(
+            (
+                index
+                for index, document in enumerate(self._documents)
+                if metadata_matches(document.metadata, predicates)
+            ),
+            dtype=np.intp,
+        )
+        if k == 0 or candidate_indices.size == 0:
+            return []
+
+        query_vector = np.asarray(
+            self._embedding.embed_query(query),
+            dtype=np.float32,
+        )
+        if query_vector.ndim != 1:
+            raise ValueError("Query Embeddingは1次元ベクトルである必要があります")
+        if query_vector.shape[0] != self._vectors.shape[1]:
+            raise ValueError("Query Embeddingとindexの次元数が一致しません")
+        if not np.isfinite(query_vector).all():
+            raise ValueError("Query Embeddingに有限でない値が含まれています")
+
+        differences = self._vectors[candidate_indices] - query_vector
+        distances = np.sum(differences * differences, axis=1)
+        # stable sortにより、同距離なら構築時の文書順を維持する
+        nearest = np.argsort(distances, kind="stable")[:k]
+        return [
+            (
+                self._documents[int(candidate_indices[position])],
+                float(distances[position]),
+            )
+            for position in nearest
+        ]
+
+    def _select_relevance_score_fn(self):
+        """二乗L2距離をLangChainの0〜1 relevanceへ変換する"""
+
+        return lambda distance: 1.0 / (1.0 + distance)
+
+    def save(self, directory: str | Path) -> None:
+        """indexを安全な非pickle形式で保存し、manifestを最後に確定する"""
+
+        save_index(Path(directory), self._documents, self._vectors)
+
+    @classmethod
+    def load(
+        cls,
+        directory: str | Path,
+        embedding: Embeddings,
+    ) -> NumpyVectorStore:
+        """保存済みindexを検証して読む。ここではEmbedding APIを呼ばない"""
+
+        documents, vectors = load_index(Path(directory))
+        return cls(embedding, documents, vectors)

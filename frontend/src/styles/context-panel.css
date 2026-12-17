@@ -1,0 +1,171 @@
+/* 右カラムの調査状況と参照資料のstyle */
+.context-panel {
+  position: sticky;
+  top: var(--app-header-height);
+  height: calc(100vh - var(--app-header-height));
+  padding: 24px 20px;
+  overflow-y: auto;
+  background: #f4f6f1;
+  border-left: 1px solid var(--line);
+}
+
+.context-panel-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.context-panel-heading h2 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 20px;
+  letter-spacing: -0.02em;
+}
+
+.context-panel-heading > span {
+  padding: 5px 8px;
+  color: #65736a;
+  background: #e7ebe6;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 850;
+  letter-spacing: 0.06em;
+}
+
+.context-panel-heading .context-state-live {
+  color: var(--forest-dark);
+  background: var(--lime-soft);
+}
+
+.context-log-section {
+  margin-top: 18px;
+}
+
+.context-log-running {
+  margin-top: 12px;
+  padding: 14px;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  background: #fff;
+  border: 1px solid #dfe5df;
+  border-radius: 9px;
+}
+
+.context-log-running strong {
+  font-size: 13px;
+}
+
+.context-log-empty {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-caption);
+  line-height: 1.55;
+}
+
+.context-log-empty {
+  margin-top: 12px;
+  padding: 14px;
+  background: rgba(255, 255, 255, 0.68);
+  border: 1px dashed #cbd4cc;
+  border-radius: 9px;
+}
+
+.context-source-disclosure {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid #d9e0da;
+}
+
+.context-source-disclosure summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 14px;
+  align-items: center;
+  gap: 12px;
+  color: #46564d;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.context-source-disclosure summary::after {
+  content: "+";
+  color: #718078;
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.context-source-disclosure[open] summary::after {
+  content: "−";
+}
+
+.context-source-disclosure summary strong {
+  color: var(--forest);
+  font-size: var(--text-caption);
+}
+
+.context-source-list {
+  margin: 10px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+  list-style: none;
+}
+
+.context-source-list li {
+  padding: 9px;
+  display: grid;
+  grid-template-columns: 27px minmax(0, 1fr);
+  gap: 8px;
+  background: rgba(255, 255, 255, 0.62);
+  border: 1px solid #e0e5df;
+  border-radius: 7px;
+}
+
+.context-source-mark {
+  display: grid;
+  place-items: center;
+  width: 27px;
+  height: 27px;
+  color: #55705f;
+  background: #e2eae3;
+  border-radius: 6px;
+  font-size: 8px;
+  font-weight: 900;
+}
+
+.context-source-list strong,
+.context-source-list span,
+.context-source-list small,
+.context-source-list a {
+  display: block;
+}
+
+.context-source-list strong {
+  overflow-wrap: anywhere;
+  font-size: var(--text-caption);
+  line-height: 1.4;
+}
+
+.context-source-list span,
+.context-source-list small {
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: var(--text-caption);
+  line-height: 1.45;
+}
+
+.context-source-list a {
+  margin-top: 4px;
+  color: var(--forest);
+  font-size: var(--text-caption);
+  font-weight: 800;
+}
+
+.context-source-overflow {
+  margin: 14px 0 0;
+  color: var(--muted);
+  font-size: var(--text-caption);
+  line-height: 1.6;
+}

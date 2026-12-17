@@ -1,0 +1,254 @@
+"""Semantic順位とlexical順位を同じsnapshot内で決定的に統合する"""
+
+from __future__ import annotations
+
+import hashlib
+import math
+from dataclasses import dataclass
+from typing import Any
+
+from langchain_core.documents import Document
+from langchain_core.embeddings import Embeddings
+from langchain_core.vectorstores import VectorStore
+
+from rag_app.lexical_retrieval import LexicalIndex, normalize_lexical_text
+from rag_app.vector_filters import reject_unknown_kwargs
+from rag_app.vector_store import NumpyVectorStore
+
+RETRIEVAL_VERSION = "hybrid-char-ngram-weighted-rrf-v4"
+RRF_CONSTANT = 60
+# 語彙検索だけが見つけた識別子候補も上位へ到達できる比率にする
+# Semanticをわずかに優先しつつ、一方式を構造的に無効化しない
+SEMANTIC_RRF_WEIGHT = 1.1
+LEXICAL_RRF_WEIGHT = 1.0
+MAX_INTERNAL_CANDIDATES = 50
+_LOCATOR_FIELDS = (
+    "page",
+    "page_label",
+    "page_number",
+    "row",
+    "sheet_name",
+    "slide_number",
+)
+_MULTI_DOCUMENT_TERMS = ("比較", "違い", "共通", "それぞれ", "複数", "横断")
+
+
+@dataclass(frozen=True)
+class RankedCandidate:
+    """評価へ必要な順位だけを保持し、pathや本文digestは公開しない"""
+
+    document: Document
+    semantic_rank: int | None
+    lexical_rank: int | None
+    fused_score: float
+    original_index: int
+
+
+@dataclass(frozen=True)
+class RetrievalComparison:
+    """一度のquery embeddingから得たbaselineと統合順位"""
+
+    semantic: tuple[tuple[Document, float], ...]
+    lexical: tuple[tuple[Document, float], ...]
+    fused: tuple[RankedCandidate, ...]
+    retrieval_version: str = RETRIEVAL_VERSION
+
+
+class HybridVectorStore(VectorStore):
+    """既存VectorStore contractを保ったHybrid Retrieval adapter"""
+
+    def __init__(self, semantic_store: NumpyVectorStore) -> None:
+        self._semantic_store = semantic_store
+        # 語彙索引を同じDocument列から作り、別snapshot混入を構造的に防ぐ
+        self._lexical_index = LexicalIndex(semantic_store.documents)
+
+    @property
+    def embeddings(self) -> Embeddings:
+        return self._semantic_store.embeddings
+
+    @classmethod
+    def from_texts(
+        cls,
+        texts: list[str],
+        embedding: Embeddings,
+        metadatas: list[dict[str, Any]] | None = None,
+        **kwargs: Any,
+    ) -> HybridVectorStore:
+        """LangChain contract用にdense indexを作ってadapterへ包む"""
+
+        return cls(
+            NumpyVectorStore.from_texts(
+                texts,
+                embedding,
+                metadatas=metadatas,
+                **kwargs,
+            )
+        )
+
+    def similarity_search(
+        self,
+        query: str,
+        k: int = 4,
+        *,
+        filter: dict[str, Any] | None = None,
+        **kwargs: Any,
+    ) -> list[Document]:
+        return [
+            document
+            for document, _score in self.similarity_search_with_score(
+                query,
+                k=k,
+                filter=filter,
+                **kwargs,
+            )
+        ]
+
+    def similarity_search_with_score(
+        self,
+        query: str,
+        k: int = 4,
+        *,
+        filter: dict[str, Any] | None = None,
+        **kwargs: Any,
+    ) -> list[tuple[Document, float]]:
+        """統合順位を小さいほど良いrank distanceへ射影する"""
+
+        reject_unknown_kwargs(kwargs)
+        comparison = self.compare_rankings(query, k=k, filter=filter)
+        return [
+            (candidate.document, 1.0 / candidate.fused_score)
+            for candidate in comparison.fused
+        ]
+
+    def compare_rankings(
+        self,
+        query: str,
+        *,
+        k: int = 10,
+        filter: dict[str, Any] | None = None,
+    ) -> RetrievalComparison:
+        """Semanticとlexicalを同じ候補上限で比較し、上位k件を統合する"""
+
+        if not isinstance(k, int) or isinstance(k, bool) or not 0 <= k <= 10:
+            raise ValueError("kには0以上10以下の整数を指定してください")
+        normalized = normalize_lexical_text(query)
+        if k == 0 or not normalized:
+            return RetrievalComparison(semantic=(), lexical=(), fused=())
+        candidate_count = min(MAX_INTERNAL_CANDIDATES, max(20, k * 4))
+        semantic = self._semantic_store.semantic_similarity_search_with_score(
+            query,
+            k=candidate_count,
+            filter=filter,
+        )
+        lexical = self._lexical_index.search(
+            query,
+            k=candidate_count,
+            filter=filter,
+        )
+        fused = _fuse_rankings(semantic, lexical)
+        selected = _select_candidates(fused, k, normalized)
+        return RetrievalComparison(
+            semantic=tuple(semantic[:k]),
+            lexical=tuple(lexical[:k]),
+            fused=tuple(selected),
+        )
+
+    def _select_relevance_score_fn(self):
+        return lambda distance: 1.0 / (1.0 + distance)
+
+
+def _fuse_rankings(
+    semantic: list[tuple[Document, float]],
+    lexical: list[tuple[Document, float]],
+) -> list[RankedCandidate]:
+    entries: dict[str, dict[str, Any]] = {}
+    order = 0
+    for source, results in (("semantic", semantic), ("lexical", lexical)):
+        for rank, (document, score) in enumerate(results, start=1):
+            if not math.isfinite(score):
+                raise ValueError("検索scoreは有限値である必要があります")
+            key = _chunk_key(document)
+            entry = entries.get(key)
+            if entry is None:
+                entry = {
+                    "document": document,
+                    "semantic_rank": None,
+                    "lexical_rank": None,
+                    "original_index": order,
+                }
+                entries[key] = entry
+                order += 1
+            rank_field = f"{source}_rank"
+            # 同一chunkが索引に重複していても、最良順位だけを統合へ使う
+            if entry[rank_field] is None:
+                entry[rank_field] = rank
+    candidates = []
+    for entry in entries.values():
+        semantic_rank = entry["semantic_rank"]
+        lexical_rank = entry["lexical_rank"]
+        # 意味検索をbaselineとして保ち、語彙順位はexact termの補助信号に限定する
+        fused_score = 0.0
+        if semantic_rank is not None:
+            fused_score += SEMANTIC_RRF_WEIGHT / (RRF_CONSTANT + semantic_rank)
+        if lexical_rank is not None:
+            fused_score += LEXICAL_RRF_WEIGHT / (RRF_CONSTANT + lexical_rank)
+        candidates.append(
+            RankedCandidate(
+                document=entry["document"],
+                semantic_rank=semantic_rank,
+                lexical_rank=lexical_rank,
+                fused_score=fused_score,
+                original_index=entry["original_index"],
+            )
+        )
+    candidates.sort(
+        key=lambda item: (
+            -item.fused_score,
+            min(item.semantic_rank or 10**9, item.lexical_rank or 10**9),
+            item.original_index,
+        )
+    )
+    return candidates
+
+
+def _select_candidates(
+    candidates: list[RankedCandidate],
+    k: int,
+    normalized_query: str,
+) -> list[RankedCandidate]:
+    if not any(term in normalized_query for term in _MULTI_DOCUMENT_TERMS):
+        return candidates[:k]
+    maximum_per_document = max(2, math.ceil(k / 2))
+    counts: dict[str, int] = {}
+    selected: list[RankedCandidate] = []
+    deferred: list[RankedCandidate] = []
+    for candidate in candidates:
+        document_id = str(candidate.document.metadata.get("document_id") or "")
+        if counts.get(document_id, 0) >= maximum_per_document:
+            deferred.append(candidate)
+            continue
+        selected.append(candidate)
+        counts[document_id] = counts.get(document_id, 0) + 1
+        if len(selected) == k:
+            return selected
+    selected.extend(deferred[: k - len(selected)])
+    return selected
+
+
+def _chunk_key(document: Document) -> str:
+    identity = [str(document.metadata.get("document_id") or document.id or "")]
+    identity.extend(
+        str(document.metadata.get(field) or "") for field in _LOCATOR_FIELDS
+    )
+    identity.append(hashlib.sha256(document.page_content.encode("utf-8")).hexdigest())
+    return "\x1f".join(identity)
+
+
+__all__ = [
+    "MAX_INTERNAL_CANDIDATES",
+    "RETRIEVAL_VERSION",
+    "SEMANTIC_RRF_WEIGHT",
+    "HybridVectorStore",
+    "RankedCandidate",
+    "RetrievalComparison",
+]

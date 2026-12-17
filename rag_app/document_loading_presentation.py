@@ -1,0 +1,43 @@
+"""PowerPointを追加依存なしで検索可能なslide profileへ変換する"""
+
+from langchain_core.documents import Document
+from pptx import Presentation
+
+from rag_app.workspace_models import DocumentRecord
+
+MAX_SLIDE_CHARS = 20_000
+MAX_SHAPE_CHARS = 5_000
+
+
+def load_presentation_profiles(record: DocumentRecord) -> list[Document]:
+    """本文と表をslide単位で抽出し、locatorを保った検索profileを返す"""
+
+    presentation = Presentation(record.local_path)
+    documents: list[Document] = []
+    for slide_number, slide in enumerate(presentation.slides, start=1):
+        lines = [f"Presentation: {record.title}", f"Slide: {slide_number}"]
+        for shape in slide.shapes:
+            text = " ".join(getattr(shape, "text", "").split())
+            if text:
+                lines.append(text[:MAX_SHAPE_CHARS])
+            if getattr(shape, "has_table", False):
+                for row in shape.table.rows:
+                    # 表は行の関係を残し、検索後の正確な確認は専門toolへ任せる
+                    values = [" ".join(cell.text.split()) for cell in row.cells]
+                    visible = " | ".join(value for value in values if value)
+                    if visible:
+                        lines.append(visible[:MAX_SHAPE_CHARS])
+            if sum(len(line) + 1 for line in lines) >= MAX_SLIDE_CHARS:
+                break
+        content = "\n".join(lines)[:MAX_SLIDE_CHARS]
+        if len(lines) > 2:
+            documents.append(
+                Document(
+                    page_content=content,
+                    metadata={"slide_number": slide_number},
+                )
+            )
+    return documents
+
+
+__all__ = ["load_presentation_profiles"]
