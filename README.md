@@ -17,7 +17,7 @@ uv run --locked python -m unittest discover -s tests
 npm --prefix frontend test
 ```
 
-These tests use fixtures to check retrieval, verification and how responses reach the interface. The test matching evaluation IDs against downloaded documents is skipped if the collection is absent. The tests do not measure live model accuracy.
+These tests use fixtures to check retrieval, verification and how responses reach the interface. One test checks document IDs and required terms against the downloaded collection. It skips that check if the collection is absent. The tests do not measure live model accuracy.
 
 ## Ask a question about public documents
 
@@ -58,9 +58,9 @@ I began developing this application as a participant in the [SIGNATE AI Engineer
 
 ## Evaluation
 
-The answer suite contains 16 questions. It checks required facts and sources. The retrieval suite checks document ranks and required terms in top passages. Eight of its 24 questions are for tuning and 16 are for evaluation. Only the latter contribute to reported retrieval quality.
+The December 18, 2026 evaluation used 27 public documents from Japan’s Digital Agency. The documents contained answers to 13 questions. The application answered 11 of them with the required terms and sources, up from 1 in the initial release. It withheld answers to all three questions the documents did not cover.
 
-The October 2026 results used different search weights, verification rules and evaluation criteria. The current pipeline has yet to undergo a new live evaluation. See the [evaluation history in Japanese](docs/project/evaluation.md).
+In a separate retrieval test, the top five documents included every required source for 11 of 16 questions, up from 9. Eight other questions helped tune the ranking constant. The results on the 16 test questions also informed later changes to the ranking rules. These figures describe this fixed set of questions. Performance on new questions is unknown. See the [evaluation results and limitations (in Japanese)](docs/project/evaluation.md).
 
 ## License
 

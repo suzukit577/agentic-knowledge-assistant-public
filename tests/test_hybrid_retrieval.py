@@ -72,7 +72,9 @@ class HybridVectorStoreTest(unittest.TestCase):
         )
         self.assertEqual([distance for _, distance in results], [1.0, 2.0, 3.0])
 
-    def test_full_width_code_in_title_takes_priority_over_body_overlap(self) -> None:
+    def test_full_width_query_code_matches_ascii_title_before_body_overlap(
+        self,
+    ) -> None:
         results = self.store.similarity_search("ＤＳ－１２０の逐条解説", k=1)
         self.assertEqual(results[0].metadata["document_id"], "doc_c")
 

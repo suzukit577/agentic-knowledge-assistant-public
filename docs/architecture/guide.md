@@ -17,7 +17,9 @@ The document loader splits text into chunks of 2,048 characters with 256 charact
 1. Semantic retrieval embeds text with `text-embedding-3-large`. NumPy stores the vectors as `float32` and performs an exhaustive search using squared Euclidean distance.
 2. Lexical retrieval applies NFKC normalization, extracts Japanese character bigrams and trigrams and ASCII identifiers, and ranks matches with BM25.
 
-Each method returns up to 50 candidates internally. Weighted reciprocal rank fusion combines the ranks with weights of 1.1 for semantic retrieval and 1.0 for lexical retrieval. The search merges duplicate chunks, applies exact document ID filters and sends up to ten candidates to the agent. It excludes IDs outside the active snapshot.
+Both methods search the same document IDs and return up to 50 candidates each. The application merges duplicate passages and combines the rankings using weighted reciprocal rank fusion. A passage at rank `r` contributes `1.1 / (5 + r)` for semantic search and `1 / (5 + r)` for keyword search. Ranks start at one.
+
+If a question names a document code such as `DS-120`, the highest-ranked passage with that code in its document title comes first. Otherwise, the top semantic match comes first. When a document appears more than once, the search can replace a lower-ranked passage with a document missing from the result but present in the top semantic matches. The agent receives up to ten passages. The tools exclude documents outside the active snapshot.
 
 The implementations are in [lexical retrieval](../../rag_app/lexical_retrieval.py) and [hybrid retrieval](../../rag_app/hybrid_retrieval.py). The [retrieval evaluation](../../evals/public-corpus/README.md) checks whether a highly ranked document also contains the required terms in the retrieved passages.
 
@@ -27,7 +29,7 @@ The conversation planner separates greetings and usage questions from requests t
 
 The query planner identifies the intent, target documents, operations and up to three search terms. The router can run up to three types of specialist task in sequence. Each agent calls one tool at a time, assesses the observation and decides whether the evidence is sufficient. The loop allows eight actions, two replans and up to three search terms. If query analysis fails, the application attempts a document search with a narrower set of operations.
 
-The verifier matches key claims to evidence IDs. Rejection allows one further investigation with a specified reason. If the evidence still falls short, the application can withhold the answer and explain what it could not verify. Only the selected references reach the answer card. Neither this check nor a citation guarantees that the conclusion is correct.
+The verifier quotes each key claim from the answer and links it to the evidence IDs that support it. For a revision, it quotes the revised text. The application checks that each quote appears in the selected answer after normalization and that its evidence IDs exist and do not repeat within the claim. Rejection allows one further investigation with a specified reason. If the evidence still falls short, the application can withhold the answer and explain what it could not verify. Only the selected references reach the answer card. Neither this check nor a citation guarantees that the conclusion is correct.
 
 ## Progress, cancellation and history
 
