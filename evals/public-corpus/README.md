@@ -9,7 +9,50 @@
 
 `cases.json` と `retrieval-cases.json` はデジタル庁の[デジタル社会推進標準ガイドライン](https://www.digital.go.jp/resources/standard_guidelines)をもとに、質問、参照先、判定用の語句を評価向けに整理したものです。両方とも `digital-agency-guidelines` の固定版 `2026-07-15` を使います。[原資料の版と取得方法](../../docs/getting-started/demo-corpus.md)と[公共データ利用規約 第1.0版](https://www.digital.go.jp/resources/open_data/public_data_license_v1.0)を参照してください。
 
-## 評価範囲
+## 2種類の資料群で検証する50問
+
+`guidelines-holdout.json` は上記のガイドラインから作成した30問、`gif-holdout.json` はデジタル庁の[政府相互運用性フレームワーク](https://www.digital.go.jp/policies/data_strategy_government_interoperability_framework) 2.3（2026年3月24日版、配布物はCC0-1.0）から作成した20問です。いずれも質問、必要な資料のIDと採点用の語句を独自に整理しました。資料に答えがない質問をそれぞれ3問、2問含みます。
+
+`OPENAI_API_KEY` をローカルで設定し、利用者の資料を入れていない評価専用のディレクトリを使います。実行中は文書を追加・変更しないでください。索引作成、アプリを使う試行、検索、`--judge` での採点には料金がかかります。[送信する内容](../../docs/architecture/data-boundary.md)を確認してください。
+
+ガイドラインでは次の順に実行します。新しい分割規則を使うと、以前の索引は再構築されます。
+
+```sh
+export RAG_DOCUMENT_ROOT=data/benchmark
+export RAG_DEMO_CORPUS=digital-agency-guidelines
+export RAG_INDEX_ROOT=cache/benchmark-guidelines
+uv run --locked python scripts/fetch_demo_corpus.py --corpus "$RAG_DEMO_CORPUS"
+uv run --locked python scripts/fetch_demo_corpus.py --corpus "$RAG_DEMO_CORPUS" --verify-only
+uv run --locked python scripts/benchmark_public.py guidelines --prepare
+uv run --locked python scripts/benchmark_public.py guidelines --workers 5
+```
+
+GIFは次の設定を使います。
+
+```sh
+export RAG_DOCUMENT_ROOT=data/benchmark
+export RAG_DEMO_CORPUS=government-interoperability-framework
+export RAG_INDEX_ROOT=cache/benchmark-gif
+uv run --locked python scripts/fetch_demo_corpus.py --corpus "$RAG_DEMO_CORPUS"
+uv run --locked python scripts/fetch_demo_corpus.py --corpus "$RAG_DEMO_CORPUS" --verify-only
+uv run --locked python scripts/benchmark_public.py gif --prepare
+uv run --locked python scripts/benchmark_public.py gif --workers 4
+```
+
+各試行では、質問への回答時間とトークン数を記録します。初回の回答可能な設問では、別に同じ質問で上位10断片を検索し、初出順に資料IDを記録します。各資料群の先頭2問はさらに2回繰り返します。失敗も結果に残し、回答や検索でエラーが起きた実行では終了コード1を返します。実行結果は `evals/public-corpus/runs/` に保存され、Gitの管理対象から外れます。
+
+採点は各資料群の設定を維持したまま行います。次の `RUN` には `READY` が表示したファイル名をディレクトリ名に続けて指定します。1行目の代入例は実際の名前に置き換えてください。
+
+```sh
+RUN=evals/public-corpus/runs/benchmark_guidelines_0123456789abcdef0123456789abcdef.jsonl
+uv run --locked python scripts/review_public_answers.py "$RUN"
+uv run --locked python scripts/review_public_answers.py "$RUN" --judge --workers 6
+uv run --locked python scripts/review_public_answers.py "$RUN" --summary
+```
+
+最初のコマンドは設問と資料の版、試行の過不足、引用箇所をローカルで照合します。`--judge` は回答の根拠を照合し、結果を別の `.scores.jsonl` に保存します。既存の判定は上書きしません。`--summary` は回答ファイルと採点基準のハッシュを検査し、初回と追加試行を分けて集計します。`supported` は引用先に裏付けられたとモデルが判定した件数、`strict_answers` は指定語と出典などの機械判定をすべて通過した件数です。`fallback` はアプリの保留、`withheld` は本文で回答を控えた場合も含む件数です。計算できない料金は未集計件数に残します。[測定結果と限界](../../docs/project/evaluation.md)も参照してください。
+
+## 従来の評価範囲
 
 `cases.json`は次の5分類、16件で構成する。
 

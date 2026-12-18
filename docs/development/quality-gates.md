@@ -3,7 +3,7 @@
 ## 目的
 
 公開前と依存更新時に、テスト、型、ビルド、既知脆弱性、公開範囲を同じ手順で確認します。
-必須ゲートと依存監査は2026-12-18、ブラウザ確認は各段落に記載した時点の実測結果です。
+必須ゲートと依存監査は2026-12-19、ブラウザ確認は各段落に記載した時点の実測結果です。
 
 ## 検証環境
 
@@ -20,7 +20,7 @@
 
 | 確認項目 | コマンド | 直近結果 |
 | --- | --- | --- |
-| Pythonテスト | `uv run python -m unittest discover -s tests -v` | 223件成功（公開資料取得済み） |
+| Pythonテスト | `uv run python -m unittest discover -s tests -v` | 244件成功（公開資料取得済み） |
 | Python構文 | `uv run python -m compileall -q rag_app scripts tests` | 成功 |
 | Python lint | `.venv/bin/ruff check rag_app scripts tests` | 指摘0件 |
 | 画面のstream test | `npm --prefix frontend run test` | 10件成功 |

@@ -12,14 +12,18 @@ Before reopening a file, a tool checks its identity against the snapshot. A susp
 
 ## Search and ranking
 
-The document loader splits text into chunks of 2,048 characters with 256 characters of overlap. Two retrieval methods use the same chunks.
+Each passage contains up to 2,048 characters. The loader keeps pages, slides and sheets separate. It looks for Word table of contents entries ending in a tab and page number, then uses matching headings to split the body. In long Markdown files and PDF pages it also looks for heading markers and Japanese chapter numbers. Within a section, adjacent passages can overlap by up to 256 characters.
+
+For tables, the loader keeps rows together when they fit. It repeats the file name and, for spreadsheets, the sheet name when the header leaves room for the overlap and at least one character of new text. A change to the splitting rules invalidates the old index. Rebuilding it requires embedding requests.
+
+Both retrieval methods use the same passages.
 
 1. Semantic retrieval embeds text with `text-embedding-3-large`. NumPy stores the vectors as `float32` and performs an exhaustive search using squared Euclidean distance.
 2. Lexical retrieval applies NFKC normalization, extracts Japanese character bigrams and trigrams and ASCII identifiers, and ranks matches with BM25.
 
 Both methods search the same document IDs and return up to 50 candidates each. The application merges duplicate passages and combines the rankings using weighted reciprocal rank fusion. A passage at rank `r` contributes `1.1 / (5 + r)` for semantic search and `1 / (5 + r)` for keyword search. Ranks start at one.
 
-If a question names a document code such as `DS-120`, the highest-ranked passage with that code in its document title comes first. Otherwise, the top semantic match comes first. When a document appears more than once, the search can replace a lower-ranked passage with a document missing from the result but present in the top semantic matches. The agent receives up to ten passages. The tools exclude documents outside the active snapshot.
+If a question names a document code such as `DS-120`, the highest-ranked passage with that code in its document title comes first. If no code matches, the search promotes one passage per document named in the question. For questions about chapter structure, it favors table of contents entries, using partial title matches when no full name matches. Otherwise it keeps the top semantic match first. When a document appears more than once, the search can replace a lower-ranked passage with a document missing from the result but present in the top semantic matches. The agent receives up to ten passages. The tools exclude documents outside the active snapshot.
 
 The implementations are in [lexical retrieval](../../rag_app/lexical_retrieval.py) and [hybrid retrieval](../../rag_app/hybrid_retrieval.py). The [retrieval evaluation](../../evals/public-corpus/README.md) checks whether a highly ranked document also contains the required terms in the retrieved passages.
 
@@ -29,7 +33,7 @@ The conversation planner separates greetings and usage questions from requests t
 
 The query planner identifies the intent, target documents, operations and up to three search terms. The router can run up to three types of specialist task in sequence. Each agent calls one tool at a time, assesses the observation and decides whether the evidence is sufficient. The loop allows eight actions, two replans and up to three search terms. If query analysis fails, the application attempts a document search with a narrower set of operations.
 
-The verifier quotes each key claim from the answer and links it to the evidence IDs that support it. For a revision, it quotes the revised text. The application checks that each quote appears in the selected answer after normalization and that its evidence IDs exist and do not repeat within the claim. Rejection allows one further investigation with a specified reason. If the evidence still falls short, the application can withhold the answer and explain what it could not verify. Only the selected references reach the answer card. Neither this check nor a citation guarantees that the conclusion is correct.
+The verifier quotes each key claim from the answer and links it to the evidence IDs that support it. For a revision, it quotes the revised text. The application checks that each quote appears in the selected answer after normalization and that its evidence IDs exist and do not repeat within the claim. After a rejection, the application can investigate once more. For a question that required several specialists, it first compares the time left with the time spent on the initial investigation and verification. If less time remains, it withholds the answer. Provider errors and expired deadlines still count as failures. If the evidence still falls short, the application can withhold the answer and explain what it could not verify. Only the selected references reach the answer card. Neither this check nor a citation guarantees that the conclusion is correct.
 
 ## Progress, cancellation and history
 
@@ -39,7 +43,9 @@ The server applies a default deadline of 180 seconds per turn. Each provider cal
 
 ## Evaluation
 
-The fixed Japanese cases assess retrieval and answer quality separately. To run the experiments after selecting and verifying the guidelines, use
+The [50-question benchmark](../../evals/public-corpus/README.md) covers two document collections. It records response times and token counts. A separate, optional API call checks whether the cited passages support each answer. The judge uses the same model as the assistant and can make similar mistakes.
+
+The earlier Japanese cases assess retrieval and answer quality separately. To run the experiments after selecting and verifying the guidelines, use
 
 ```sh
 uv run --locked python scripts/evaluate_retrieval.py

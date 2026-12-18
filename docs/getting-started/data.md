@@ -27,6 +27,8 @@ Existing complete copies that match the manifest are reused. If verification fai
 
 ## What leaves the computer
 
+The [command-line benchmark](../../evals/public-corpus/README.md) runs fixed questions on public documents. Its optional `--judge` step sends the question, generated answer and up to three excerpts per citation, including the title and location, to OpenAI. Only grade files you generated locally and have kept unchanged. Checking references and summarizing saved grades run locally.
+
 - Embedding requests send text extracted from documents. For CSV and Excel files, a bounded profile includes sheet and column names and data from the first 50 rows. The limits are 200 characters per cell, 40 columns per row and 20,000 characters per file or sheet.
 - The OpenAI API may receive the question, a limited amount of recent conversation, counts and types of documents, supported operations, retrieved passages, tool results and selected images. The application resolves paths internally using its own document IDs.
 - Intermediate reasoning state, retrieved evidence and tool results are held in memory. The interface receives selected progress events, answers and references. It does not receive raw tool output, internal exceptions or original files.

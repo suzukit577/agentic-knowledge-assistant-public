@@ -32,7 +32,7 @@ npm --prefix frontend run build
 uv run --locked uvicorn rag_app.web.api:app --host 127.0.0.1 --port 8000
 ```
 
-Open [the local application](http://127.0.0.1:8000). The first startup builds an embedding index. Later starts reuse it when the documents and settings match. Choose **Comparison** to load a Japanese question about DS-110 and DS-120. Edit the question and select **Ask**. Inspect the references alongside the answer.
+Open [the local application](http://127.0.0.1:8000). The first startup builds an embedding index. If you are upgrading from the fixed-length splitter, the next startup rebuilds the index and incurs embedding charges. Later starts reuse it when the documents and settings match. Choose **Comparison** to load a Japanese question about DS-110 and DS-120. Edit the question and select **Ask**. Inspect the references alongside the answer.
 
 The application has no authentication, database encryption or document-level permissions. Keep it on `127.0.0.1` for one user. SQLite stores questions, answers and source references on this computer. See [startup, storage and recovery](docs/getting-started/data.md).
 
@@ -58,9 +58,9 @@ I began developing this application as a participant in the [SIGNATE AI Engineer
 
 ## Evaluation
 
-The December 18, 2026 evaluation used 27 public documents from Japan’s Digital Agency. The documents contained answers to 13 questions. The application answered 11 of them with the required terms and sources, up from 1 in the initial release. It withheld answers to all three questions the documents did not cover.
+On December 19, 2026, I compared two versions on 50 Japanese questions about the Digital Agency’s guidelines and interoperability framework. Of the 45 questions the documents could answer, an automated judge found that 43 answers in the previous version and 45 in the final version covered the requested facts and had supporting citations. Both versions met the stricter wording and source checks on 40 questions. Both withheld a specific answer on the five questions the documents could not answer.
 
-In a separate retrieval test, the top five documents included every required source for 11 of 16 questions, up from 9. Eight other questions helped tune the ranking constant. The results on the 16 test questions also informed later changes to the ranking rules. These figures describe this fixed set of questions. Performance on new questions is unknown. See the [evaluation results and limitations (in Japanese)](docs/project/evaluation.md).
+Median response time fell from 19.1 to 17.4 seconds, but the 95th percentile rose from 116.6 to 144.1 seconds. An intermediate version timed out on one question. I used that result to change when the application retries a search, then reran the same questions. The judge used the same model as the assistant. These results apply to this test set. See the [benchmark instructions](evals/public-corpus/README.md) and [results and limitations](docs/project/evaluation.md), both in Japanese.
 
 ## License
 
