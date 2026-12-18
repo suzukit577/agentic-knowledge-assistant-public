@@ -1,5 +1,7 @@
 """文書を形式に応じて読み込み、検索用の断片へ分割する"""
 
+import re
+
 from langchain_community.document_loaders import (
     Docx2txtLoader,
     PyPDFLoader,
@@ -21,7 +23,7 @@ from rag_app.workspace_models import (
 
 CHUNK_SIZE = 2048
 CHUNK_OVERLAP = 256
-CHUNKING_VERSION = "recursive-2048-256-v1"
+CHUNKING_VERSION = "sections-2048-256-v2"
 LOADER_VERSION = "workspace-loaders-v3-tabular-presentation-profile"
 _TEXT_EXTENSIONS = {".json", ".md", ".py", ".txt", ".yaml", ".yml"}
 _SAFE_LOCATOR_FIELDS = {
@@ -87,13 +89,77 @@ def load_snapshot_documents(snapshot: DocumentWorkspaceSnapshot) -> list[Documen
 
 
 def load_and_split_snapshot(snapshot: DocumentWorkspaceSnapshot) -> list[Document]:
-    """Snapshot文書を再現可能な設定でchunkへ分割する"""
+    """ページ・シート・スライドの境界を越えずに本文を分割する"""
 
-    documents = load_snapshot_documents(snapshot)
-    return RecursiveCharacterTextSplitter(
-        chunk_size=CHUNK_SIZE,
-        chunk_overlap=CHUNK_OVERLAP,
-    ).split_documents(documents)
+    return [
+        chunk
+        for doc in load_snapshot_documents(snapshot)
+        for chunk in split_document(doc)
+    ]
+
+
+def _sections(text: str, extension: str | None):
+    """Wordの目次と本文を分け、本文中で再出する章名を区切りに使う"""
+
+    if extension == ".docx":
+        headings = set()
+        pending = []
+        in_outline = False
+        for line in text.splitlines(keepends=True):
+            label = line.strip()
+            if label:
+                name, tab, page = label.rpartition("\t")
+                entry = bool(tab and name and page.isdecimal())
+                if entry:
+                    headings.add(re.sub(r"^(?:第\d+章|\d+[.．])\s*", "", name).strip())
+                if in_outline != entry or (not entry and label in headings):
+                    if pending:
+                        yield "".join(pending), in_outline
+                    pending = []
+                in_outline = entry
+            pending.append(line)
+        if pending:
+            yield "".join(pending), in_outline
+    elif extension in {".md", ".pdf"} and len(text) > CHUNK_SIZE:
+        for part in re.split(r"(?m)(?=^(?:#{1,6}[ \t]+|第\d+章[ \t　]+))", text):
+            yield part, False
+    else:
+        yield text, False
+
+
+def split_document(document: Document) -> list[Document]:
+    """目次と表は改行を優先し、上限を超えた行だけを文字単位で分割する"""
+
+    extension = document.metadata.get("extension")
+    body = RecursiveCharacterTextSplitter(
+        chunk_size=CHUNK_SIZE, chunk_overlap=CHUNK_OVERLAP
+    )
+    rows = RecursiveCharacterTextSplitter(
+        chunk_size=CHUNK_SIZE, chunk_overlap=CHUNK_OVERLAP, separators=["\n", ""]
+    )
+    if extension in {".csv", ".xlsx", ".xlsm"}:
+        # 先頭のファイル名とシート名を後続の行にも残す。データ行を列名と推定しない
+        lines = document.page_content.splitlines(keepends=True)
+        n = 1 if extension == ".csv" else 2
+        header = "".join(lines[:n])
+        if "".join(lines[n:]).strip() and len(header) < CHUNK_SIZE - CHUNK_OVERLAP:
+            table = RecursiveCharacterTextSplitter(
+                chunk_size=CHUNK_SIZE - len(header),
+                chunk_overlap=CHUNK_OVERLAP,
+                separators=["\n", ""],
+            )
+            return [
+                Document(page_content=header + part, metadata=document.metadata)
+                for part in table.split_text("".join(lines[n:]))
+            ]
+    chunks = []
+    for section, outline in _sections(document.page_content, extension):
+        metadata = dict(document.metadata)
+        if outline:
+            metadata["outline"] = True
+        splitter = rows if outline or extension in {".csv", ".xlsx", ".xlsm"} else body
+        chunks.extend(splitter.create_documents([section], [metadata]))
+    return chunks
 
 
 def _public_metadata(record: DocumentRecord) -> dict[str, str | None]:

@@ -12,11 +12,15 @@ from langchain_core.documents import Document
 from langchain_core.embeddings import Embeddings
 from langchain_core.vectorstores import VectorStore
 
-from rag_app.lexical_retrieval import LexicalIndex, normalize_lexical_text
+from rag_app.lexical_retrieval import (
+    LexicalIndex,
+    lexical_tokens,
+    normalize_lexical_text,
+)
 from rag_app.vector_filters import reject_unknown_kwargs
 from rag_app.vector_store import NumpyVectorStore
 
-RETRIEVAL_VERSION = "hybrid-char-ngram-weighted-rrf-v7"
+RETRIEVAL_VERSION = "hybrid-char-ngram-weighted-rrf-v8"
 # 校正8問で比較し、両方で下位の候補より片方で上位の候補を残しやすい値を選んだ
 RRF_CONSTANT = 5
 # 語彙検索だけが見つけた識別子候補も上位へ到達できる比率にする
@@ -149,7 +153,8 @@ class HybridVectorStore(VectorStore):
             filter=filter,
         )
         fused = _fuse_rankings(semantic, lexical)
-        _prioritize_first_hit(fused, normalized)
+        if not _prioritize_first_hit(fused, normalized):
+            _rerank_named_documents(fused, normalized)
         selected = _select_candidates(fused, k, normalized)
         _restore_semantic_documents(selected, fused, k)
         return RetrievalComparison(
@@ -229,8 +234,8 @@ def _document_codes(normalized: str) -> set[str]:
 
 def _prioritize_first_hit(
     candidates: list[RankedCandidate], normalized_query: str
-) -> None:
-    """資料番号が表題と一致する最上位の断片か、意味検索の先頭を1件だけ優先する"""
+) -> bool:
+    """資料番号の一致を優先し、一致がなければ意味検索の先頭を移してFalseを返す"""
 
     codes = _document_codes(normalized_query)
     first_semantic = None
@@ -241,9 +246,56 @@ def _prioritize_first_hit(
             title = str(candidate.document.metadata.get("title") or "")
             if codes.intersection(_document_codes(normalize_lexical_text(title))):
                 candidates.insert(0, candidates.pop(index))
-                return
+                return True
     if first_semantic is not None:
         candidates.insert(0, candidates.pop(first_semantic))
+    return False
+
+
+def _rerank_named_documents(candidates: list[RankedCandidate], query: str) -> None:
+    """指定された資料ごとに代表を1件選び、目次を求める場合は目次の断片を優先する"""
+
+    wants_outline = re.search(r"目次|章立て|章構成|見出し|第\d+章", query)
+    named: dict[str, int] = {}
+    outline_hits: dict[str, int] = {}
+    query_terms = set(lexical_tokens(query))
+    for index, hit in enumerate(candidates):
+        meta = hit.document.metadata
+        doc_id = meta.get("document_id")
+        title = meta.get("title")
+        if not isinstance(doc_id, str) or not doc_id or not isinstance(title, str):
+            continue
+        stem = re.sub(
+            r"\.(?:docx|xlsx|xlsm|md|pdf|pptx|csv|txt)$",
+            "",
+            normalize_lexical_text(title),
+        )
+        name = re.sub(r"(?:標準)?テンプレート例?$", "", stem)
+        if not name or _document_codes(name) or not lexical_tokens(name):
+            continue
+        if name not in query:
+            if (
+                wants_outline
+                and meta.get("outline")
+                and query_terms.intersection(lexical_tokens(name))
+            ):
+                outline_hits.setdefault(doc_id, index)
+            continue
+        if doc_id not in named:
+            named[doc_id] = index
+        elif (
+            wants_outline
+            and meta.get("outline")
+            and not candidates[named[doc_id]].document.metadata.get("outline")
+        ):
+            named[doc_id] = index
+    if not named:
+        named = outline_hits
+    if named:
+        preferred = set(named.values())
+        candidates[:] = [candidates[i] for i in named.values()] + [
+            hit for i, hit in enumerate(candidates) if i not in preferred
+        ]
 
 
 def _select_candidates(

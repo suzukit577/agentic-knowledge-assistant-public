@@ -40,6 +40,7 @@ PROMPT_SOURCES = (
     ROOT / "rag_app" / "contextualizer.py",
     ROOT / "rag_app" / "route_planner.py",
     ROOT / "rag_app" / "agents" / "runtime.py",
+    ROOT / "rag_app" / "agents" / "retrieval.py",
     ROOT / "rag_app" / "agents" / "verifier.py",
 )
 
