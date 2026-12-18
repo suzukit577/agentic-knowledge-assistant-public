@@ -110,9 +110,9 @@
     {
       "case_id": "retrieval_titleless_workplan",
       "category": "titleless",
-      "query": "作業の担当者と開始日と終了日を一覧で管理したい",
+      "query": "作業ごとに誰が関わり、どんな成果物を作るのか一覧で確認したい",
       "expected_document_ids": ["doc_74d058b7649a40a6385d77546d827f8a23b90571d5214a09dbb99567c869ca31"],
-      "expected_chunks": [{"document_id": "doc_74d058b7649a40a6385d77546d827f8a23b90571d5214a09dbb99567c869ca31", "required_terms": ["開始日", "終了日"]}]
+      "expected_chunks": [{"document_id": "doc_74d058b7649a40a6385d77546d827f8a23b90571d5214a09dbb99567c869ca31", "required_terms": ["ステークホルダー", "主なアウトプット"]}]
     },
     {
       "case_id": "retrieval_titleless_risk_columns",
@@ -183,7 +183,7 @@
       "query": "作業計画とリスク管理のテンプレートを比較したい",
       "expected_document_ids": ["doc_74d058b7649a40a6385d77546d827f8a23b90571d5214a09dbb99567c869ca31", "doc_79b85deda2839788925e94225ced929343a76f03cca39d35071375d4bc717556"],
       "expected_chunks": [
-        {"document_id": "doc_74d058b7649a40a6385d77546d827f8a23b90571d5214a09dbb99567c869ca31", "required_terms": ["開始日"]},
+        {"document_id": "doc_74d058b7649a40a6385d77546d827f8a23b90571d5214a09dbb99567c869ca31", "required_terms": ["ステークホルダー"]},
         {"document_id": "doc_79b85deda2839788925e94225ced929343a76f03cca39d35071375d4bc717556", "required_terms": ["リスク"]}
       ]
     },

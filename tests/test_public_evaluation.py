@@ -8,8 +8,10 @@ from types import SimpleNamespace
 from unittest import mock
 
 from rag_app.corpus_manifest import load_manifest
+from rag_app.document_loading import load_and_split_snapshot
 from rag_app.evaluation_models import EvaluationSuite
 from rag_app.presentation import DemoAnswer
+from rag_app.retrieval_evaluation import _chunk_coverage, load_retrieval_suite
 from rag_app.settings import (
     DEMO_CURRENT_DIR,
     DEMO_MANIFEST_PATH,
@@ -42,7 +44,9 @@ class PublicEvaluationTest(unittest.TestCase):
             self.assertNotIn(".pdf", case.question)
             self.assertNotIn(".xlsx", case.question)
 
-    def test_required_documents_exist_in_installed_public_corpus(self) -> None:
+    def test_installed_public_corpus_contains_required_documents_and_retrieval_terms(
+        self,
+    ) -> None:
         if not DEMO_CURRENT_DIR.exists():
             self.skipTest(
                 "公開デモ資料が未取得: scripts/fetch_demo_corpus.py で取得して再実行"
@@ -63,6 +67,15 @@ class PublicEvaluationTest(unittest.TestCase):
         for case in suite.cases:
             with self.subTest(case_id=case.case_id):
                 self.assertTrue(set(case.required_document_ids) <= document_ids)
+
+        retrieval, _ = load_retrieval_suite(
+            ROOT / "evals" / "public-corpus" / "retrieval-cases.json"
+        )
+        chunks = load_and_split_snapshot(snapshot)
+        for query in retrieval.cases:
+            with self.subTest(case_id=query.case_id):
+                # 全断片を対象にしても満たせない採点条件は、検索順位を変えても達成できない
+                self.assertEqual(_chunk_coverage(query, chunks), 1.0)
 
     def test_production_modules_do_not_import_evaluation_cases(self) -> None:
         offenders = []
