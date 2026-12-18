@@ -98,6 +98,32 @@ class HybridVectorStoreTest(unittest.TestCase):
             2,
         )
 
+    def test_repeated_chunks_leave_room_for_a_missing_semantic_document(self) -> None:
+        docs = [
+            Document(page_content=text, metadata={"document_id": doc_id})
+            for text, doc_id in [
+                ("手続の概要", "form"),
+                ("対象者の要件", "guide"),
+                ("申請の様式", "guide"),
+                ("申請の様式と注意事項", "guide"),
+            ]
+        ]
+        embeddings = FakeEmbeddings(
+            {
+                "申請の様式": [0.0],
+                "申請の様式と注意事項": [1.0],
+                "手続の概要": [2.0],
+                "対象者の要件": [3.0],
+                "申請の様式を知りたい": [2.9],
+            }
+        )
+        store = HybridVectorStore(NumpyVectorStore.build(docs, embeddings))
+        comparison = store.compare_rankings("申請の様式を知りたい", k=2)
+        self.assertEqual(
+            [item.document.metadata["document_id"] for item in comparison.fused],
+            ["guide", "form"],
+        )
+
     def test_top_semantic_hit_outranks_weak_overlap(self) -> None:
         semantic = [
             (Document(page_content=f"意味検索 {i}"), float(i)) for i in range(8)

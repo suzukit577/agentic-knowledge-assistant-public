@@ -16,7 +16,7 @@ from rag_app.lexical_retrieval import LexicalIndex, normalize_lexical_text
 from rag_app.vector_filters import reject_unknown_kwargs
 from rag_app.vector_store import NumpyVectorStore
 
-RETRIEVAL_VERSION = "hybrid-char-ngram-weighted-rrf-v6"
+RETRIEVAL_VERSION = "hybrid-char-ngram-weighted-rrf-v7"
 # 校正8問で比較し、両方で下位の候補より片方で上位の候補を残しやすい値を選んだ
 RRF_CONSTANT = 5
 # 語彙検索だけが見つけた識別子候補も上位へ到達できる比率にする
@@ -151,6 +151,7 @@ class HybridVectorStore(VectorStore):
         fused = _fuse_rankings(semantic, lexical)
         _prioritize_first_hit(fused, normalized)
         selected = _select_candidates(fused, k, normalized)
+        _restore_semantic_documents(selected, fused, k)
         return RetrievalComparison(
             semantic=tuple(semantic[:k]),
             lexical=tuple(lexical[:k]),
@@ -267,6 +268,39 @@ def _select_candidates(
             return selected
     selected.extend(deferred[: k - len(selected)])
     return selected
+
+
+def _restore_semantic_documents(
+    selected: list[RankedCandidate], candidates: list[RankedCandidate], k: int
+) -> None:
+    """同じ資料の下位断片と引き換えに、意味検索の上位k件にあった別の資料を末尾へ戻す"""
+
+    seen = set()
+    repeats = []
+    for index, candidate in enumerate(selected):
+        document_id = candidate.document.metadata.get("document_id")
+        if not document_id:
+            continue
+        if document_id in seen:
+            repeats.append(index)
+        seen.add(document_id)
+    if not repeats:
+        return
+
+    for candidate in sorted(candidates, key=lambda hit: hit.semantic_rank or math.inf):
+        if (
+            not repeats
+            or candidate.semantic_rank is None
+            or candidate.semantic_rank > k
+        ):
+            break
+        document_id = candidate.document.metadata.get("document_id")
+        if not document_id or document_id in seen:
+            continue
+        # 末尾側から置き換えるので、未処理の添字と各資料の最上位の断片は変わらない
+        selected.pop(repeats.pop())
+        selected.append(candidate)
+        seen.add(document_id)
 
 
 def _chunk_key(document: Document) -> str:
