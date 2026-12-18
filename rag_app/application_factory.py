@@ -43,7 +43,7 @@ BASELINE_PROMPT = ChatPromptTemplate.from_template(
 )
 
 
-def build_rag_application() -> RagApplication:
+def build_rag_application(*, expected_snapshot_id: str | None = None) -> RagApplication:
     """外部依存を起動時に一度だけ確定し、request間で共有する"""
 
     api_key = os.getenv("OPENAI_API_KEY")
@@ -53,6 +53,12 @@ def build_rag_application() -> RagApplication:
     snapshot = discover_workspace(
         manifest, DEMO_CORPUS.current_root, USER_DOCUMENTS_DIR
     )
+    # 公開評価の事前検査後に文書が加わった場合は、埋め込みの送信前に止める
+    if (
+        expected_snapshot_id is not None
+        and snapshot.snapshot_id != expected_snapshot_id
+    ):
+        raise ValueError("benchmark_snapshot_changed")
     semantic_store = get_vector_store(snapshot, api_key)
     vector_store = HybridVectorStore(semantic_store)
     model_name = os.getenv("OPENAI_MODEL", "gpt-5.5")

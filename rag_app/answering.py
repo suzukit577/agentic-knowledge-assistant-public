@@ -11,6 +11,7 @@ from langchain_core.vectorstores import VectorStore
 from rag_app.agents.runtime import AgentAnswer
 from rag_app.agents.verifier import verify_answer
 from rag_app.evidence_store import EvidenceStore
+from rag_app.run_stream import has_time_to_repeat
 from rag_app.settings import UNKNOWN_ANSWER
 from rag_app.trace import emit_trace
 
@@ -102,8 +103,10 @@ def finish_candidate(
     model,
     fallback_reason: str,
     retry_candidate: Callable[[str], AgentAnswer | None] | None = None,
+    *,
+    investigation_started_at: float | None = None,
 ) -> RoutingResult:
-    """Verifier不合格を一度だけ再調査へ戻し、受理済み回答を確定する"""
+    """検証に失敗した場合は最大1回再調査し、受理した回答だけを返す"""
 
     rejection_reasons: list[str] = []
     verified = (
@@ -117,6 +120,12 @@ def finish_candidate(
         )
     )
     if candidate is not None and verified is None and retry_candidate is not None:
+        if investigation_started_at is not None and not has_time_to_repeat(
+            investigation_started_at
+        ):
+            return fallback_result(
+                route, "根拠が不足し、複数の調査を繰り返す時間が残っていません"
+            )
         retry_query = (
             "前回の回答候補を支える根拠が不足しました。"
             "同じ行動を繰り返さず、質問の未確認条件を別の資料または処理で確認してください。"

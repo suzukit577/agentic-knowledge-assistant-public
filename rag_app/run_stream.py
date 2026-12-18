@@ -78,6 +78,17 @@ def raise_if_cancelled() -> None:
         raise RunDeadlineExceededError("run deadline exceeded")
 
 
+def has_time_to_repeat(started_at: float) -> bool:
+    """初回の調査と検証に要した時間を、同じ処理をもう一度行う際の目安にする"""
+
+    raise_if_cancelled()
+    deadline = _CURRENT_DEADLINE.get()
+    if deadline is None:
+        return True
+    now = monotonic()
+    return deadline - now >= now - started_at
+
+
 def provider_timeout_seconds(
     cap_seconds: float, *, safety_margin: float = 0.5
 ) -> float:

@@ -1,5 +1,7 @@
 """実行計画から許可済みの処理を選び、最終回答まで検証する"""
 
+from time import monotonic
+
 from langchain_core.vectorstores import VectorStore
 
 from rag_app.agent_composition import (
@@ -79,6 +81,7 @@ def route_question(
         )
     if needs_composition(required, plan.intent):
         emit_trace("route_selected", route="composite")
+        investigation_started_at = monotonic()
         candidate = answer_composite_question(
             question,
             tuple(plan.subqueries),
@@ -95,6 +98,7 @@ def route_question(
             candidate,
             model,
             "複数の専門調査を統合できるだけの根拠を取得できませんでした",
+            investigation_started_at=investigation_started_at,
             retry_candidate=lambda retry: answer_composite_question(
                 question,
                 (*plan.subqueries, retry),

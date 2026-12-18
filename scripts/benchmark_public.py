@@ -33,10 +33,10 @@ EMBEDDING_RATE = 0.13
 
 
 def estimate_usd(usage, embedding_tokens):
-    """対応していないモデルや欠損値を無料扱いしない"""
+    """複数リクエストの合計に標準の短文単価を適用し、未対応モデルは未集計にする"""
 
     total = embedding_tokens * EMBEDDING_RATE
-    if not usage:
+    if not usage or embedding_tokens < 0:
         return None
     for name, counts in usage.items():
         model = re.sub(r"-\d{4}-\d{2}-\d{2}$", "", name)
@@ -49,7 +49,7 @@ def estimate_usd(usage, embedding_tokens):
         if (
             inputs is None
             or outputs is None
-            or not 0 <= cached <= inputs <= 272000
+            or not 0 <= cached <= inputs
             or outputs < 0
         ):
             return None
@@ -70,8 +70,8 @@ class EmbeddingUsage:
         return result
 
 
-def check_public_index(suite):
-    """公開資料だけの完成済み索引を使い、評価中の再構築を避ける"""
+def check_public_index(suite, *, require_ready=True):
+    """資料群と設問を確認し、計測には準備済みの索引を要求する"""
 
     manifest = load_registered_manifest(DEMO_CORPUS)
     validate_suite_target(suite, manifest)
@@ -84,7 +84,7 @@ def check_public_index(suite):
     if any(not set(c.required_document_ids) <= ids for c in suite.cases):
         raise ValueError("unknown_expected_document")
     state = build_index_fingerprint(snapshot.snapshot_id)
-    if not index_matches(INDEX_DIR, state):
+    if require_ready and not index_matches(INDEX_DIR, state):
         raise ValueError("prepare_public_index_first")
     return state
 
@@ -123,21 +123,38 @@ def measure(app, meter, case, trial):
     )
 
 
+def planned_trials(suite):
+    """全設問の初回に加え、先頭2問だけを再測定する"""
+
+    return [(c, 1) for c in suite.cases] + [
+        (c, t) for t in (2, 3) for c in suite.cases[:2]
+    ]
+
+
 def main():
     """各スレッドが専用のアプリを持ち、同じアプリには同時に質問しない"""
 
     parser = argparse.ArgumentParser()
     parser.add_argument("suite", choices=["guidelines", "gif"])
     parser.add_argument("--workers", type=int, choices=range(1, 9), default=1)
+    parser.add_argument(
+        "--prepare",
+        action="store_true",
+        help="公開資料だけを確認し、必要なら有料の埋め込みAPIで索引を作成する",
+    )
     args = parser.parse_args()
     content = (BASE / f"{args.suite}-holdout.json").read_bytes()
     suite = EvaluationSuite.model_validate_json(content)
-    state = check_public_index(suite)
+    state = check_public_index(suite, require_ready=not args.prepare)
+    if args.prepare:
+        build_rag_application(expected_snapshot_id=state.snapshot_id)
+        print("READY", state.fingerprint)
+        return 0
     worker = local()
 
     def run(case, trial):
         if not hasattr(worker, "app"):
-            app = build_rag_application()
+            app = build_rag_application(expected_snapshot_id=state.snapshot_id)
             if (
                 app.snapshot.snapshot_id != state.snapshot_id
                 or app.index_fingerprint != state.fingerprint
@@ -154,8 +171,7 @@ def main():
         )
         return entry
 
-    tasks = [(c, 1) for c in suite.cases]
-    tasks.extend((c, t) for t in (2, 3) for c in suite.cases[:2])
+    tasks = planned_trials(suite)
     path = BASE / "runs" / f"benchmark_{args.suite}_{uuid4().hex}.jsonl"
     path.parent.mkdir(exist_ok=True, parents=True)
     header = dict(
