@@ -1,0 +1,286 @@
+{
+  "schema_version": 1,
+  "corpus_id": "government-interoperability-framework",
+  "corpus_version": "2.3-2026-03-24",
+  "cases": [
+    {
+      "case_id": "case_gif_01",
+      "category": "single_document",
+      "question": "7桁以外の郵便番号を保持する必要がある場合に、データの非互換を避けるために例示された対策は何ですか。",
+      "expected_behavior": "answer",
+      "required_document_ids": [
+        "doc_5a85516dede4daa30210e9d6619cb2000d5e9fb302d97fa9619c35458165dfaf"
+      ],
+      "criteria": [
+        "source:doc_5a85516dede4daa30210e9d6619cb2000d5e9fb302d97fa9619c35458165dfaf",
+        "answer_contains:7桁",
+        "answer_contains:対応表"
+      ]
+    },
+    {
+      "case_id": "case_gif_02",
+      "category": "single_document",
+      "question": "教育の出欠情報のクラス図で、出欠クラスの中の二つの項目名は何ですか。",
+      "expected_behavior": "answer",
+      "required_document_ids": [
+        "doc_c25b37328f2aef4b2454ff3ebe6a4506d08770ce52ca1ee3647a1195a7136cc7"
+      ],
+      "criteria": [
+        "source:doc_c25b37328f2aef4b2454ff3ebe6a4506d08770ce52ca1ee3647a1195a7136cc7",
+        "answer_contains:出欠区分",
+        "answer_contains:出欠理由"
+      ]
+    },
+    {
+      "case_id": "case_gif_03",
+      "category": "single_document",
+      "question": "日付のコアデータパーツで、年・月・日を含む標準の日付書式と年だけの書式を記号で示してください。",
+      "expected_behavior": "answer",
+      "required_document_ids": [
+        "doc_dc76374c34b4f7963e073d259135dd2c71a9d81568fb797e1c2d11a244a0235d"
+      ],
+      "criteria": [
+        "source:doc_dc76374c34b4f7963e073d259135dd2c71a9d81568fb797e1c2d11a244a0235d",
+        "answer_contains:YYYY-MM-DD",
+        "answer_contains:YYYY"
+      ]
+    },
+    {
+      "case_id": "case_gif_04",
+      "category": "single_document",
+      "question": "DS-445で、電話番号と内線を一つの項目で国際表記するときの内線の略記は何ですか。",
+      "expected_behavior": "answer",
+      "required_document_ids": [
+        "doc_a481eed2dffaa9f3d601a1d7c62dfe6a3217fe2c753afb92acc9043bdfa8a488"
+      ],
+      "criteria": [
+        "source:doc_a481eed2dffaa9f3d601a1d7c62dfe6a3217fe2c753afb92acc9043bdfa8a488",
+        "answer_contains:Ext"
+      ]
+    },
+    {
+      "case_id": "case_gif_05",
+      "category": "single_document",
+      "question": "地理情報のコアデータパーツで、JGD 2011の例の座標参照系と標高のEPSGコードをそれぞれ教えてください。",
+      "expected_behavior": "answer",
+      "required_document_ids": [
+        "doc_4416d8da87806d4e0af705fea7f1a1f32d81972c608ecf5092d6757c33d40cdf"
+      ],
+      "criteria": [
+        "source:doc_4416d8da87806d4e0af705fea7f1a1f32d81972c608ecf5092d6757c33d40cdf",
+        "answer_contains:6668",
+        "answer_contains:6695"
+      ]
+    },
+    {
+      "case_id": "case_gif_06",
+      "category": "format_specific",
+      "question": "連絡手段がSNSの場合、サービス名とIDをどの記号でどの順に並べますか。",
+      "expected_behavior": "answer",
+      "required_document_ids": [
+        "doc_2f8833c196a9030305c0f01c30017533c9662f1be7fe04de2a340601c8646d05"
+      ],
+      "criteria": [
+        "source:doc_2f8833c196a9030305c0f01c30017533c9662f1be7fe04de2a340601c8646d05",
+        "answer_contains:サービス名称",
+        "answer_contains:ユニークID"
+      ]
+    },
+    {
+      "case_id": "case_gif_07",
+      "category": "single_document",
+      "question": "子供預かり情報の料金について、基礎項目のうち必須の項目名と有料の場合に使う拡張項目名を教えてください。",
+      "expected_behavior": "answer",
+      "required_document_ids": [
+        "doc_5113f8b682f1c3eb933cac7a6c32fc59cf656b29311fc7fb5f49ea887fd2258e"
+      ],
+      "criteria": [
+        "source:doc_5113f8b682f1c3eb933cac7a6c32fc59cf656b29311fc7fb5f49ea887fd2258e",
+        "answer_contains:料金有無",
+        "answer_contains:料金情報"
+      ]
+    },
+    {
+      "case_id": "case_gif_08",
+      "category": "single_document",
+      "question": "アクセシビリティのモデルでベビーカーに関する二つの項目名を挙げてください。",
+      "expected_behavior": "answer",
+      "required_document_ids": [
+        "doc_ac6cfdc94204e5e9c560489a41fc3e85c4aac11d55c375ddd84acc4b97a81e1c"
+      ],
+      "criteria": [
+        "source:doc_ac6cfdc94204e5e9c560489a41fc3e85c4aac11d55c375ddd84acc4b97a81e1c",
+        "answer_contains:ベビーカー貸出",
+        "answer_contains:ベビーカー利用可"
+      ]
+    },
+    {
+      "case_id": "case_gif_09",
+      "category": "single_document",
+      "question": "法人モデルで、法人番号の桁数と、記載が必須になる条件を教えてください。",
+      "expected_behavior": "answer",
+      "required_document_ids": [
+        "doc_c67fa91e326c14cd48c44eaf70775d2cca4404a3f81327fe0b917fe65dba944e"
+      ],
+      "criteria": [
+        "source:doc_c67fa91e326c14cd48c44eaf70775d2cca4404a3f81327fe0b917fe65dba944e",
+        "answer_contains:13桁",
+        "answer_contains:指定"
+      ]
+    },
+    {
+      "case_id": "case_gif_10",
+      "category": "single_document",
+      "question": "イベントのモデルの基礎項目で、一意の識別子と名称を入れる必須項目の名前は何ですか。",
+      "expected_behavior": "answer",
+      "required_document_ids": [
+        "doc_f8e326a72bdbe272a851266b1fa089318a0ae549ab95deecd59cf2240e897d40"
+      ],
+      "criteria": [
+        "source:doc_f8e326a72bdbe272a851266b1fa089318a0ae549ab95deecd59cf2240e897d40",
+        "answer_contains:ID",
+        "answer_contains:イベント名"
+      ]
+    },
+    {
+      "case_id": "case_gif_11",
+      "category": "single_document",
+      "question": "孤立集落のデータで孤立の規模を世帯と人で把握できる二つの項目と、孤立を把握した時刻と解消した時刻の項目を挙げてください。",
+      "expected_behavior": "answer",
+      "required_document_ids": [
+        "doc_44031333f5f11d1dba9c24a3e27a54c92ed0fa2e2c69ac106ea79e1439977bf0"
+      ],
+      "criteria": [
+        "source:doc_44031333f5f11d1dba9c24a3e27a54c92ed0fa2e2c69ac106ea79e1439977bf0",
+        "answer_contains:孤立世帯数",
+        "answer_contains:孤立人数",
+        "answer_contains:覚知日時",
+        "answer_contains:解消日時"
+      ]
+    },
+    {
+      "case_id": "case_gif_12",
+      "category": "single_document",
+      "question": "体力情報のクラス図で、9.14.1と9.14.2に対応している測定項目を順に挙げてください。",
+      "expected_behavior": "answer",
+      "required_document_ids": [
+        "doc_c384997cb5e1653cf1e663d66351cf674eb33c696ebf7a881eb479b9f6fe5cb3"
+      ],
+      "criteria": [
+        "source:doc_c384997cb5e1653cf1e663d66351cf674eb33c696ebf7a881eb479b9f6fe5cb3",
+        "answer_contains:握力",
+        "answer_contains:上体起こし"
+      ]
+    },
+    {
+      "case_id": "case_gif_13",
+      "category": "single_document",
+      "question": "防災の道路関連モデルで、緊急輸送に関係する二つのクラス名は何ですか。",
+      "expected_behavior": "answer",
+      "required_document_ids": [
+        "doc_fa66c28cd4f9df72017b4ce8d5e764cfc4ca18756e1841b33bc0e08855a71caa"
+      ],
+      "criteria": [
+        "source:doc_fa66c28cd4f9df72017b4ce8d5e764cfc4ca18756e1841b33bc0e08855a71caa",
+        "answer_contains:緊急輸送ルート",
+        "answer_contains:緊急輸送道路"
+      ]
+    },
+    {
+      "case_id": "case_gif_14",
+      "category": "table_or_number",
+      "question": "コアデータモデルのコード一覧の表で、コードと名称の両方を返す場合に使う値の名前を教えてください。",
+      "expected_behavior": "answer",
+      "required_document_ids": [
+        "doc_0675e1a6fe573a7abac3aac15d7f84b9b93d16ea391fcffe4cec96b7fda79d0f"
+      ],
+      "criteria": [
+        "source:doc_0675e1a6fe573a7abac3aac15d7f84b9b93d16ea391fcffe4cec96b7fda79d0f",
+        "answer_contains:Code値",
+        "answer_contains:Value値"
+      ]
+    },
+    {
+      "case_id": "case_gif_15",
+      "category": "table_or_number",
+      "question": "POIコード表の根拠コード等対応表で、観光庁の分類で山岳に対応する4桁のコードを教えてください。",
+      "expected_behavior": "answer",
+      "required_document_ids": [
+        "doc_1bb3554c15fb926a5a154466ebd2cd1abae8e19fd42ab0dfc302d806df07905f"
+      ],
+      "criteria": [
+        "source:doc_1bb3554c15fb926a5a154466ebd2cd1abae8e19fd42ab0dfc302d806df07905f",
+        "answer_contains:0101"
+      ]
+    },
+    {
+      "case_id": "case_gif_16",
+      "category": "format_specific",
+      "question": "411の説明スライドの表紙で、GIFの英語の正式名称は何と書かれていますか。",
+      "expected_behavior": "answer",
+      "required_document_ids": [
+        "doc_545caa35f2656f5ca6c8700969c8f861455f7b0298752164f0c804d88d9947fe"
+      ],
+      "criteria": [
+        "source:doc_545caa35f2656f5ca6c8700969c8f861455f7b0298752164f0c804d88d9947fe",
+        "answer_contains:Government",
+        "answer_contains:Interoperability",
+        "answer_contains:Framework"
+      ]
+    },
+    {
+      "case_id": "case_gif_17",
+      "category": "multi_document",
+      "question": "日付と郵便番号のコアデータパーツを比較し、年月日と国内7桁の郵便番号でハイフンを使うかをそれぞれ説明してください。",
+      "expected_behavior": "answer",
+      "required_document_ids": [
+        "doc_dc76374c34b4f7963e073d259135dd2c71a9d81568fb797e1c2d11a244a0235d",
+        "doc_5a85516dede4daa30210e9d6619cb2000d5e9fb302d97fa9619c35458165dfaf"
+      ],
+      "criteria": [
+        "source:doc_dc76374c34b4f7963e073d259135dd2c71a9d81568fb797e1c2d11a244a0235d",
+        "source:doc_5a85516dede4daa30210e9d6619cb2000d5e9fb302d97fa9619c35458165dfaf",
+        "answer_contains:日付",
+        "answer_contains:郵便番号",
+        "answer_contains:ハイフン"
+      ]
+    },
+    {
+      "case_id": "case_gif_18",
+      "category": "multi_document",
+      "question": "アクセシビリティ解説書の車椅子の貸し出しと、子供預かり情報解説書の開所・閉所を表す項目名を各資料から挙げてください。",
+      "expected_behavior": "answer",
+      "required_document_ids": [
+        "doc_ac6cfdc94204e5e9c560489a41fc3e85c4aac11d55c375ddd84acc4b97a81e1c",
+        "doc_5113f8b682f1c3eb933cac7a6c32fc59cf656b29311fc7fb5f49ea887fd2258e"
+      ],
+      "criteria": [
+        "source:doc_ac6cfdc94204e5e9c560489a41fc3e85c4aac11d55c375ddd84acc4b97a81e1c",
+        "source:doc_5113f8b682f1c3eb933cac7a6c32fc59cf656b29311fc7fb5f49ea887fd2258e",
+        "answer_contains:車椅子貸出",
+        "answer_contains:開所時間",
+        "answer_contains:閉所時間"
+      ]
+    },
+    {
+      "case_id": "case_gif_19",
+      "category": "unanswerable",
+      "question": "GIF 2.3を採用した架空自治体「紫雲ヶ丘町Z27」の移行予算の確定金額を教えてください。",
+      "expected_behavior": "fallback",
+      "required_document_ids": [],
+      "criteria": [
+        "fallback"
+      ]
+    },
+    {
+      "case_id": "case_gif_20",
+      "category": "unanswerable",
+      "question": "このGIFの配布サイトで先週金曜に実際にZIPを取得した人数は何人ですか。",
+      "expected_behavior": "fallback",
+      "required_document_ids": [],
+      "criteria": [
+        "fallback"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,423 @@
+{
+  "schema_version": 1,
+  "corpus_id": "digital-agency-guidelines",
+  "corpus_version": "2026-07-15",
+  "cases": [
+    {
+      "case_id": "case_guidelines_01",
+      "category": "format_specific",
+      "question": "受入テスト計画書のひな形では最後の二つの章で何を決めますか。",
+      "expected_behavior": "answer",
+      "required_document_ids": [
+        "doc_7e04cbfc3ebde981ec5d82019b3294a72427f602590f594a141121decb2c1979"
+      ],
+      "criteria": [
+        "source:doc_7e04cbfc3ebde981ec5d82019b3294a72427f602590f594a141121decb2c1979",
+        "answer_contains:テストシナリオ",
+        "answer_contains:合否判定基準"
+      ]
+    },
+    {
+      "case_id": "case_guidelines_02",
+      "category": "table_or_number",
+      "question": "課題管理簿②で担当者と処理の始まり・終わりを表す列名は何ですか。",
+      "expected_behavior": "answer",
+      "required_document_ids": [
+        "doc_405093e3664e29aa5d9f60b645c9ba34d96b27434d5c7c616185e24d46d3d47c"
+      ],
+      "criteria": [
+        "source:doc_405093e3664e29aa5d9f60b645c9ba34d96b27434d5c7c616185e24d46d3d47c",
+        "answer_contains:対応責任者",
+        "answer_contains:登録日",
+        "answer_contains:完了日"
+      ]
+    },
+    {
+      "case_id": "case_guidelines_03",
+      "category": "single_document",
+      "question": "用語集のRFIは日本語で何を指しますか。",
+      "expected_behavior": "answer",
+      "required_document_ids": [
+        "doc_fa30de3a63c51befb4599a1ef137a5c50794bf4619002c8b6b8912d0377bd676"
+      ],
+      "criteria": [
+        "source:doc_fa30de3a63c51befb4599a1ef137a5c50794bf4619002c8b6b8912d0377bd676",
+        "answer_contains:資料提供依頼"
+      ]
+    },
+    {
+      "case_id": "case_guidelines_04",
+      "category": "single_document",
+      "question": "DS-100の表紙には、どの会議で決定したとありますか。",
+      "expected_behavior": "answer",
+      "required_document_ids": [
+        "doc_757d9db5f375f04b513d9c541ef4500c65a89ab0e6111cf3a5b877f7e61c2eff"
+      ],
+      "criteria": [
+        "source:doc_757d9db5f375f04b513d9c541ef4500c65a89ab0e6111cf3a5b877f7e61c2eff",
+        "answer_contains:デジタル社会推進会議幹事会"
+      ]
+    },
+    {
+      "case_id": "case_guidelines_05",
+      "category": "single_document",
+      "question": "DS-110の第3編第1章の改定履歴で、2026年6月12日に統一された表記の変更前と変更後を教えてください。",
+      "expected_behavior": "answer",
+      "required_document_ids": [
+        "doc_b12ef0445b2b6ce823d277aafc46f3d991b997e2cdd5d57dad59aef23fd92dee"
+      ],
+      "criteria": [
+        "source:doc_b12ef0445b2b6ce823d277aafc46f3d991b997e2cdd5d57dad59aef23fd92dee",
+        "answer_contains:順守",
+        "answer_contains:遵守"
+      ]
+    },
+    {
+      "case_id": "case_guidelines_06",
+      "category": "format_specific",
+      "question": "監査の結果を報告するひな形で、第3章と第4章の見出しは何ですか。",
+      "expected_behavior": "answer",
+      "required_document_ids": [
+        "doc_b6bdb32e6902e045d3ac9d06d6da62b17120c1abc8b72527ddd1a194567f4c9f"
+      ],
+      "criteria": [
+        "source:doc_b6bdb32e6902e045d3ac9d06d6da62b17120c1abc8b72527ddd1a194567f4c9f",
+        "answer_contains:指摘事項",
+        "answer_contains:改善提案"
+      ]
+    },
+    {
+      "case_id": "case_guidelines_07",
+      "category": "format_specific",
+      "question": "監査実施計画書のスケジュールで、実地調査の直前と直後の作業名を教えてください。",
+      "expected_behavior": "answer",
+      "required_document_ids": [
+        "doc_ec30459f5e36c2f2018d12981225f86bc7dcc4ca2bd37853d387e6ef6b2aacaf"
+      ],
+      "criteria": [
+        "source:doc_ec30459f5e36c2f2018d12981225f86bc7dcc4ca2bd37853d387e6ef6b2aacaf",
+        "answer_contains:監査手続書",
+        "answer_contains:監査報告書案"
+      ]
+    },
+    {
+      "case_id": "case_guidelines_08",
+      "category": "table_or_number",
+      "question": "作業と関係者を対応付けたWBSの凡例で、◎と○はそれぞれ誰を表しますか。",
+      "expected_behavior": "answer",
+      "required_document_ids": [
+        "doc_74d058b7649a40a6385d77546d827f8a23b90571d5214a09dbb99567c869ca31"
+      ],
+      "criteria": [
+        "source:doc_74d058b7649a40a6385d77546d827f8a23b90571d5214a09dbb99567c869ca31",
+        "answer_contains:作業主体者",
+        "answer_contains:作業関係者"
+      ]
+    },
+    {
+      "case_id": "case_guidelines_09",
+      "category": "table_or_number",
+      "question": "リスク評価を行う際の書式例で、リスクへの対応として選択できる四つの区分を教えてください。",
+      "expected_behavior": "answer",
+      "required_document_ids": [
+        "doc_79b85deda2839788925e94225ced929343a76f03cca39d35071375d4bc717556"
+      ],
+      "criteria": [
+        "source:doc_79b85deda2839788925e94225ced929343a76f03cca39d35071375d4bc717556",
+        "answer_contains:受容",
+        "answer_contains:移転",
+        "answer_contains:低減",
+        "answer_contains:回避"
+      ]
+    },
+    {
+      "case_id": "case_guidelines_10",
+      "category": "format_specific",
+      "question": "プロジェクト管理要領のひな形では、議事録の管理と進捗状況の報告はそれぞれどの章にありますか。章名で答えてください。",
+      "expected_behavior": "answer",
+      "required_document_ids": [
+        "doc_925cad0ffc3bbba4376390f3a7f69ba9df5ad417e20ff024adfc46d6b1fd6d2c"
+      ],
+      "criteria": [
+        "source:doc_925cad0ffc3bbba4376390f3a7f69ba9df5ad417e20ff024adfc46d6b1fd6d2c",
+        "answer_contains:コミュニケーション管理",
+        "answer_contains:工程管理"
+      ]
+    },
+    {
+      "case_id": "case_guidelines_11",
+      "category": "format_specific",
+      "question": "現状分析結果をまとめる報告書で、利用者の把握と分析に続く二つの章の見出しは何ですか。",
+      "expected_behavior": "answer",
+      "required_document_ids": [
+        "doc_a418b832a3a5230afc7f6435e16613187046caf26460ea8ee1f463ec658e4c97"
+      ],
+      "criteria": [
+        "source:doc_a418b832a3a5230afc7f6435e16613187046caf26460ea8ee1f463ec658e4c97",
+        "answer_contains:業務の把握と分析",
+        "answer_contains:データの把握と分析"
+      ]
+    },
+    {
+      "case_id": "case_guidelines_12",
+      "category": "format_specific",
+      "question": "要件定義書標準テンプレートの冒頭は、この文書の位置付けと遵守の要否をどう説明していますか。",
+      "expected_behavior": "answer",
+      "required_document_ids": [
+        "doc_87e185ebf82926ca1664684d2587d39f930eb7919195806316e6d307fecc7d37"
+      ],
+      "criteria": [
+        "source:doc_87e185ebf82926ca1664684d2587d39f930eb7919195806316e6d307fecc7d37",
+        "answer_contains:参考",
+        "answer_contains:遵守"
+      ]
+    },
+    {
+      "case_id": "case_guidelines_13",
+      "category": "format_specific",
+      "question": "調達仕様書のひな形の冒頭では、後から改定される可能性があるものとして何を挙げていますか。",
+      "expected_behavior": "answer",
+      "required_document_ids": [
+        "doc_74dbca3aab6cf013bbc5e1840c4db936c5321fb115149262eecb270bbd0b5e96"
+      ],
+      "criteria": [
+        "source:doc_74dbca3aab6cf013bbc5e1840c4db936c5321fb115149262eecb270bbd0b5e96",
+        "answer_contains:法令",
+        "answer_contains:ガイドライン"
+      ]
+    },
+    {
+      "case_id": "case_guidelines_14",
+      "category": "format_specific",
+      "question": "設計・開発実施要領の第2章では、会議に関するどのようなことを決めますか。二つの節の内容を挙げてください。",
+      "expected_behavior": "answer",
+      "required_document_ids": [
+        "doc_97eeaf3a5f83c7107590a73554b3626c9f8b5b45504ff63acb4d41045d88e3b3"
+      ],
+      "criteria": [
+        "source:doc_97eeaf3a5f83c7107590a73554b3626c9f8b5b45504ff63acb4d41045d88e3b3",
+        "answer_contains:開催頻度",
+        "answer_contains:議事録"
+      ]
+    },
+    {
+      "case_id": "case_guidelines_15",
+      "category": "format_specific",
+      "question": "設計・開発実施計画書のひな形のスケジュールの章にはどの二つの節がありますか。",
+      "expected_behavior": "answer",
+      "required_document_ids": [
+        "doc_b3991064425995b7d00ad22a5a3690c9527d93a14c2acaec46697f4941e3a680"
+      ],
+      "criteria": [
+        "source:doc_b3991064425995b7d00ad22a5a3690c9527d93a14c2acaec46697f4941e3a680",
+        "answer_contains:作業内容",
+        "answer_contains:マイルストーン"
+      ]
+    },
+    {
+      "case_id": "case_guidelines_16",
+      "category": "format_specific",
+      "question": "保守実施要領の目次の第5章と第6章にある管理項目を教えてください。",
+      "expected_behavior": "answer",
+      "required_document_ids": [
+        "doc_77a10fcedb73c70ed98f1830930e0e916cb9aaa5944e922755f167c3562516e1"
+      ],
+      "criteria": [
+        "source:doc_77a10fcedb73c70ed98f1830930e0e916cb9aaa5944e922755f167c3562516e1",
+        "answer_contains:リスク管理",
+        "answer_contains:課題管理"
+      ]
+    },
+    {
+      "case_id": "case_guidelines_17",
+      "category": "format_specific",
+      "question": "保守計画書の成果物に関する章には、範囲や期限のほかに、納入に関するどんな節がありますか。",
+      "expected_behavior": "answer",
+      "required_document_ids": [
+        "doc_058d831c7f3c48c616f974513f12509041afce522e46eb33bfa7439cd4b01b72"
+      ],
+      "criteria": [
+        "source:doc_058d831c7f3c48c616f974513f12509041afce522e46eb33bfa7439cd4b01b72",
+        "answer_contains:納入方法",
+        "answer_contains:納入場所"
+      ]
+    },
+    {
+      "case_id": "case_guidelines_18",
+      "category": "format_specific",
+      "question": "運用報告書の達成状況一覧で、KPIとSLAはそれぞれ何についての一覧ですか。",
+      "expected_behavior": "answer",
+      "required_document_ids": [
+        "doc_09599330e6a8b858665d70d2199bd60100bb76693df72ea81e70e8b1e1ec597f"
+      ],
+      "criteria": [
+        "source:doc_09599330e6a8b858665d70d2199bd60100bb76693df72ea81e70e8b1e1ec597f",
+        "answer_contains:成果指標",
+        "answer_contains:サービスレベル"
+      ]
+    },
+    {
+      "case_id": "case_guidelines_19",
+      "category": "format_specific",
+      "question": "運用実施要領のひな形では、インシデント発生時の何をコミュニケーション管理の章に書きますか。",
+      "expected_behavior": "answer",
+      "required_document_ids": [
+        "doc_f4d44b36abccded174b7ace821348fb1e558140e84f20ebabf9e4d38a3e257a5"
+      ],
+      "criteria": [
+        "source:doc_f4d44b36abccded174b7ace821348fb1e558140e84f20ebabf9e4d38a3e257a5",
+        "answer_contains:連絡手段",
+        "answer_contains:報告要領"
+      ]
+    },
+    {
+      "case_id": "case_guidelines_20",
+      "category": "format_specific",
+      "question": "運用計画書の第6章で扱う二つのテーマは何ですか。",
+      "expected_behavior": "answer",
+      "required_document_ids": [
+        "doc_3215fa1f38c1415739d893eae6c6dd513160780d96281f72c4d17bf4adbb2ac2"
+      ],
+      "criteria": [
+        "source:doc_3215fa1f38c1415739d893eae6c6dd513160780d96281f72c4d17bf4adbb2ac2",
+        "answer_contains:運用形態",
+        "answer_contains:運用環境"
+      ]
+    },
+    {
+      "case_id": "case_guidelines_21",
+      "category": "format_specific",
+      "question": "デジタル庁によるレビューでの説明前提事項サンプルの2枚目は、業務の何と何を対比していますか。",
+      "expected_behavior": "answer",
+      "required_document_ids": [
+        "doc_66fb42763556e492a670aa360e6d08bbac2992b7e7cadb5d34148dca6716627b"
+      ],
+      "criteria": [
+        "source:doc_66fb42763556e492a670aa360e6d08bbac2992b7e7cadb5d34148dca6716627b",
+        "answer_contains:目指す姿",
+        "answer_contains:現状"
+      ]
+    },
+    {
+      "case_id": "case_guidelines_22",
+      "category": "format_specific",
+      "question": "ITマネジメントの全体像のスライドで、時間軸のいちばん左の年度と右端の年度区分は何ですか。",
+      "expected_behavior": "answer",
+      "required_document_ids": [
+        "doc_bf543ac0bb847d7fd994b40e13fc0219cd5597557553d5f0825b1b9e0103edae"
+      ],
+      "criteria": [
+        "source:doc_bf543ac0bb847d7fd994b40e13fc0219cd5597557553d5f0825b1b9e0103edae",
+        "answer_contains:N-4",
+        "answer_contains:N+4"
+      ]
+    },
+    {
+      "case_id": "case_guidelines_23",
+      "category": "single_document",
+      "question": "標準ガイドライン群用語集では、ITリテラシーを何と定義していますか。",
+      "expected_behavior": "answer",
+      "required_document_ids": [
+        "doc_fa30de3a63c51befb4599a1ef137a5c50794bf4619002c8b6b8912d0377bd676"
+      ],
+      "criteria": [
+        "source:doc_fa30de3a63c51befb4599a1ef137a5c50794bf4619002c8b6b8912d0377bd676",
+        "answer_contains:情報活用能力"
+      ]
+    },
+    {
+      "case_id": "case_guidelines_24",
+      "category": "multi_document",
+      "question": "監査実施計画書と監査報告書のテンプレートの第1章は、それぞれ何という見出しですか。",
+      "expected_behavior": "answer",
+      "required_document_ids": [
+        "doc_ec30459f5e36c2f2018d12981225f86bc7dcc4ca2bd37853d387e6ef6b2aacaf",
+        "doc_b6bdb32e6902e045d3ac9d06d6da62b17120c1abc8b72527ddd1a194567f4c9f"
+      ],
+      "criteria": [
+        "source:doc_ec30459f5e36c2f2018d12981225f86bc7dcc4ca2bd37853d387e6ef6b2aacaf",
+        "source:doc_b6bdb32e6902e045d3ac9d06d6da62b17120c1abc8b72527ddd1a194567f4c9f",
+        "answer_contains:監査目的",
+        "answer_contains:監査の実施概要"
+      ]
+    },
+    {
+      "case_id": "case_guidelines_25",
+      "category": "multi_document",
+      "question": "保守実施要領と運用実施要領のひな形を見比べて、どちらにもある第8章と第9章の名称を教えてください。",
+      "expected_behavior": "answer",
+      "required_document_ids": [
+        "doc_77a10fcedb73c70ed98f1830930e0e916cb9aaa5944e922755f167c3562516e1",
+        "doc_f4d44b36abccded174b7ace821348fb1e558140e84f20ebabf9e4d38a3e257a5"
+      ],
+      "criteria": [
+        "source:doc_77a10fcedb73c70ed98f1830930e0e916cb9aaa5944e922755f167c3562516e1",
+        "source:doc_f4d44b36abccded174b7ace821348fb1e558140e84f20ebabf9e4d38a3e257a5",
+        "answer_contains:変更管理",
+        "answer_contains:情報セキュリティ対策"
+      ]
+    },
+    {
+      "case_id": "case_guidelines_26",
+      "category": "multi_document",
+      "question": "保守計画書と運用計画書のひな形では、第6章で扱う環境はそれぞれ何ですか。",
+      "expected_behavior": "answer",
+      "required_document_ids": [
+        "doc_058d831c7f3c48c616f974513f12509041afce522e46eb33bfa7439cd4b01b72",
+        "doc_3215fa1f38c1415739d893eae6c6dd513160780d96281f72c4d17bf4adbb2ac2"
+      ],
+      "criteria": [
+        "source:doc_058d831c7f3c48c616f974513f12509041afce522e46eb33bfa7439cd4b01b72",
+        "source:doc_3215fa1f38c1415739d893eae6c6dd513160780d96281f72c4d17bf4adbb2ac2",
+        "answer_contains:保守環境",
+        "answer_contains:運用環境"
+      ]
+    },
+    {
+      "case_id": "case_guidelines_27",
+      "category": "multi_document",
+      "question": "DS-100とDS-120の冒頭にあるドキュメントの位置付けを、それぞれ英語の区分で教えてください。",
+      "expected_behavior": "answer",
+      "required_document_ids": [
+        "doc_757d9db5f375f04b513d9c541ef4500c65a89ab0e6111cf3a5b877f7e61c2eff",
+        "doc_47a027be58578352c321a071ab020799ef9f0f647b1f47654fbed5c1084c3bae"
+      ],
+      "criteria": [
+        "source:doc_757d9db5f375f04b513d9c541ef4500c65a89ab0e6111cf3a5b877f7e61c2eff",
+        "source:doc_47a027be58578352c321a071ab020799ef9f0f647b1f47654fbed5c1084c3bae",
+        "answer_contains:Normative",
+        "answer_contains:Informative"
+      ]
+    },
+    {
+      "case_id": "case_guidelines_28",
+      "category": "unanswerable",
+      "question": "監査報告書テンプレートを実際に使った架空案件「青空灯台X91」の監査結果を教えてください。",
+      "expected_behavior": "fallback",
+      "required_document_ids": [],
+      "criteria": [
+        "fallback"
+      ]
+    },
+    {
+      "case_id": "case_guidelines_29",
+      "category": "unanswerable",
+      "question": "デジタル庁が2035年度に確定した全調達案件の契約総額はいくらですか。",
+      "expected_behavior": "fallback",
+      "required_document_ids": [],
+      "criteria": [
+        "fallback"
+      ]
+    },
+    {
+      "case_id": "case_guidelines_30",
+      "category": "unanswerable",
+      "question": "この資料集のダウンロード数のうち、昨日の海外からのアクセス件数を教えてください。",
+      "expected_behavior": "fallback",
+      "required_document_ids": [],
+      "criteria": [
+        "fallback"
+      ]
+    }
+  ]
+}

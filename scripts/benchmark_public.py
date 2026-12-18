@@ -1,0 +1,199 @@
+"""固定した公開設問で回答・検索・処理時間・APIの使用量を計測する"""
+
+import argparse
+import hashlib
+import json
+import re
+import sys
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from pathlib import Path
+from threading import local
+from time import monotonic
+from uuid import uuid4
+
+from langchain_core.callbacks import get_usage_metadata_callback
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from rag_app.application_factory import build_rag_application
+from rag_app.corpus_registry import load_registered_manifest
+from rag_app.evaluation_models import EvaluationSuite
+from rag_app.evaluation_report import case_result, failure_result, validate_suite_target
+from rag_app.index_state import build_index_fingerprint, index_matches
+from rag_app.settings import DEMO_CORPUS, INDEX_DIR, USER_DOCUMENTS_DIR
+from rag_app.workspace_discovery import discover_workspace
+from scripts.evaluate_public_corpus import _git_revision, _prompt_sha256, _utc_now
+
+BASE = ROOT / "evals/public-corpus"
+# 2026-12-19確認、標準料金の100万トークンあたりの米ドル（入力、キャッシュ入力、出力）
+RATES = {"gpt-5.5": (5, 0.5, 30), "gpt-4o-mini": (0.15, 0.075, 0.60)}
+EMBEDDING_RATE = 0.13
+
+
+def estimate_usd(usage, embedding_tokens):
+    """対応していないモデルや欠損値を無料扱いしない"""
+
+    total = embedding_tokens * EMBEDDING_RATE
+    if not usage:
+        return None
+    for name, counts in usage.items():
+        model = re.sub(r"-\d{4}-\d{2}-\d{2}$", "", name)
+        if model not in RATES:
+            return None
+        price, discount, output = RATES[model]
+        cached = counts.get("input_token_details", {}).get("cache_read", 0)
+        inputs = counts.get("input_tokens")
+        outputs = counts.get("output_tokens")
+        if (
+            inputs is None
+            or outputs is None
+            or not 0 <= cached <= inputs <= 272000
+            or outputs < 0
+        ):
+            return None
+        total += (inputs - cached) * price + cached * discount + outputs * output
+    return round(total / 1_000_000, 9)
+
+
+class EmbeddingUsage:
+    """埋め込み応答から入力トークン数だけを集計し、元の応答をそのまま返す"""
+
+    def __init__(self, client):
+        self.client = client
+        self.tokens = 0
+
+    def create(self, **kwargs):
+        result = self.client.create(**kwargs)
+        self.tokens += result.usage.prompt_tokens
+        return result
+
+
+def check_public_index(suite):
+    """公開資料だけの完成済み索引を使い、評価中の再構築を避ける"""
+
+    manifest = load_registered_manifest(DEMO_CORPUS)
+    validate_suite_target(suite, manifest)
+    snapshot = discover_workspace(
+        manifest, DEMO_CORPUS.current_root, USER_DOCUMENTS_DIR
+    )
+    ids = {doc.document_id for doc in snapshot.documents}
+    if any(doc.collection != manifest.corpus_id for doc in snapshot.documents):
+        raise ValueError("benchmark_requires_public_documents_only")
+    if any(not set(c.required_document_ids) <= ids for c in suite.cases):
+        raise ValueError("unknown_expected_document")
+    state = build_index_fingerprint(snapshot.snapshot_id)
+    if not index_matches(INDEX_DIR, state):
+        raise ValueError("prepare_public_index_first")
+    return state
+
+
+def measure(app, meter, case, trial):
+    """検索だけの試行とアプリ全体の試行を分け、例外本文は保存しない"""
+
+    before = meter.tokens
+    started = monotonic()
+    with get_usage_metadata_callback() as cb:
+        try:
+            result = case_result(case, app.answer(case.question))
+        except Exception as error:  # noqa: BLE001
+            result = failure_result(
+                case.case_id, error, round((monotonic() - started) * 1000)
+            )
+    answer_tokens = meter.tokens - before
+    usage = cb.usage_metadata
+    ranking = None
+    retrieval_error = None
+    if trial == 1 and case.required_document_ids:
+        try:
+            docs = app.vector_store.similarity_search(case.question, k=10)
+            ranking = list(dict.fromkeys(d.metadata["document_id"] for d in docs))
+        except Exception as error:  # noqa: BLE001
+            retrieval_error = type(error).__name__
+    return dict(
+        trial=trial,
+        result=result.model_dump(),
+        ranking=ranking,
+        retrieval_error=retrieval_error,
+        usage=usage,
+        answer_embedding_tokens=answer_tokens,
+        search_embedding_tokens=meter.tokens - before - answer_tokens,
+        estimated_answer_usd=estimate_usd(usage, answer_tokens),
+    )
+
+
+def main():
+    """各スレッドが専用のアプリを持ち、同じアプリには同時に質問しない"""
+
+    parser = argparse.ArgumentParser()
+    parser.add_argument("suite", choices=["guidelines", "gif"])
+    parser.add_argument("--workers", type=int, choices=range(1, 9), default=1)
+    args = parser.parse_args()
+    content = (BASE / f"{args.suite}-holdout.json").read_bytes()
+    suite = EvaluationSuite.model_validate_json(content)
+    state = check_public_index(suite)
+    worker = local()
+
+    def run(case, trial):
+        if not hasattr(worker, "app"):
+            app = build_rag_application()
+            if (
+                app.snapshot.snapshot_id != state.snapshot_id
+                or app.index_fingerprint != state.fingerprint
+            ):
+                raise ValueError("benchmark_index_changed")
+            embedding = app.vector_store.embeddings
+            worker.meter = EmbeddingUsage(embedding.client)
+            embedding.client = worker.meter
+            worker.app = app
+        entry = measure(worker.app, worker.meter, case, trial)
+        entry.update(
+            model=worker.app.model_name,
+            conversation_model=worker.app.conversation_model_name,
+        )
+        return entry
+
+    tasks = [(c, 1) for c in suite.cases]
+    tasks.extend((c, t) for t in (2, 3) for c in suite.cases[:2])
+    path = BASE / "runs" / f"benchmark_{args.suite}_{uuid4().hex}.jsonl"
+    path.parent.mkdir(exist_ok=True, parents=True)
+    header = dict(
+        suite_sha256=hashlib.sha256(content).hexdigest(),
+        git_revision=_git_revision(),
+        snapshot_id=state.snapshot_id,
+        index_fingerprint=state.fingerprint,
+        started_at=_utc_now(),
+        prompt_sha256=_prompt_sha256(),
+        workers=args.workers,
+        expected=len(tasks),
+        corpus_id=suite.corpus_id,
+        corpus_version=suite.corpus_version,
+    )
+    failed = 0
+    with (
+        path.open("x", encoding="utf-8") as f,
+        ThreadPoolExecutor(max_workers=args.workers) as pool,
+    ):
+        print(json.dumps(header), file=f, flush=True)
+        print("READY", path.name, header["git_revision"], flush=True)
+        futures = [pool.submit(run, c, t) for c, t in tasks]
+        for i, future in enumerate(as_completed(futures), 1):
+            row = future.result()
+            print(json.dumps(row, ensure_ascii=False), file=f, flush=True)
+            error = row["result"]["failure_type"] or row["retrieval_error"]
+            failed += int(bool(error))
+            print(
+                "PROGRESS",
+                i,
+                len(tasks),
+                error or "ok",
+                row["estimated_answer_usd"],
+                flush=True,
+            )
+    print("DONE", path.name, failed)
+    return int(bool(failed))
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
