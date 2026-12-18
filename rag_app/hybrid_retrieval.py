@@ -279,7 +279,7 @@ def _restore_semantic_documents(
     repeats = []
     for index, candidate in enumerate(selected):
         document_id = candidate.document.metadata.get("document_id")
-        if not document_id:
+        if not isinstance(document_id, str) or not document_id:
             continue
         if document_id in seen:
             repeats.append(index)
@@ -295,7 +295,7 @@ def _restore_semantic_documents(
         ):
             break
         document_id = candidate.document.metadata.get("document_id")
-        if not document_id or document_id in seen:
+        if not isinstance(document_id, str) or not document_id or document_id in seen:
             continue
         # 末尾側から置き換えるので、未処理の添字と各資料の最上位の断片は変わらない
         selected.pop(repeats.pop())

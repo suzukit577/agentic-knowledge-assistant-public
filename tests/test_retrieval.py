@@ -10,12 +10,15 @@ from langchain_core.documents import Document
 from langchain_core.messages import AIMessage, ToolMessage
 
 from rag_app.agents.retrieval import answer_retrieval_question
+from rag_app.hybrid_retrieval import HybridVectorStore
 from rag_app.tools.retrieval import RetrievalToolkit
+from rag_app.vector_store import NumpyVectorStore
 from rag_app.workspace_models import (
     DocumentCapability,
     DocumentRecord,
     DocumentWorkspaceSnapshot,
 )
+from tests.test_vector_store import FakeEmbeddings
 
 
 class RetrievalToolkitTest(unittest.TestCase):
@@ -96,6 +99,25 @@ class RetrievalToolkitTest(unittest.TestCase):
             {record.document_id for record in self.snapshot.documents},
         )
         self.assertNotIn(str(self.first.parent), repr(result))
+
+    def test_discovers_valid_document_alongside_malformed_index_id(self) -> None:
+        valid_id = self.snapshot.documents[0].document_id
+        docs = [
+            Document(page_content="無効な断片", metadata={"document_id": [valid_id]}),
+            Document(
+                page_content="申請前に確認する。", metadata={"document_id": valid_id}
+            ),
+        ]
+        embeddings = FakeEmbeddings(
+            {"申請": [0.0], "無効な断片": [0.0], "申請前に確認する。": [1.0]}
+        )
+        store = HybridVectorStore(NumpyVectorStore.build(docs, embeddings))
+
+        result = RetrievalToolkit(self.snapshot, store).discover_documents("申請", 2)
+
+        self.assertEqual(
+            [chunk["document_id"] for chunk in result["chunks"]], [valid_id]
+        )
 
     def test_reads_bounded_plain_text_section(self) -> None:
         self.toolkit.discover_documents("申請", 5)

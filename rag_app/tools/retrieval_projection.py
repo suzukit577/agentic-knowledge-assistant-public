@@ -16,7 +16,10 @@ def project_result_chunks(
     chunks = []
     verified_ids: set[str] = set()
     for document, score in results:
-        record = records_by_id.get(document.metadata.get("document_id"))
+        document_id = document.metadata.get("document_id")
+        if not isinstance(document_id, str):
+            continue
+        record = records_by_id.get(document_id)
         # 古いindexや破損metadataを現在の資料として扱わない
         if record is None:
             continue
