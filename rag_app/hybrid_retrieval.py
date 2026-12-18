@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import math
+import re
 from dataclasses import dataclass
 from typing import Any
 
@@ -15,7 +16,7 @@ from rag_app.lexical_retrieval import LexicalIndex, normalize_lexical_text
 from rag_app.vector_filters import reject_unknown_kwargs
 from rag_app.vector_store import NumpyVectorStore
 
-RETRIEVAL_VERSION = "hybrid-char-ngram-weighted-rrf-v5"
+RETRIEVAL_VERSION = "hybrid-char-ngram-weighted-rrf-v6"
 # 校正8問で比較し、両方で下位の候補より片方で上位の候補を残しやすい値を選んだ
 RRF_CONSTANT = 5
 # 語彙検索だけが見つけた識別子候補も上位へ到達できる比率にする
@@ -116,9 +117,10 @@ class HybridVectorStore(VectorStore):
 
         reject_unknown_kwargs(kwargs)
         comparison = self.compare_rankings(query, k=k, filter=filter)
+        # 資料番号の優先と同一資料の件数制限を適用した後の順位を返す
         return [
-            (candidate.document, 1.0 / candidate.fused_score)
-            for candidate in comparison.fused
+            (candidate.document, float(rank))
+            for rank, candidate in enumerate(comparison.fused, start=1)
         ]
 
     def compare_rankings(
@@ -147,6 +149,7 @@ class HybridVectorStore(VectorStore):
             filter=filter,
         )
         fused = _fuse_rankings(semantic, lexical)
+        _prioritize_first_hit(fused, normalized)
         selected = _select_candidates(fused, k, normalized)
         return RetrievalComparison(
             semantic=tuple(semantic[:k]),
@@ -210,6 +213,36 @@ def _fuse_rankings(
         )
     )
     return candidates
+
+
+def _document_codes(normalized: str) -> set[str]:
+    """英字と数字を含む資料番号を取り出し、番号の部分一致を防ぐ"""
+
+    return {
+        token
+        for token in re.findall(r"[a-z0-9]+(?:[-_][a-z0-9]+)*", normalized)
+        if any(char.isalpha() for char in token)
+        and any(char.isdigit() for char in token)
+    }
+
+
+def _prioritize_first_hit(
+    candidates: list[RankedCandidate], normalized_query: str
+) -> None:
+    """資料番号が表題と一致する最上位の断片か、意味検索の先頭を1件だけ優先する"""
+
+    codes = _document_codes(normalized_query)
+    first_semantic = None
+    for index, candidate in enumerate(candidates):
+        if candidate.semantic_rank == 1:
+            first_semantic = index
+        if codes:
+            title = str(candidate.document.metadata.get("title") or "")
+            if codes.intersection(_document_codes(normalize_lexical_text(title))):
+                candidates.insert(0, candidates.pop(index))
+                return
+    if first_semantic is not None:
+        candidates.insert(0, candidates.pop(first_semantic))
 
 
 def _select_candidates(

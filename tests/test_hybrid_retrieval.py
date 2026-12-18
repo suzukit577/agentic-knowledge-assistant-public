@@ -35,6 +35,9 @@ class HybridVectorStoreTest(unittest.TestCase):
                 "逐条解説": [1.0, 0.0],
                 "実践ガイド": [2.0, 0.0],
                 "DS-110": [0.0, 0.0],
+                "逐条解説の方針": [0.0, 0.0],
+                "ＤＳ－１２０の逐条解説": [0.0, 0.0],
+                "DS-1100の逐条解説": [0.0, 0.0],
                 "比較 DS-110 DS-120": [0.0, 0.0],
             }
         )
@@ -60,6 +63,28 @@ class HybridVectorStoreTest(unittest.TestCase):
 
         self.assertEqual(len(results), 1)
         self.assertEqual(results[0][0].metadata["document_id"], "doc_b")
+
+    def test_keeps_first_semantic_hit_for_a_query_without_a_document_code(self) -> None:
+        results = self.store.similarity_search_with_score("逐条解説の方針", k=3)
+        self.assertEqual(
+            [doc.metadata["document_id"] for doc, _ in results],
+            ["doc_a", "doc_b", "doc_c"],
+        )
+        self.assertEqual([distance for _, distance in results], [1.0, 2.0, 3.0])
+
+    def test_full_width_code_in_title_takes_priority_over_body_overlap(self) -> None:
+        results = self.store.similarity_search("ＤＳ－１２０の逐条解説", k=1)
+        self.assertEqual(results[0].metadata["document_id"], "doc_c")
+
+    def test_partial_code_cannot_override_the_first_semantic_hit(self) -> None:
+        results = self.store.similarity_search("DS-1100の逐条解説", k=1)
+        self.assertEqual(results[0].metadata["document_id"], "doc_a")
+
+    def test_title_match_cannot_bypass_document_filter(self) -> None:
+        results = self.store.similarity_search(
+            "ＤＳ－１２０の逐条解説", k=3, filter={"document_id": "doc_b"}
+        )
+        self.assertEqual([doc.metadata["document_id"] for doc in results], ["doc_b"])
 
     def test_empty_query_does_not_call_embedding(self) -> None:
         self.assertEqual(self.store.similarity_search("　", k=3), [])
