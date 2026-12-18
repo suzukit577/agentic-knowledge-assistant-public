@@ -73,6 +73,22 @@ class HybridVectorStoreTest(unittest.TestCase):
             2,
         )
 
+    def test_top_semantic_hit_outranks_weak_overlap(self) -> None:
+        semantic = [
+            (Document(page_content=f"意味検索 {i}"), float(i)) for i in range(8)
+        ]
+        lexical = [
+            (Document(page_content=f"語彙検索 {i}"), float(7 - i)) for i in range(7)
+        ]
+        # 両方式で8位の断片だけが重複する
+        lexical.append((semantic[-1][0], 0.5))
+
+        fused = _fuse_rankings(semantic, lexical)
+
+        self.assertIs(fused[0].document, semantic[0][0])
+        self.assertIs(fused[1].document, lexical[0][0])
+        self.assertEqual(len(fused), 15)
+
     def test_lexical_only_candidate_can_beat_low_rank_semantic_candidates(self) -> None:
         semantic = [
             (

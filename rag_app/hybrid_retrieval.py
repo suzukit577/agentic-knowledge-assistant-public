@@ -15,8 +15,9 @@ from rag_app.lexical_retrieval import LexicalIndex, normalize_lexical_text
 from rag_app.vector_filters import reject_unknown_kwargs
 from rag_app.vector_store import NumpyVectorStore
 
-RETRIEVAL_VERSION = "hybrid-char-ngram-weighted-rrf-v4"
-RRF_CONSTANT = 60
+RETRIEVAL_VERSION = "hybrid-char-ngram-weighted-rrf-v5"
+# 校正8問で比較し、両方で下位の候補より片方で上位の候補を残しやすい値を選んだ
+RRF_CONSTANT = 5
 # 語彙検索だけが見つけた識別子候補も上位へ到達できる比率にする
 # Semanticをわずかに優先しつつ、一方式を構造的に無効化しない
 SEMANTIC_RRF_WEIGHT = 1.1

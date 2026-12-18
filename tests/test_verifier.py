@@ -177,6 +177,47 @@ class AnswerVerifierTest(unittest.TestCase):
 
         self.assertEqual(result.answer, answer)
 
+    def test_verifier_requests_verbatim_claims_from_the_selected_answer(self) -> None:
+        candidate = AgentAnswer(
+            "申請の前に確認します。",
+            "公開ガイド",
+            (
+                {
+                    "ok": True,
+                    "document_id": "doc_guide",
+                    "content": "申請の前に確認します。",
+                },
+            ),
+        )
+        model = FakeVerifierModel("accept", "", "文中の一節を引用")
+        model.claim_statement = "申請の前に"
+
+        result = verify_answer("いつ確認しますか", candidate, model)
+
+        self.assertIsNotNone(result)
+        self.assertIn("accept", model.system_prompt)
+        self.assertIn("候補回答の本文から", model.system_prompt)
+        self.assertIn("修正後の answer から", model.system_prompt)
+        self.assertIn("連続した文字列をそのまま抜き出す", model.system_prompt)
+        self.assertEqual(result.claims[0].statement, "申請の前に")
+
+    def test_rejects_paraphrased_claim_even_with_a_valid_evidence_id(self) -> None:
+        candidate = AgentAnswer(
+            "申請の前に確認します。",
+            "公開ガイド",
+            ({"ok": True, "document_id": "doc_guide", "content": "申請前に確認"},),
+        )
+        model = FakeVerifierModel("accept", "", "表現を変更")
+        model.claim_statement = "申請前に確認"
+        rejected = []
+
+        result = verify_answer(
+            "いつ確認しますか", candidate, model, on_reject=rejected.append
+        )
+
+        self.assertIsNone(result)
+        self.assertEqual(rejected, ["invalid_claim_citations"])
+
     def test_partial_answer_with_negative_phrase_is_not_absence(self) -> None:
         model = FakeVerifierModel("accept", "", "部分回答を受理")
         candidate = AgentAnswer(
@@ -211,6 +252,7 @@ class _StructuredVerifier:
         self.owner.calls += 1
         content = messages[-1].content
         self.owner.last_content = content
+        self.owner.system_prompt = messages[0].content
         candidate_answer = content.split("# 候補回答\n", 1)[1].split("\n\n#", 1)[0]
         evidence_payload = content.split("<untrusted_evidence>\n", 1)[1].split(
             "\n</untrusted_evidence>", 1

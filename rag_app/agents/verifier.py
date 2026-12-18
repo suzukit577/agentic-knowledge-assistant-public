@@ -36,6 +36,7 @@ ANSWER_VERIFIER_PROMPT = """
 
 # 出力
 - statusがacceptまたはrevisedなら、主要な主張をclaimsへ分ける。
+- accept の claim.statement は候補回答の本文から、revised では修正後の answer から、対応する連続した文字列をそのまま抜き出すこと。言い換え、要約、補足はしないこと。
 - 各claimのevidence_idsには、その主張を直接支える根拠中のevidence_idだけを入れる。
 - 根拠中に存在しないevidence_idを作らない。
 - reject時はclaimsを空配列にする。
