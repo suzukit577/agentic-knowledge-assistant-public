@@ -38,7 +38,7 @@ def register_document_routes(api: FastAPI) -> None:
             return _error_response(
                 503,
                 "service_unavailable",
-                "資料一覧の準備が完了していません。",
+                "The document catalog is not ready.",
                 request_id,
             )
         # catalog例外にはfile情報が含まれ得るため、HTTPでは固定文言へ変換する
@@ -59,7 +59,7 @@ def register_document_routes(api: FastAPI) -> None:
             return _error_response(
                 500,
                 "internal_error",
-                "資料一覧を取得できませんでした。",
+                "Could not load the document catalog.",
                 request_id,
             )
         return DocumentListResponse(

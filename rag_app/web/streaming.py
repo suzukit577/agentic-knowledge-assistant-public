@@ -24,7 +24,7 @@ from rag_app.run_stream import (
     RunDeadlineExceededError,
     RunEventChannel,
 )
-from rag_app.web.responses import _error_response, _turn_response
+from rag_app.web.responses import _error_response, _turn_response, _web_answer
 from rag_app.web.turn_context import load_context_history
 
 LOGGER = logging.getLogger(__name__)
@@ -49,7 +49,10 @@ def create_turn_stream(
     store = request.app.state.conversation_store
     if application is None or store is None:
         return _error_response(
-            503, "service_unavailable", "RAGの準備が完了していません。", request_id
+            503,
+            "service_unavailable",
+            "The assistant is not ready. Try again later.",
+            request_id,
         )
     try:
         history = load_context_history(
@@ -64,18 +67,21 @@ def create_turn_stream(
         )
     except InvalidQuestionError:
         return _error_response(
-            400, "invalid_request", "質問の入力内容を確認してください。", request_id
+            400, "invalid_request", "Check your question and try again.", request_id
         )
     except ConversationNotFoundError:
         return _error_response(
             404,
             "conversation_not_found",
-            "指定された会話が見つかりません。",
+            "Conversation not found.",
             request_id,
         )
     except ApplicationBusyError:
         return _error_response(
-            409, "busy", "別の質問を処理中です。完了後にお試しください。", request_id
+            409,
+            "busy",
+            "Wait for the current question to finish, then try again.",
+            request_id,
         )
 
     channel = RunEventChannel()
@@ -112,6 +118,7 @@ def _run_and_store(
             on_trace=publisher,
             cancellation=channel.token,
         )
+        answer = _web_answer(answer)
         for delta in split_answer(answer.answer):
             channel.token.raise_if_cancelled()
             event = builder.answer_delta(delta)
@@ -129,21 +136,21 @@ def _run_and_store(
         # Disconnect後は送信先がないため、terminal eventを無理にqueueへ積まない
         if not channel.token.cancelled:
             channel.publish(
-                builder.failed("cancelled", "調査を中止しました。", True).as_dict()
+                builder.failed("cancelled", "Search stopped.", True).as_dict()
             )
     except RunDeadlineExceededError:
         if not channel.token.cancelled:
             channel.publish(
                 builder.failed(
                     "timeout",
-                    "処理時間の上限に達しました。質問を絞って再度お試しください。",
+                    "The request timed out. Narrow your question and try again.",
                     True,
                 ).as_dict()
             )
     except ConversationNotFoundError:
         channel.publish(
             builder.failed(
-                "internal_error", "会話を保存できませんでした。", True
+                "internal_error", "Could not save the conversation.", True
             ).as_dict()
         )
     except Exception as error:  # noqa: BLE001
@@ -155,7 +162,9 @@ def _run_and_store(
         if not channel.token.cancelled:
             channel.publish(
                 builder.failed(
-                    "internal_error", "回答処理に失敗しました。", True
+                    "internal_error",
+                    "Could not generate an answer. Try again later.",
+                    True,
                 ).as_dict()
             )
     finally:

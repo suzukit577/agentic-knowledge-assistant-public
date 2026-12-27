@@ -50,7 +50,7 @@ def route_question(
         return accepted_result(
             "planner_clarification",
             AgentAnswer(
-                answer="確認したい内容や条件を、もう少し具体的に教えてください。",
+                answer="What would you like to check, and which conditions should I use?",
                 reason="質問だけでは調査内容を一意に決められませんでした",
             ),
         )
@@ -131,7 +131,7 @@ def route_question(
             return accepted_result(
                 "planner_clarification",
                 AgentAnswer(
-                    answer="表で調べたい項目や条件を、もう少し具体的に教えてください。",
+                    answer="Which table entries and filter conditions should I check?",
                     reason="質問内容から関連する表を決められませんでした",
                 ),
             )

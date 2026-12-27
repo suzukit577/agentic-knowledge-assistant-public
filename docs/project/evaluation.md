@@ -4,6 +4,8 @@
 
 ## Comparing 50 questions across two collections on December 19, 2026
 
+This comparison used Japanese questions. It predates the instructions to answer in the language of the question and does not measure accuracy on the five English examples in the interface.
+
 Of the 45 answerable questions, an automated judge found that 43 answers from the previous version and 45 from the final version covered the required facts and had supporting citations. The previous version had abstained on the two questions that improved. Both versions passed the stricter wording and source checks on 40 questions. Both declined to give a specific answer on all five unanswerable questions. **The final version still sometimes cited a different source from the one requested or took more than two minutes to abstain.**
 
 ### Questions and comparison conditions

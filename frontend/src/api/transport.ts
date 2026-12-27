@@ -1,7 +1,7 @@
 /** timeout・error envelope・JSON parsingを一元化するHTTP transport */
 
 import type { ApiErrorResponse } from "./types";
-import { isApiError } from "./validators";
+import { isApiError } from "./validators.ts";
 
 export class ApiError extends Error {
   readonly code: ApiErrorResponse["code"] | "network_error";

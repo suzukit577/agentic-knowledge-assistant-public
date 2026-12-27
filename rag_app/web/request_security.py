@@ -45,13 +45,11 @@ class LocalRequestSecurityMiddleware:
                 send,
                 403,
                 "forbidden_client",
-                "この接続元からは利用できません。",
+                "Only local connections are allowed.",
             )
             return
         if not _is_allowed_host(headers.get("host"), self.allowed_hosts):
-            await _send_error(
-                send, 400, "invalid_request", "接続先を確認してください。"
-            )
+            await _send_error(send, 400, "invalid_request", "Check the server address.")
             return
         if _requires_origin_check(scope) and not _is_allowed_origin(
             headers.get("origin"), self.allowed_hosts
@@ -60,7 +58,7 @@ class LocalRequestSecurityMiddleware:
                 send,
                 403,
                 "forbidden_origin",
-                "この画面からは操作できません。",
+                "This page is not allowed to perform that action.",
             )
             return
         if _declared_body_too_large(headers.get("content-length")):
@@ -155,7 +153,7 @@ async def _send_too_large(send: Send) -> None:
         send,
         413,
         "request_too_large",
-        "入力が大きすぎます。",
+        "The request is too large.",
     )
 
 

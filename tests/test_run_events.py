@@ -46,7 +46,7 @@ class PublicEventBuilderTest(unittest.TestCase):
             preface.as_dict()["message"],
             "2つの資料について、違いが分かるように比較してみます。",
         )
-        self.assertEqual(stage.as_dict()["label"], "質問に合う調査方法を検討")
+        self.assertEqual(stage.as_dict()["label"], "Choosing a research method")
         self.assertEqual(completed.type, "turn.completed")
         with self.assertRaises(RuntimeError):
             self.builder.stage("answer", "completed", "answer_completed")
@@ -183,13 +183,30 @@ class PublicEventBuilderTest(unittest.TestCase):
 
         labels = [event["label"] for event in published]
         reasons = [event.get("reason") for event in published]
-        self.assertIn("表の列や値を調べる計画を作成", labels)
-        self.assertIn("Excel資料を調査する処理を選択", labels)
-        self.assertIn("シートと列構成を確認", labels)
-        self.assertIn("シートと列構成を確認（結果3件）", labels)
-        self.assertIn("回答条件の不足を2点確認", labels)
-        self.assertIn("調べ方を変えて再調査", labels)
-        self.assertIn("前の調査だけでは回答条件が揃わなかったため", reasons)
+        self.assertIn("Planned a check of table columns and values", labels)
+        self.assertIn("Selected Excel analysis", labels)
+        self.assertIn("Check sheets and columns", labels)
+        self.assertIn("Check sheets and columns (3 results)", labels)
+        self.assertIn("Identified 2 gaps in the evidence", labels)
+        self.assertIn("Trying a different research method", labels)
+        self.assertIn(
+            "The previous search left part of the question unanswered.", reasons
+        )
+
+    def test_counts_in_progress_descriptions_use_english_plurals(self) -> None:
+        """検索結果が0件、1件、複数件の場合に操作名と件数を読み分けられる"""
+
+        for count, noun in ((0, "results"), (1, "result"), (2, "results")):
+            event = self.builder.stage(
+                "observing", "completed", "tool.default", count=count
+            )
+            self.assertEqual(
+                event.as_dict()["label"], f"Check documents ({count} {noun})"
+            )
+        event = self.builder.stage(
+            "observing", "completed", "retrieval_counted", count=1
+        )
+        self.assertEqual(event.as_dict()["label"], "Retrieved 1 relevant passage")
 
     def test_unknown_tool_name_is_not_exposed(self) -> None:
         """未知toolは固定の一般名へ落とし、内部識別子を画面へ出さない"""
@@ -208,7 +225,7 @@ class PublicEventBuilderTest(unittest.TestCase):
             }
         )
 
-        self.assertEqual(published[0]["label"], "資料を確認")
+        self.assertEqual(published[0]["label"], "Check documents")
         self.assertNotIn("private_customer_lookup", str(published))
 
     def test_trace_projection_caps_unique_sources(self) -> None:

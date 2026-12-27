@@ -28,9 +28,11 @@
 
 ## 質問を送る
 
+操作名、理由、エラーメッセージは英語で返します。モデルには質問と同じ言語で回答し、資料名と引用は原文を保つように指示します。根拠が足りず回答を保留する場合と、対象資料をすべて検索して該当がない場合には、それぞれ異なる英語の定型文を返します。Web APIは画面に返す回答と同じ文面を保存します。
+
 ```json
 {
-  "question": "DS-100で説明されている標準ガイドライン群の構成を要約してください。"
+  "question": "How does DS-100 describe the overall structure of the Standard Guidelines?"
 }
 ```
 
@@ -108,7 +110,7 @@ GET /api/v1/documents?q=要件定義&collection=digital-agency-guidelines&role=t
 {
   "request_id": "req_<32 hex>",
   "code": "conversation_not_found",
-  "message": "指定された会話が見つかりません。"
+  "message": "Conversation not found."
 }
 ```
 

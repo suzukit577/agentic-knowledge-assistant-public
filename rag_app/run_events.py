@@ -37,12 +37,12 @@ RunStage = Literal[
 RunStatus = Literal["started", "completed", "failed"]
 
 _SAFE_FAILURE_MESSAGES = {
-    "cancelled": "調査を中止しました。",
-    "timeout": "処理時間の上限に達しました。",
-    "provider_error": "回答サービスとの通信に失敗しました。",
-    "tool_error": "資料の確認中に問題が発生しました。",
-    "invalid_stream": "応答を正しく受信できませんでした。",
-    "internal_error": "回答処理に失敗しました。",
+    "cancelled": "Search stopped.",
+    "timeout": "The request timed out. Narrow your question and try again.",
+    "provider_error": "Could not reach the model provider. Try again later.",
+    "tool_error": "Could not finish checking the documents.",
+    "invalid_stream": "The response stream was incomplete or invalid.",
+    "internal_error": "Could not generate an answer. Try again later.",
 }
 
 

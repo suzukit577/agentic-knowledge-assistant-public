@@ -3,8 +3,10 @@
 import hashlib
 import json
 import unittest
+from dataclasses import replace
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
@@ -218,6 +220,36 @@ class StreamingApiTest(unittest.TestCase):
         self.assertNotIn(events[1]["message"], completed["turn"]["answer"])
         self.assertTrue(self.application.last_reservation.closed)
 
+    def test_english_fallback_matches_deltas_and_saved_turn(self) -> None:
+        """保留回答の英訳はdeltaへ分割する前に行い、復元した履歴でも同じ本文を返す"""
+
+        answer = replace(
+            self.application.answer_value("Test", f"req_{'b' * 32}"),
+            answer="根拠不足",
+            outcome="fallback",
+            verifier_status="reject",
+            sources=(),
+        )
+        with (
+            TestClient(self.api) as client,
+            patch.object(self.application, "answer_value", return_value=answer),
+        ):
+            response = client.post(
+                "/api/v1/conversations",
+                headers={"accept": "application/x-ndjson"},
+                json={"question": "Which policy applies?"},
+            )
+            events = [json.loads(line) for line in response.iter_lines()]
+            completed = events[-1]
+            text = "".join(
+                event["delta"] for event in events if event["type"] == "answer.delta"
+            )
+            self.assertTrue(text.startswith("I could not find enough evidence"))
+            self.assertEqual(completed["turn"]["answer"], text)
+            self.assertEqual(
+                client.get(completed["resource_url"]).json()["answer"], text
+            )
+
     def test_returns_upfront_errors_and_safe_terminal_failure(self) -> None:
         with TestClient(self.api) as client:
             missing = client.post(
@@ -256,6 +288,9 @@ class StreamingApiTest(unittest.TestCase):
         self.assertEqual(unavailable.status_code, 503)
         terminal = json.loads(failed.text.splitlines()[-1])
         self.assertEqual(terminal["type"], "run.failed")
+        self.assertIn("Could not generate an answer", terminal["message"])
+        self.assertEqual(missing.json()["message"], "Conversation not found.")
+        self.assertIn("Wait for the current question", busy.json()["message"])
         self.assertNotIn("/private", failed.text)
         self.assertNotIn("secret", failed.text)
         self.assertEqual(self.store.list_conversations(snapshot_id=SNAPSHOT_ID), ())

@@ -4,7 +4,7 @@
 
 Which template should you use to write requirements? How do two government guidelines differ? Ask a question without knowing the file name. The application searches local documents, compares passages and calculates totals from tables. Each answer points to its sources. When the evidence falls short, the application can withhold an answer and explain what is missing. Check the cited passages before relying on a result.
 
-The interface is in English. The example questions, evaluation cases and source documents are in Japanese. The [Japanese guide](docs/ja/README.md) includes a screenshot of an earlier Japanese interface.
+The interface and five editable example questions are in English. The demo documents and evaluation questions are in Japanese. The published evaluation does not measure the accuracy of answers to the English examples. The [Japanese guide](docs/ja/README.md) includes a screenshot of an earlier Japanese interface.
 
 ## Test without an API key
 
@@ -32,7 +32,9 @@ npm --prefix frontend run build
 uv run --locked uvicorn rag_app.web.api:app --host 127.0.0.1 --port 8000
 ```
 
-Open [the local application](http://127.0.0.1:8000). The first startup builds an embedding index. If you are upgrading from the fixed-length splitter, the next startup rebuilds the index and incurs embedding charges. Later starts reuse it when the documents and settings match. Choose **Comparison** to load a Japanese question about DS-110 and DS-120. Edit the question and select **Ask**. Inspect the references alongside the answer.
+Open [the local application](http://127.0.0.1:8000). The first startup builds an embedding index. If you are upgrading from the fixed-length splitter, the next startup rebuilds the index and incurs embedding charges. Later starts reuse it when the documents and settings match.
+
+Choose **Comparison** to load an English question about the purpose and intended audience of DS-110 and DS-120. You can edit it before you select **Ask**. Check the answer against the references that appear alongside it.
 
 The application has no authentication, database encryption or document-level permissions. Keep it on `127.0.0.1` for one user. SQLite stores questions, answers and source references on this computer. See [startup, storage and recovery](docs/getting-started/data.md).
 

@@ -41,7 +41,7 @@ export function ConversationContextPanel({
         ) : pendingQuestion ? (
           <div className="context-log-running" role="status" aria-live="polite">
             <span className="thinking-pulse" aria-hidden="true" />
-            <strong>Starting your search</strong>
+            <strong>Reviewing your question</strong>
           </div>
         ) : latestTurn && latestTurn.result.events.length > 0 ? (
           <ExecutionTimeline events={latestTurn.result.events} compact />
@@ -51,7 +51,7 @@ export function ConversationContextPanel({
               ? latestTurn.result.route === "assistant_conversation" ||
                 latestTurn.result.route === "assistant_guide" ||
                 latestTurn.result.route === "contextualizer_clarification"
-                ? "This answer did not require a document search."
+                ? "This reply did not require document research."
                 : "Saved conversations keep the answer and sources. Live activity is available only during the session."
               : "Ask a question to see how the assistant searches and checks the evidence."}
           </p>

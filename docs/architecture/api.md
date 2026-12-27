@@ -21,11 +21,11 @@ A creation request accepts a JSON object with a `question` of 1–2,000 characte
 
 ```json
 {
-  "question": "DS-110とDS-120の目的と対象読者の違いを比較してください。"
+  "question": "How do DS-110 and DS-120 differ in purpose and intended audience?"
 }
 ```
 
-This question asks how DS-110 and DS-120 differ in purpose and intended audience. Sending it to a running server can trigger paid API requests.
+Submitting this question to a running server can trigger paid API requests.
 
 The document catalog accepts `q`, `collection`, `role`, `limit` and `offset`. Items include IDs, titles, collections, roles, extensions, publishers, source and license information and available operations. They exclude file paths, hashes and document bodies.
 

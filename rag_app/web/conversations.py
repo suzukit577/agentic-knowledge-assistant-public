@@ -42,7 +42,7 @@ def register_conversation_routes(api: FastAPI) -> None:
             return _error_response(
                 503,
                 "service_unavailable",
-                "会話履歴の準備が完了していません。",
+                "Conversation history is not ready.",
                 request_id,
             )
         # DB例外本文は返さず、request IDでserver logとの対応だけを残す
@@ -62,7 +62,7 @@ def register_conversation_routes(api: FastAPI) -> None:
             return _error_response(
                 500,
                 "internal_error",
-                "会話履歴を取得できませんでした。",
+                "Could not load conversation history.",
                 request_id,
             )
         return ConversationListResponse(
@@ -86,7 +86,7 @@ def register_conversation_routes(api: FastAPI) -> None:
             return _error_response(
                 503,
                 "service_unavailable",
-                "会話履歴の準備が完了していません。",
+                "Conversation history is not ready.",
                 request_id,
             )
         try:
@@ -103,14 +103,14 @@ def register_conversation_routes(api: FastAPI) -> None:
             return _error_response(
                 500,
                 "internal_error",
-                "会話履歴を取得できませんでした。",
+                "Could not load conversation history.",
                 request_id,
             )
         if conversation is None:
             return _error_response(
                 404,
                 "conversation_not_found",
-                "指定された会話が見つかりません。",
+                "Conversation not found.",
                 request_id,
             )
         return _detail_response(conversation)
@@ -132,7 +132,7 @@ def register_conversation_routes(api: FastAPI) -> None:
             return _error_response(
                 503,
                 "service_unavailable",
-                "会話履歴の準備が完了していません。",
+                "Conversation history is not ready.",
                 request_id,
             )
         try:
@@ -150,14 +150,14 @@ def register_conversation_routes(api: FastAPI) -> None:
             return _error_response(
                 500,
                 "internal_error",
-                "会話履歴を削除できませんでした。",
+                "Could not delete the conversation.",
                 request_id,
             )
         if not deleted:
             return _error_response(
                 404,
                 "conversation_not_found",
-                "指定された会話が見つかりません。",
+                "Conversation not found.",
                 request_id,
             )
         return Response(status_code=204)

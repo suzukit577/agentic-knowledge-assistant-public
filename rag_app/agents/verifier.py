@@ -28,7 +28,7 @@ ANSWER_VERIFIER_PROMPT = """
 
 # 制約
 - 新しい知識、検索、推測を加えない。
-- answerには質問への回答だけを書く。
+- answerには質問と同じ言語で回答だけを書く。資料名や引用は原文を保つ。
 - 不存在回答はcoverage_complete=true、matched_count=0、truncated=falseが
   根拠に明示された場合だけ許可する。
 - reject時のanswerは空文字にする。
@@ -217,6 +217,13 @@ def _is_absence_answer(answer: str) -> bool:
     # 「全体は不明だが確認できた項目は回答する」のような部分回答まで落とさず、
     # 回答自体を控える先頭表現だけを不存在判定へ含める
     if re.match(r"^\s*わかりません(?:[。.!！]|\s|$)", normalized):
+        return True
+    if re.match(
+        r"^\s*(?:I (?:do not|don['’]t) know|no (?:matches|results)(?: found)?|"
+        r"not found|no matching documents)(?:[.!?]|\s|$)",
+        normalized,
+        re.IGNORECASE,
+    ):
         return True
     return bool(
         re.match(

@@ -33,10 +33,12 @@ def describe_activity(activity: PublicActivity) -> tuple[str, str | None]:
     except KeyError as error:
         # モデル由来の自由文を誤って公開しないよう、未知keyは即座に拒否する
         raise ValueError("unknown public activity key") from error
+    count = activity.count if activity.count is not None else 0
+    suffix = "" if count == 1 else "s"
     if "{count}" in label:
-        label = label.format(count=activity.count if activity.count is not None else 0)
+        label = label.format(count=count, suffix=suffix)
     elif activity.count is not None:
-        label = f"{label}（結果{activity.count}件）"
+        label = f"{label} ({count} result{suffix})"
     return label, reason
 
 

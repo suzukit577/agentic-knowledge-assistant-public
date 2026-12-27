@@ -12,9 +12,13 @@ export function AnswerCard({ result }: AnswerCardProps) {
   const isAssistantConversation = result.route === "assistant_conversation";
   // 旧履歴のrouteは移行せず、従来の案内表示として読み直せるようにする
   const isAssistantGuide = result.route === "assistant_guide";
-  const isClarification = result.route === "contextualizer_clarification";
+  const isClarification =
+    result.route === "contextualizer_clarification" ||
+    result.route === "planner_clarification";
   const isConversationMessage =
-    isAssistantConversation || isAssistantGuide || isClarification;
+    isAssistantConversation ||
+    isAssistantGuide ||
+    result.route === "contextualizer_clarification";
 
   return (
     <article className={`answer-card answer-${result.outcome}`}>
@@ -120,16 +124,19 @@ function routeLabel(route: string): string {
     notebook: "Inspect notebook",
     retrieval: "Search selected documents",
     unsupported_guard: "Check coverage",
+    unsupported_plan: "Check available operations",
+    composite: "Combine findings across tasks",
     assistant_guide: "Usage guide",
     assistant_conversation: "Conversation",
     contextualizer_clarification: "Clarifying question",
+    planner_clarification: "Clarifying question",
   };
   return labels[route] ?? route;
 }
 
 function verifierLabel(status: TurnResponse["verifier_status"]): string {
   const labels: Record<TurnResponse["verifier_status"], string> = {
-    accept: "Verify evidence",
+    accept: "Evidence verified",
     revised: "Revised against sources",
     deterministic_tool_answer: "Checked computed result",
     deterministic_absence: "Confirmed absence",
@@ -143,5 +150,5 @@ function formatElapsed(milliseconds: number): string {
   if (milliseconds < 1_000) {
     return `${milliseconds} ms`;
   }
-  return `${(milliseconds / 1_000).toFixed(1)}  s`;
+  return `${(milliseconds / 1_000).toFixed(1)} s`;
 }

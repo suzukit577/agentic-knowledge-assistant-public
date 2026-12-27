@@ -17,7 +17,7 @@ from rag_app.conversation_models import StoredTurn
 from rag_app.conversation_store import ConversationNotFoundError
 from rag_app.run_stream import RunDeadlineExceededError
 from rag_app.web.conversations import API_PREFIX, ConversationId
-from rag_app.web.responses import _error_response, _turn_response
+from rag_app.web.responses import _error_response, _turn_response, _web_answer
 from rag_app.web.schemas import ErrorResponse, TurnCreateRequest, TurnResponse
 from rag_app.web.streaming import create_turn_stream, wants_stream
 from rag_app.web.turn_context import load_context_history
@@ -92,7 +92,7 @@ def register_turn_routes(api: FastAPI) -> None:
             return _error_response(
                 503,
                 "service_unavailable",
-                "会話履歴の準備が完了していません。",
+                "Conversation history is not ready.",
                 request_id,
             )
         # DB固有の例外やpathをHTTPへ漏らさないため、このadapterで安全な500へ閉じる
@@ -111,14 +111,14 @@ def register_turn_routes(api: FastAPI) -> None:
             return _error_response(
                 500,
                 "internal_error",
-                "会話履歴を取得できませんでした。",
+                "Could not load conversation history.",
                 request_id,
             )
         if turn is None:
             return _error_response(
                 404,
                 "turn_not_found",
-                "指定されたturnが見つかりません。",
+                "Conversation turn not found.",
                 request_id,
             )
         return _turn_response(turn)
@@ -136,7 +136,7 @@ def _answer_and_store(
         return _error_response(
             503,
             "service_unavailable",
-            "RAGの準備が完了していません。",
+            "The assistant is not ready. Try again later.",
             request_id,
         )
     try:
@@ -150,33 +150,34 @@ def _answer_and_store(
             request_id=request_id,
             history=history,
         )
+        answer = _web_answer(answer)
         return answer, store.append_turn(conversation_id, question, answer)
     except InvalidQuestionError:
         return _error_response(
             400,
             "invalid_request",
-            "質問の入力内容を確認してください。",
+            "Check your question and try again.",
             request_id,
         )
     except ConversationNotFoundError:
         return _error_response(
             404,
             "conversation_not_found",
-            "指定された会話が見つかりません。",
+            "Conversation not found.",
             request_id,
         )
     except ApplicationBusyError:
         return _error_response(
             409,
             "busy",
-            "別の質問を処理中です。完了後にもう一度お試しください。",
+            "Wait for the current question to finish, then try again.",
             request_id,
         )
     except RunDeadlineExceededError:
         return _error_response(
             504,
             "timeout",
-            "回答処理が時間上限に達しました。質問を絞って再度お試しください。",
+            "The request timed out. Narrow your question and try again.",
             request_id,
         )
     except Exception as error:  # noqa: BLE001
@@ -189,7 +190,7 @@ def _answer_and_store(
         return _error_response(
             500,
             "internal_error",
-            "回答処理に失敗しました。時間をおいて再度お試しください。",
+            "Could not generate an answer. Try again later.",
             request_id,
         )
 

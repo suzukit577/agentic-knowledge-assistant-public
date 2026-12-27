@@ -9,26 +9,34 @@ import {
 
 test("開始と完了を重ねず、調査を自然な段階へまとめる", () => {
   const groups = summarizeTimeline([
-    event("planning", "started", "質問に合う調査方法を検討"),
+    event("planning", "started", "Choosing a research method"),
     event(
       "planning",
       "completed",
-      "複数資料を比較する計画を作成",
-      "複数資料の共通点と相違点が必要なため",
+      "Planned a comparison across documents",
+      "The answer needs to cover similarities and differences across documents.",
     ),
     event(
       "planning",
       "completed",
-      "文書横断検索を選択",
-      "質問の目的と利用可能な資料形式を照合したため",
+      "Selected a search across documents",
+      "The method fits the question and the available file formats.",
     ),
-    event("acting", "started", "資料候補を絞り込み"),
-    event("observing", "completed", "資料候補を絞り込み（結果1件）"),
-    event("grading", "started", "取得した情報が回答条件を満たすか確認"),
-    event("grading", "completed", "回答に必要な根拠が揃ったと判断"),
-    event("verification", "started", "回答の主張と根拠を照合"),
-    event("verification", "completed", "回答の根拠を確認"),
-    event("answer", "completed", "検証済みの回答を作成"),
+    event("acting", "started", "Narrow the list of documents"),
+    event("observing", "completed", "Narrow the list of documents (1 result)"),
+    event(
+      "grading",
+      "started",
+      "Checking whether the evidence covers the question",
+    ),
+    event("grading", "completed", "Found enough evidence to answer"),
+    event(
+      "verification",
+      "started",
+      "Checking the answer’s claims against the evidence",
+    ),
+    event("verification", "completed", "Checked the evidence for the answer"),
+    event("answer", "completed", "Prepared the verified answer"),
   ]);
 
   assert.deepEqual(
@@ -41,22 +49,28 @@ test("開始と完了を重ねず、調査を自然な段階へまとめる", ()
       {
         title: "Plan the search",
         status: "completed",
-        labels: ["複数資料を比較する計画を作成", "文書横断検索を選択"],
+        labels: [
+          "Planned a comparison across documents",
+          "Selected a search across documents",
+        ],
       },
       {
         title: "Review documents",
         status: "completed",
-        labels: ["資料候補を絞り込み（結果1件）"],
+        labels: ["Narrow the list of documents (1 result)"],
       },
       {
         title: "Assess whether the evidence is sufficient",
         status: "completed",
-        labels: ["回答に必要な根拠が揃ったと判断"],
+        labels: ["Found enough evidence to answer"],
       },
       {
         title: "Verify sources and answer",
         status: "completed",
-        labels: ["回答の根拠を確認", "検証済みの回答を作成"],
+        labels: [
+          "Checked the evidence for the answer",
+          "Prepared the verified answer",
+        ],
       },
     ],
   );
@@ -64,9 +78,13 @@ test("開始と完了を重ねず、調査を自然な段階へまとめる", ()
 
 test("右カラム向けに方針・調査・判定・回答の状態を一列で返す", () => {
   const groups = summarizeTimeline([
-    event("planning", "completed", "調査計画を作成"),
-    event("acting", "completed", "関連箇所を検索"),
-    event("grading", "started", "根拠が十分か確認"),
+    event("planning", "completed", "Prepared a research plan"),
+    event("acting", "completed", "Search for relevant passages in documents"),
+    event(
+      "grading",
+      "started",
+      "Checking whether the evidence covers the question",
+    ),
   ]);
 
   assert.deepEqual(timelineProgress(groups), [
@@ -75,6 +93,17 @@ test("右カラム向けに方針・調査・判定・回答の状態を一列�
     { key: "grading", title: "Decision", status: "started" },
     { key: "answer", title: "Answer", status: "pending" },
   ]);
+});
+
+test("複数件の結果にも開始時の項目を重複表示しない", () => {
+  const groups = summarizeTimeline([
+    event("acting", "started", "Check sheets and columns"),
+    event("observing", "completed", "Check sheets and columns (3 results)"),
+  ]);
+  assert.deepEqual(
+    groups.map((group) => group.items.map((item) => item.label)),
+    [["Check sheets and columns (3 results)"]],
+  );
 });
 
 function event(stage: string, status: string, label: string, reason?: string) {

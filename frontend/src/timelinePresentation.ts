@@ -124,7 +124,7 @@ function isSupersededStart(
 }
 
 function baseLabel(label: string): string {
-  return label.replace(/（結果\d+件）$/, "");
+  return label.replace(/ \(\d+ results?\)$/, "");
 }
 
 function normalizeStatus(status: string): TimelineStatus {

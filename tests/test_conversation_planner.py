@@ -77,6 +77,24 @@ class ConversationPlannerTest(unittest.TestCase):
         self.assertIn(".pdf", prompt)
         self.assertIn("固定回答", prompt)
 
+    def test_english_help_uses_the_question_language_and_current_catalog_label(
+        self,
+    ) -> None:
+        """英語の案内も固定回答にせず、画面にある操作名を会話モデルへ渡す"""
+
+        question = "What can you help me do with my documents?"
+        expected = ConversationDecision(
+            action="respond", message="Choose Documents to browse the collection."
+        )
+        model = _StructuredModel(expected)
+
+        self.assertEqual(plan_conversation(question, self.snapshot, model), expected)
+        instruction, context = model.messages
+        self.assertIn("英語の質問には英語で答える", instruction.content)
+        self.assertIn("Documents", context.content)
+        self.assertIn(question, context.content)
+        self.assertNotIn(expected.message, context.content)
+
     def test_returns_natural_preface_without_answering_document_question(self) -> None:
         expected = ConversationDecision(
             action="research",

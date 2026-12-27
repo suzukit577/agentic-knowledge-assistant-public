@@ -1,5 +1,7 @@
 """内部データを、公開可能なHTTP応答へ変換する"""
 
+from dataclasses import replace
+
 from fastapi.responses import JSONResponse
 
 from rag_app.application import DemoAnswer
@@ -20,6 +22,25 @@ from rag_app.web.schemas import (
 from rag_app.workspace_models import PublicDocument
 
 # raw trace・絶対pathをHTTPへ出さず、公開DTOだけを組み立てる
+
+
+def _web_answer(answer: DemoAnswer) -> DemoAnswer:
+    """日本語の評価用回答は変えず、Webで保留を知らせる文面を保存・配信前に揃える"""
+
+    if (
+        answer.verifier_status == "deterministic_absence"
+        and answer.answer == "該当なし"
+    ):
+        return replace(answer, answer="No matching documents found.")
+    if answer.outcome != "fallback":
+        return answer
+    return replace(
+        answer,
+        answer=(
+            "I could not find enough evidence in the documents to answer. "
+            "Please specify the document or give more detail about what to check."
+        ),
+    )
 
 
 def _turn_response(

@@ -135,6 +135,22 @@ class AnswerVerifierTest(unittest.TestCase):
             verify_answer("資料にありますか", candidate, ModelThatMustNotBeCalled())
         )
 
+    def test_english_absence_needs_the_same_complete_search(self) -> None:
+        """英語でも上限で打ち切られた検索を不存在の根拠にしない"""
+
+        for text in ("No matches found.", "I don't know.", "No matching documents."):
+            with self.subTest(answer=text):
+                candidate = AgentAnswer(
+                    text,
+                    "No matches in the first page",
+                    ({"ok": True, "coverage_complete": False, "truncated": True},),
+                )
+                self.assertIsNone(
+                    verify_answer(
+                        "Any matching files?", candidate, ModelThatMustNotBeCalled()
+                    )
+                )
+
     def test_accepts_deterministic_tool_answer_without_model(self) -> None:
         candidate = AgentAnswer(
             "42件",

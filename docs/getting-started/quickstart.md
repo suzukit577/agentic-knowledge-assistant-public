@@ -75,9 +75,11 @@ Open [the local application](http://127.0.0.1:8000). To check startup status fro
 curl -fsS http://127.0.0.1:8000/api/health
 ```
 
-After you submit a question, the right panel shows the current step and four stages covering planning, research, assessment and answering. A scrollable timeline lists each document operation, why the application selected it and the result count. Expand the sources for details. The fixed header keeps the Agentic RAG label, document catalog and service status visible.
+Choose one of the five English examples to fill the question box. You can edit the text before you select **Ask** or press Enter. Selecting an example alone sends nothing. Even **Help** can incur API charges when you submit it, though the assistant can answer usage questions without searching documents.
 
-The center panel gradually displays a short introduction tailored to the question while research continues on the right. The factual answer appears in stages once verification finishes. The submit button lets you cancel while processing is underway. You can ask without a file name or document ID. The search first checks the whole collection for candidates, then investigates only the relevant documents.
+During document research, the **Activity** panel shows the current step and four stages covering planning, research, assessment and answering. A scrollable timeline lists each document operation, why the application selected it and the result count. Expand the sources for details. The fixed header keeps the Agentic RAG label, document catalog and service status visible.
+
+The center panel gradually displays a short introduction tailored to the question while research continues on the right. The factual answer appears in stages once verification finishes. Select **Stop** to cancel while the answer is in progress. You can ask without a file name or document ID. The search first checks the whole collection for candidates, then investigates only the relevant documents.
 
 ### Run the frontend in development mode
 

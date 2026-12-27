@@ -66,7 +66,7 @@ def create_app(
         yield
 
     api = FastAPI(
-        title="業務文書ナレッジアシスタント",
+        title="Agentic Knowledge Assistant",
         version="0.2.0",
         lifespan=lifespan,
         docs_url=None,
@@ -93,7 +93,7 @@ def create_app(
         _request: Request, _error: RequestValidationError
     ):
         return _error_response(
-            400, "invalid_request", "入力内容を確認してください。", new_request_id()
+            400, "invalid_request", "Check your input and try again.", new_request_id()
         )
 
     @api.get(
@@ -109,7 +109,7 @@ def create_app(
             return _error_response(
                 503,
                 "service_unavailable",
-                "公開資料の準備が完了していません。",
+                "The service is not ready. Check the server setup and try again.",
                 new_request_id(),
             )
         return HealthResponse(

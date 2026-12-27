@@ -30,11 +30,11 @@
 
 ```json
 {
-  "question": "DS-100で説明されている標準ガイドライン群の構成を要約してください。"
+  "question": "How does DS-100 describe the overall structure of the Standard Guidelines?"
 }
 ```
 
-The trimmed question must contain 1–2,000 characters. This example asks for a summary of the guidelines’ structure as described in DS-100. A response has the following shape.
+The question must contain 1–2,000 characters after trimming. The example below shows the response fields.
 
 ```json
 {
@@ -60,6 +60,8 @@ The trimmed question must contain 1–2,000 characters. This example asks for a 
   "elapsed_ms": 123
 }
 ```
+
+The server supplies English operation labels, reasons and error messages. The prompts ask the model to answer in the language of the question and preserve the original wording of titles and quotations. The web API uses English messages for insufficient evidence and for a completed document search with no matches. It saves the same text it sends to the browser.
 
 Only the initial creation response includes a summary of operations for that question. SQLite omits the summary, so the corresponding array is empty when you reload history.
 
@@ -97,7 +99,7 @@ Each item returns `document_id`, `title`, `collection`, `role`, `extension`, `pu
 {
   "request_id": "req_<32 hex>",
   "code": "conversation_not_found",
-  "message": "指定された会話が見つかりません。"
+  "message": "Conversation not found."
 }
 ```
 

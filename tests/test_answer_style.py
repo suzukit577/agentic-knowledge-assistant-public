@@ -15,6 +15,8 @@ class AnswerStyleTest(unittest.TestCase):
         instruction = answer_style_instruction("list")
         self.assertIn("前置きは書かない", instruction)
         self.assertIn("推測を足さない", instruction)
+        self.assertIn("英語の質問には英語で答え", instruction)
+        self.assertIn("資料名や引用は原文のまま", instruction)
 
 
 if __name__ == "__main__":

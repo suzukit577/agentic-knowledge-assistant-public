@@ -3,6 +3,7 @@
 import hashlib
 import sqlite3
 import unittest
+from dataclasses import replace
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
@@ -198,6 +199,43 @@ class WebApiTest(unittest.TestCase):
         self.assertEqual(listed.json()["conversations"][0]["turn_count"], 2)
         self.assertEqual(turn.json()["turn_id"], second.json()["turn_id"])
 
+    def test_fixed_web_replies_are_stored_in_english(self) -> None:
+        """検索漏れと網羅検索での該当なしを区別し、即時表示と再読込を一致させる"""
+
+        for key, outcome, status, text, expected in (
+            ("a", "fallback", "reject", "根拠不足", "I could not find enough evidence"),
+            (
+                "b",
+                "answered",
+                "deterministic_absence",
+                "該当なし",
+                "No matching documents found.",
+            ),
+        ):
+            with self.subTest(status=status), TestClient(self.create_api()) as client:
+                answer = replace(
+                    self.application.answer(
+                        "Any matching documents?", request_id=f"req_{key * 32}"
+                    ),
+                    outcome=outcome,
+                    verifier_status=status,
+                    answer=text,
+                    sources=(),
+                )
+                with patch.object(self.application, "answer", return_value=answer):
+                    response = client.post(
+                        "/api/v1/conversations",
+                        json={"question": "Any matching documents?"},
+                    )
+                self.assertEqual(response.status_code, 201)
+                created = response.json()
+                self.assertTrue(created["answer"].startswith(expected))
+                self.assertEqual(created["outcome"], outcome)
+                self.assertEqual(
+                    client.get(response.headers["location"]).json()["answer"],
+                    created["answer"],
+                )
+
     def test_invalid_unavailable_and_internal_errors_are_safe(self) -> None:
         api = self.create_api()
         with TestClient(api) as client:
@@ -219,6 +257,9 @@ class WebApiTest(unittest.TestCase):
         self.assertEqual(invalid.status_code, 400)
         self.assertEqual(busy.status_code, 409)
         self.assertEqual(failed.status_code, 500)
+        self.assertEqual(invalid.json()["message"], "Check your input and try again.")
+        self.assertIn("Wait for the current question", busy.json()["message"])
+        self.assertIn("Could not generate an answer", failed.json()["message"])
         self.assertNotIn("private detail", busy.text)
         self.assertNotIn("/Users", failed.text)
         self.assertNotIn("secret-key", failed.text)

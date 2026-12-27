@@ -75,15 +75,20 @@ export function ConversationPanel(props: Props) {
               </span>
               <h3>What would you like to find?</h3>
               <p>
-                Describe what you need to know or compare. You can include
-                constraints even if you do not know the document names. Select
-                an example to edit a question in Japanese.
+                Describe what you want to find or compare, even if you don’t
+                know the file names. Choose an example to edit it before you
+                ask.
               </p>
-              <div className="empty-samples" aria-label="Example questions">
+              <div
+                className="empty-samples"
+                role="group"
+                aria-label="Example questions"
+              >
                 {SAMPLE_QUESTIONS.map((sample) => (
                   <button
                     type="button"
                     key={sample.category}
+                    aria-controls="question"
                     onClick={() => {
                       props.onQuestionChange(sample.question);
                       questionInput.current?.focus();
@@ -155,11 +160,8 @@ export function ConversationPanel(props: Props) {
               <div className="thinking-card" role="status">
                 <span className="thinking-pulse" aria-hidden="true" />
                 <div>
-                  <strong>Checking</strong>
-                  <p>
-                    Choosing documents and a search method. Follow progress in
-                    the activity panel.
-                  </p>
+                  <strong>Reviewing your question</strong>
+                  <p>If a search is needed, you can follow it in Activity.</p>
                 </div>
               </div>
             ) : null}

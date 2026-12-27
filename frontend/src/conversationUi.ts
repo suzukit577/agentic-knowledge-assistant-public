@@ -1,6 +1,6 @@
 /** 会話画面で使う表示用の型、質問例、日時表記をまとめる */
 
-import { ApiError } from "./api/client";
+import { ApiError } from "./api/transport.ts";
 import type { TurnResponse } from "./api/types";
 
 export type Turn = {
@@ -8,34 +8,35 @@ export type Turn = {
   result: TurnResponse;
 };
 
-// 実際に確認した使い方だけを例示し、未対応の機能を期待させない
+// 質問例は編集用の入力であり、日本語の評価用設問とは別に管理する
 export const SAMPLE_QUESTIONS = [
   {
     category: "Help",
     description: "Explore supported tasks and examples",
-    question: "何ができますか？",
+    question: "What can you help me do with my documents?",
   },
   {
     category: "Search",
     description: "Find information in the standard guidelines",
     question:
-      "DS-100で説明されている標準ガイドライン群の全体構成を要約してください。",
+      "How does DS-100 describe the overall structure of the Standard Guidelines?",
   },
   {
     category: "Terminology",
     description: "Look up a definition in the glossary",
-    question: "DS-130で、サービスデザインはどのように説明されていますか。",
+    question: "How does DS-130 define service design?",
   },
   {
     category: "Templates",
     description: "Identify templates for requirements",
     question:
-      "要件定義に利用できるテンプレートには、どのような種類がありますか。",
+      "What types of templates are available for defining requirements?",
   },
   {
     category: "Comparison",
-    description: "Compare the scope of two guidelines",
-    question: "DS-110とDS-120の目的と対象読者の違いを比較してください。",
+    description: "Compare the purpose and audience of two guidelines",
+    question:
+      "How do DS-110 and DS-120 differ in purpose and intended audience?",
   },
 ];
 
