@@ -24,13 +24,13 @@ export const SAMPLE_QUESTIONS = [
   {
     category: "Terminology",
     description: "Look up a definition in the glossary",
-    question: "How does DS-130 define service design?",
+    question: "According to DS-130, what does a proof of concept (PoC) test?",
   },
   {
     category: "Templates",
-    description: "Identify templates for requirements",
+    description: "Check how to use the requirements template",
     question:
-      "What types of templates are available for defining requirements?",
+      "Is the standard requirements template mandatory, and how should it be used?",
   },
   {
     category: "Comparison",

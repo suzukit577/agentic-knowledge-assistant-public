@@ -191,8 +191,13 @@ class PublicBenchmarkTest(unittest.TestCase):
             )
             for c, n in planned_trials(suite)
         ]
+        first = [r for r in rows if r["trial"] == 1]
+        first[-1]["result"]["elapsed_ms"] = 1000
+        first[-2]["result"]["elapsed_ms"] = 900
         grades = [score(None, p) for p in packets(suite, [], rows)]
         result = summarize(suite, rows, list(reversed(grades)))
+        self.assertEqual(result["first"]["p95_ms"], 900)
+        self.assertEqual(result["extra"]["p95_ms"], 100)
         for group, count in [("first", 20), ("extra", 4)]:
             self.assertEqual(result[group]["failures"], count)
             self.assertEqual(result[group]["unknown_answer_cost"], count)

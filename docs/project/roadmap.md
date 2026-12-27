@@ -73,3 +73,7 @@ Questions added after seeing a change are useful for exploratory failure analysi
 ## Paired answer check
 
 Compare the existing section-aware index to the earlier recursive splitter with today's ranking and answer pipeline held fixed. Use separate index fingerprints and directories. Count failures and abstentions on the two Japanese suites and English questions. Keep the application default unchanged pending a joint quality and latency comparison.
+
+### Follow-up on the English examples
+
+Keep the initial measurements at `74be455`. Replace the glossary question whose premise could not be verified and ask about the template's instructions without assuming several templates exist. Test both initial and revised claims of absence against incomplete searches. Recheck the three suites with the deployed splitter, then repeat the corrected English comparison with the earlier splitter. Report changes to the questions separately from changes to verification.

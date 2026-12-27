@@ -3,6 +3,7 @@
 import argparse
 import hashlib
 import json
+import math
 import re
 import sys
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -217,6 +218,9 @@ def summarize(suite, rows, grades):
         stats.update(
             trials=len(results),
             median_ms=median(x["elapsed_ms"] for x in results),
+            p95_ms=sorted(x["elapsed_ms"] for x in results)[
+                math.ceil(0.95 * len(results)) - 1
+            ],
             reported_answer_usd=round(sum(f for f in fees if f is not None), 6),
             reported_judge_usd=round(sum(f for f in judge_fees if f is not None), 6),
             unknown_answer_cost=fees.count(None),

@@ -138,18 +138,62 @@ class AnswerVerifierTest(unittest.TestCase):
     def test_english_absence_needs_the_same_complete_search(self) -> None:
         """英語でも上限で打ち切られた検索を不存在の根拠にしない"""
 
-        for text in ("No matches found.", "I don't know.", "No matching documents."):
+        for text in (
+            "No matches found.",
+            "I don't know.",
+            "No matching documents.",
+            "No issues were recorded for this project.",
+            "No entries have been found.",
+        ):
             with self.subTest(answer=text):
                 candidate = AgentAnswer(
                     text,
                     "No matches in the first page",
                     ({"ok": True, "coverage_complete": False, "truncated": True},),
                 )
+                rejected = []
                 self.assertIsNone(
                     verify_answer(
-                        "Any matching files?", candidate, ModelThatMustNotBeCalled()
+                        "Any matching files?",
+                        candidate,
+                        ModelThatMustNotBeCalled(),
+                        on_reject=rejected.append,
                     )
                 )
+                self.assertEqual(rejected, ["absence_coverage_incomplete"])
+
+    def test_revision_cannot_turn_an_incomplete_search_into_an_absence(self):
+        text = "No audit findings were recorded for this project."
+        model = FakeVerifierModel("revised", text, "No results in the excerpt")
+        candidate = AgentAnswer(
+            "The excerpt lists the project.",
+            "Incomplete search",
+            (
+                {
+                    "ok": True,
+                    "document_id": "doc_audit",
+                    "content": text,
+                    "coverage_complete": False,
+                    "truncated": True,
+                },
+            ),
+        )
+        rejected = []
+        self.assertIsNone(
+            verify_answer(
+                "What did the audit find?", candidate, model, on_reject=rejected.append
+            )
+        )
+        self.assertEqual(rejected, ["absence_coverage_incomplete"])
+
+    def test_a_negative_policy_rule_is_not_a_zero_match_claim(self):
+        text = "No signature is required for this form."
+        model = FakeVerifierModel("accept", "", "The rule is explicit")
+        candidate = AgentAnswer(
+            text, "Policy", ({"ok": True, "document_id": "doc_rule", "content": text},)
+        )
+        self.assertIsNotNone(verify_answer("Must I sign?", candidate, model))
+        self.assertEqual(model.calls, 1)
 
     def test_accepts_deterministic_tool_answer_without_model(self) -> None:
         candidate = AgentAnswer(

@@ -18,7 +18,7 @@
     {
       "case_id": "case_english_02",
       "category": "single_document",
-      "question": "How does DS-130 define service design?",
+      "question": "According to DS-130, what does a proof of concept (PoC) test?",
       "expected_behavior": "answer",
       "required_document_ids": [
         "doc_fa30de3a63c51befb4599a1ef137a5c50794bf4619002c8b6b8912d0377bd676"
@@ -30,7 +30,7 @@
     {
       "case_id": "case_english_03",
       "category": "format_specific",
-      "question": "What types of templates are available for defining requirements?",
+      "question": "Is the standard requirements template mandatory, and how should it be used?",
       "expected_behavior": "answer",
       "required_document_ids": [
         "doc_87e185ebf82926ca1664684d2587d39f930eb7919195806316e6d307fecc7d37"
