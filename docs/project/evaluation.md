@@ -2,6 +2,39 @@
 
 [日本語](../ja/project/evaluation.md) · [Documentation](../README.md)
 
+## Comparing answers with the same reranker on December 28, 2026
+
+Both splitters produced answers judged supported on 43 of 45 answerable Japanese questions. They missed different questions. With the recursive splitter, the answer to guidelines question 26 was incomplete. With section splitting, the assistant treated a delivery quantity in the body as a section title on question 17. Both withheld an answer on question 27. With sections, two of the five unanswerable Japanese questions timed out. Neither timeout counts as an abstention.
+
+### Initial paired run
+
+At `74be455` we held the reranker, prompts, model settings and documents fixed. We compared the earlier recursive splitter (`recursive-2048-256-v1`) with the default heading-aware splitter (`sections-2048-256-v2`). Each had a separate index. We used the July 15 guidelines and GIF 2.3 dated March 24, 2026, `text-embedding-3-large` for retrieval, `gpt-4o-mini` for conversation and `gpt-5.5` for investigation and a separate citation check. We ran the two variants concurrently with five workers each for guidelines and English and four each for GIF.
+
+The table covers the first trial of each question. The first three measures count answerable questions, and “Withheld” covers the remaining questions. “Top five” counts questions with every required document among the first five distinct documents from a separate top-ten passage search. “Supported” counts answers the grading model judged supported by the cited excerpts. “Criteria” requires all specified source and term checks. The English questions use source IDs only. “Withheld” counts explicit abstentions and answers graded as declining to answer on negative cases. Time includes failures. The 95th percentile is the observation at rank ⌈0.95 × n⌉ in increasing order. On 12 questions it is the slowest observation.
+
+| Suite | Splitter | Top five | Supported | Criteria | Withheld | Failures | Median / p95 (s) | Est. USD |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Guidelines | Recursive | 27/27 | 25/27 | 26/27 | 3/3 | 0 | 19.07 / 94.27 | 9.02 |
+| Guidelines | Sections | 26/27 | 25/27 | 24/27 | 1/3 | 2 | 18.83 / 179.51 | 7.40 |
+| GIF | Recursive | 18/18 | 18/18 | 16/18 | 2/2 | 0 | 18.32 / 109.90 | 6.38 |
+| GIF | Sections | 18/18 | 18/18 | 17/18 | 2/2 | 0 | 17.08 / 107.85 | 6.01 |
+| English | Recursive | 8/10 | 7/10 | 7/10 | 2/2 | 0 | 30.00 / 170.21 | 5.53 |
+| English | Sections | 10/10 | 8/10 | 8/10 | 1/2 | 0 | 29.12 / 154.46 | 5.12 |
+
+The English suite included a flawed premise. Question 2 asked for a definition of service design in DS-130. A check of all 20 extracted pages found no matching entry. Both variants abstained. The table preserves the original labels. Excluding this item leaves 7/9 and 8/9 supported answers. In the English negative case about a fictional audit, a revision asserted that there were no findings despite incomplete coverage. That answer was unverified. Considering just the questions requiring multiple documents, the respective supported counts were 4/6 and 5/6 in Japanese and 2/3 and 3/3 in English.
+
+Two extra attempts on each suite's first two questions gave 8/12 supported with recursive splitting and 9/12 with sections under the original labels. Including these repeats, the initial 148 trials cost an estimated $46.14 in reported answer and grading usage. This excludes index preparation, separate search probes and any unreported charges, including those from interrupted calls. The [benchmark](../../scripts/benchmark_public.py) records the rates used. Neither splitter has a consistent advantage on these small samples. The default remains section splitting.
+
+### Corrected examples and incomplete follow-up
+
+At `d402f20` we replaced question 2 with the purpose of a proof of concept (DS-130, page 4) and narrowed question 3 to the instructions at the start of the standard requirements template. Both UI examples match the corresponding test questions. We also changed the retrieval and verification instructions and checked initial and revised absence claims against the same coverage rule. The regression tests include a revision that turns a partial search into a categorical negative. The two versions differ in more than one respect, so this follow-up cannot isolate the effect of a prompt change.
+
+- On the 30 Japanese guidelines questions, both variants had 26/27 supported answers, one abstention on three negative cases and two timeouts. On question 17 the recursive run cited the two headings. The section run abstained.
+- On the four current English document examples, the section run returned the required source for the structure, glossary and template questions and abstained on the comparison. The recursive run returned the required source for the first two and abstained on the other two. Both withheld the unsupported audit claim and failed on the last negative question. Help took the conversation route without citations in a separate check. It is excluded from the document scores.
+- The provider reported insufficient credit during the follow-up. Of 148 planned trials, 124 returned a row. Those rows include 25 rate-limit errors, four timeouts and one connection error. The remaining 24 section-based GIF trials never started. The English section grades and the recursive GIF grades are incomplete. Reported answer and grading usage across the follow-up came to about $25.59. Do not compare aggregate follow-up scores or costs as if coverage were equal.
+
+The [reproduction instructions](../../evals/public-corpus/README.md) explain the flags and what to retain after an interruption. An automated verdict can miss a factual error. Read the cited passage before relying on an answer.
+
 ## Comparing 50 questions across two collections on December 19, 2026
 
 This comparison used Japanese questions. It predates the instructions to answer in the language of the question and does not measure accuracy on the five English examples in the interface.
@@ -48,7 +81,7 @@ The retrieval-only comparison reused query vectors across combinations of old an
 | Splitting only | 24/27 | 0.8481 | 18/18 | 0.8241 | 42/45 |
 | Splitting and reranking | 26/27 | 0.9815 | 18/18 | 0.8241 | 44/45 |
 
-Reranking alone retrieved the most complete sets. With both changes, the top five for `case_guidelines_27` failed to include both required documents. The application could investigate further and ultimately cited both. Answer quality with reranking alone remains unmeasured. The table uses saved vectors. When the answer benchmark embedded the questions again, MRR for the previous guidelines version was 0.6667.
+Reranking alone retrieved the most complete sets. With both changes, the top five for `case_guidelines_27` failed to include both required documents. The application could investigate further and ultimately cited both. The December 28 comparison above measures answer quality with reranking alone. The table uses saved vectors. When the answer benchmark embedded the questions again, MRR for the previous guidelines version was 0.6667.
 
 On the earlier 16 retrieval questions, 11 still had complete document sets. Recall@5 rose from 0.7188 to 0.8125, MRR from 0.6964 to 0.8021 and required-term coverage in the top ten passages from 0.6875 to 0.7812. Those questions informed development and remain separate from the new 50.
 

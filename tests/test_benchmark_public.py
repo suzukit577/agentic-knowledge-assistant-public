@@ -1,6 +1,7 @@
 """公開設問、送信を許可する範囲、採点と集計を外部通信なしで検証する"""
 
 import unittest
+from threading import Event
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
@@ -16,12 +17,14 @@ from scripts.benchmark_public import (
     EmbeddingUsage,
     check_public_index,
     estimate_usd,
+    measure,
     planned_trials,
 )
 from scripts.review_public_answers import (
     Verdict,
     cited_text,
     excerpts,
+    grade_if_available,
     packets,
     score,
     summarize,
@@ -177,6 +180,45 @@ class PublicBenchmarkTest(unittest.TestCase):
                 score(model, (("case_test", 1), status, {}))["label"], label
             )
         model.invoke.assert_not_called()
+
+    def test_credit_exhaustion_stops_search_and_queued_grading(self):
+        error = RuntimeError("internal provider detail")
+        error.code = "insufficient_quota"
+        app = Mock()
+        app.answer.side_effect = error
+        stop = Event()
+        case = suite_from("english-holdout.json").cases[0]
+        row = measure(app, SimpleNamespace(tokens=0), case, 1, stop)
+        self.assertTrue(stop.is_set())
+        self.assertEqual(row["retrieval_error"], "skipped_insufficient_quota")
+        self.assertEqual(row["result"]["status"], "failure")
+        self.assertNotIn("internal provider detail", repr(row))
+        app.vector_store.similarity_search.assert_not_called()
+
+        model = Mock()
+        model.invoke.side_effect = error
+        stop = Event()
+        entry = ((case.case_id, 1), "answer", {"evidence": []})
+        self.assertIsNone(grade_if_available(model, entry, stop))
+        self.assertTrue(stop.is_set())
+        self.assertIsNone(grade_if_available(model, entry, stop))
+        model.invoke.assert_called_once()
+
+    def test_other_errors_do_not_imply_an_empty_balance(self):
+        app = Mock()
+        app.answer.side_effect = TimeoutError()
+        app.vector_store.similarity_search.return_value = []
+        stop = Event()
+        case = suite_from("english-holdout.json").cases[0]
+        row = measure(app, SimpleNamespace(tokens=0), case, 1, stop)
+        self.assertFalse(stop.is_set())
+        self.assertEqual(row["result"]["failure_type"], "TimeoutError")
+        app.vector_store.similarity_search.assert_called_once()
+        model = Mock()
+        model.invoke.side_effect = TimeoutError()
+        with self.assertRaises(TimeoutError):
+            grade_if_available(model, ((case.case_id, 1), "answer", {}), stop)
+        self.assertFalse(stop.is_set())
 
     def test_trial_identity_keeps_failures_out_of_answers_and_abstentions(self):
         suite = suite_from("gif-holdout.json")

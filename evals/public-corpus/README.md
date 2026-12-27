@@ -28,6 +28,19 @@ uv run --locked python scripts/benchmark_public.py guidelines --prepare
 uv run --locked python scripts/benchmark_public.py guidelines --workers 5
 ```
 
+The [English suite](english-holdout.json) uses the same guidelines version and index. It includes ten source-based questions and two for which the collection cannot establish an answer. Four match the editable document examples in the web app. Help is a separate conversation check. The initial and revised English suites are pinned by the commits in the [evaluation history](../../docs/project/evaluation.md). Score a run using the matching suite and grading rubric.
+
+To compare splitters, leave the model settings and document snapshot unchanged. Run the following commands before switching to GIF. Each benchmark run has its own results file. For GIF, run the two GIF commands below and repeat the same two commands with `--recursive` appended.
+
+```sh
+uv run --locked python scripts/benchmark_public.py english --workers 5
+uv run --locked python scripts/benchmark_public.py guidelines --recursive --prepare
+uv run --locked python scripts/benchmark_public.py guidelines --recursive --workers 5
+uv run --locked python scripts/benchmark_public.py english --recursive --workers 5
+```
+
+`--recursive` selects the earlier recursive splitter with the current reranker. Its index has a distinct directory and fingerprint. The web app continues to use the section index.
+
 Use these settings for GIF.
 
 ```sh
@@ -57,6 +70,8 @@ The first review command checks the question and document versions, missing or e
 - `strict_answers` counts answers passing all automated criteria, including specified terms and sources.
 - `fallback` counts explicit application abstentions.
 - `withheld` also includes responses that decline to answer in the text.
+
+`p95_ms` is the nearest-rank 95th percentile, calculated separately for first attempts and repeats. When the provider reports `insufficient_quota`, the affected process stops starting queued trials or grades and returns a nonzero exit status. In-flight calls may finish. Keep the partial files separate. Check the available budget before starting another run, use a fresh output name and never count unstarted trials as abstentions.
 
 The summary retains a count of cases whose costs could not be calculated. See [measurements and limitations](../../docs/project/evaluation.md).
 

@@ -29,6 +29,19 @@ uv run --locked python scripts/benchmark_public.py guidelines --prepare
 uv run --locked python scripts/benchmark_public.py guidelines --workers 5
 ```
 
+[英語の設問](../../../../evals/public-corpus/english-holdout.json)ではガイドラインと同じ資料版・索引を使います。資料を根拠に答える 10 問と、資料から答えを確定できない 2 問があります。このうち 4 問は画面の資料調査例と同じです。Help は会話として別に確認します。英語の設問を差し替える前後のコミットは[評価記録](../../project/evaluation.md)に記載しました。採点には測定時と同じ設問と判定基準を使ってください。
+
+分割方式を比較するときはモデル設定と資料版をそろえ、GIF に切り替える前に次を実行します。結果は実行ごとに別のファイルに保存します。GIF では、下の GIF 用の準備・測定コマンドを実行した後、両コマンドの末尾に `--recursive` を付けて再実行してください。
+
+```sh
+uv run --locked python scripts/benchmark_public.py english --workers 5
+uv run --locked python scripts/benchmark_public.py guidelines --recursive --prepare
+uv run --locked python scripts/benchmark_public.py guidelines --recursive --workers 5
+uv run --locked python scripts/benchmark_public.py english --recursive --workers 5
+```
+
+`--recursive` では現在の再順位付けを使い、分割だけを以前の再帰方式に戻します。索引の保存先と識別子は方式ごとに異なります。Web アプリは引き続き節単位の索引を使います。
+
 GIFは次の設定を使います。
 
 ```sh
@@ -51,6 +64,8 @@ uv run --locked python scripts/review_public_answers.py "$RUN"
 uv run --locked python scripts/review_public_answers.py "$RUN" --judge --workers 6
 uv run --locked python scripts/review_public_answers.py "$RUN" --summary
 ```
+
+`p95_ms` は所要時間を短い順に並べ、件数の 95% を切り上げた順位の値です。初回と追加分で別々に求めます。API が `insufficient_quota` を返したプロセスでは、新たな試行や採点の開始を止め、ゼロ以外の終了コードを返します。開始済みの処理が完了する場合があります。途中までの記録を残し、再実行の前に残高を確認してください。新しい実行は別のファイルに保存し、未実行の設問は保留に数えません。
 
 最初のコマンドは設問と資料の版、試行の過不足、引用箇所をローカルで照合します。`--judge` は回答の根拠を照合し、結果を別の `.scores.jsonl` に保存します。既存の判定は上書きしません。`--summary` は回答ファイルと採点基準のハッシュを検査し、初回と追加試行を分けて集計します。`supported` は引用先に裏付けられたとモデルが判定した件数、`strict_answers` は指定語と出典などの機械判定をすべて通過した件数です。`fallback` はアプリの保留、`withheld` は本文で回答を控えた場合も含む件数です。計算できない料金は未集計件数に残します。[測定結果と限界](../../project/evaluation.md)も参照してください。
 

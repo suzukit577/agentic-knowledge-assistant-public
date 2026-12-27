@@ -10,6 +10,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 from statistics import median
 from tempfile import TemporaryDirectory
+from threading import Event
 from typing import Literal
 
 from langchain_openai import ChatOpenAI
@@ -146,6 +147,19 @@ def score(model, entry):
         usage=usage,
         estimated_usd=estimate_usd(usage, 0),
     )
+
+
+def grade_if_available(model, entry, quota_exhausted: Event):
+    """残高不足を観測した後は、待機中の採点を新たに始めない"""
+    if quota_exhausted.is_set():
+        return None
+    try:
+        return score(model, entry)
+    except Exception as error:
+        if getattr(error, "code", None) != "insufficient_quota":
+            raise
+        quota_exhausted.set()
+        return None
 
 
 def summarize(suite, rows, grades):
@@ -290,6 +304,8 @@ def main():
     ).with_structured_output(
         Verdict, method="json_schema", strict=True, include_raw=True
     )
+    quota_exhausted = Event()
+
     with (
         dest.open("x", encoding="utf-8") as output,
         ThreadPoolExecutor(max_workers=args.workers) as pool,
@@ -305,11 +321,18 @@ def main():
             file=output,
             flush=True,
         )
-        futures = [pool.submit(score, model, entry) for entry in selected]
+        futures = [
+            pool.submit(grade_if_available, model, entry, quota_exhausted)
+            for entry in selected
+        ]
         for i, f in enumerate(as_completed(futures), 1):
             grade = f.result()
+            if grade is None:
+                continue
             print(json.dumps(grade, ensure_ascii=False), file=output, flush=True)
             print("PROGRESS", i, len(selected), grade["estimated_usd"], flush=True)
+    if quota_exhausted.is_set():
+        raise SystemExit(f"STOPPED {dest.name} insufficient_quota")
     print("DONE", dest.name)
 
 

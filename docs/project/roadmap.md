@@ -14,7 +14,7 @@ The same catalog covers public and local documents. The application combines que
 | P1 | Latency on unanswerable questions | Add cases that require several investigations and count timeouts, abstentions and unsupported assertions separately. |
 | P1 | Duplicate submissions | A retry after a timeout cannot save the same turn twice. |
 | P2 | Evidence across a heading | Compare answers and citation spans with and without access to an adjacent section under the current splitting rules. |
-| P2 | Ranking and answer quality | Vary title-based reranking alone and measure answers to questions that require multiple documents. |
+| P2 | Ranking and answer quality | Repeat the multiple-document comparison on fresh questions. The [first paired run](evaluation.md) held the reranker fixed. |
 | P2 | Tool selection | Measure differences between the query plan and operations actually performed for each question. |
 | P2 | Reference display | Combine multiple locations in one document into readable locators. |
 | P2 | Progress in real use | Keep updates moving during long investigations and show concrete operations and the four stages in sufficient detail. |
@@ -72,8 +72,8 @@ Questions added after seeing a change are useful for exploratory failure analysi
 
 ## Paired answer check
 
-Compare the existing section-aware index to the earlier recursive splitter with today's ranking and answer pipeline held fixed. Use separate index fingerprints and directories. Count failures and abstentions on the two Japanese suites and English questions. Keep the application default unchanged pending a joint quality and latency comparison.
+The [December 28 comparison](evaluation.md) used separate indexes and the same reranker. Both splitters had 43/45 supported Japanese answers. On multiple-document questions the counts were 4/6 with recursive splitting and 5/6 with sections. Retain sections as the default. The samples are too small to rank the approaches reliably.
 
 ### Follow-up on the English examples
 
-Keep the initial measurements at `74be455`. Replace the glossary question whose premise could not be verified and ask about the template's instructions without assuming several templates exist. Test both initial and revised claims of absence against incomplete searches. Recheck the three suites with the deployed splitter, then repeat the corrected English comparison with the earlier splitter. Report changes to the questions separately from changes to verification.
+The [original results](evaluation.md) at `74be455` retain the flawed question and both timeouts. The follow-up at `d402f20` corrected two examples and added coverage checks for revisions. The guidelines runs finished. Complete the missing English citation grades and both GIF suites in a fresh, separately reported run. Preserve the incomplete results.

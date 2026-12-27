@@ -7,7 +7,7 @@ import re
 import sys
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
-from threading import local
+from threading import Event, local
 from time import monotonic
 from uuid import uuid4
 
@@ -95,7 +95,7 @@ def check_public_index(suite, *, require_ready=True, chunking_version=CHUNKING_V
     return state
 
 
-def measure(app, meter, case, trial):
+def measure(app, meter, case, trial, quota_exhausted: Event):
     """検索だけの試行とアプリ全体の試行を分け、例外本文は保存しない"""
 
     before = meter.tokens
@@ -104,6 +104,8 @@ def measure(app, meter, case, trial):
         try:
             result = case_result(case, app.answer(case.question))
         except Exception as error:  # noqa: BLE001
+            if getattr(error, "code", None) == "insufficient_quota":
+                quota_exhausted.set()
             result = failure_result(
                 case.case_id, error, round((monotonic() - started) * 1000)
             )
@@ -111,11 +113,15 @@ def measure(app, meter, case, trial):
     usage = cb.usage_metadata
     ranking = None
     retrieval_error = None
-    if trial == 1 and case.required_document_ids:
+    if trial == 1 and case.required_document_ids and quota_exhausted.is_set():
+        retrieval_error = "skipped_insufficient_quota"
+    elif trial == 1 and case.required_document_ids:
         try:
             docs = app.vector_store.similarity_search(case.question, k=10)
             ranking = list(dict.fromkeys(d.metadata["document_id"] for d in docs))
         except Exception as error:  # noqa: BLE001
+            if getattr(error, "code", None) == "insufficient_quota":
+                quota_exhausted.set()
             retrieval_error = type(error).__name__
     return dict(
         trial=trial,
@@ -167,8 +173,11 @@ def main():
         print("READY", state.fingerprint)
         return 0
     worker = local()
+    quota_exhausted = Event()
 
     def run(case, trial):
+        if quota_exhausted.is_set():
+            return None
         if not hasattr(worker, "app"):
             app = build_rag_application(
                 expected_snapshot_id=state.snapshot_id, chunking_version=version
@@ -182,7 +191,9 @@ def main():
             worker.meter = EmbeddingUsage(embedding.client)
             embedding.client = worker.meter
             worker.app = app
-        entry = measure(worker.app, worker.meter, case, trial)
+        if quota_exhausted.is_set():
+            return None
+        entry = measure(worker.app, worker.meter, case, trial, quota_exhausted)
         entry.update(
             model=worker.app.model_name,
             conversation_model=worker.app.conversation_model_name,
@@ -215,6 +226,8 @@ def main():
         futures = [pool.submit(run, c, t) for c, t in tasks]
         for i, future in enumerate(as_completed(futures), 1):
             row = future.result()
+            if row is None:
+                continue
             print(json.dumps(row, ensure_ascii=False), file=f, flush=True)
             error = row["result"]["failure_type"] or row["retrieval_error"]
             failed += int(bool(error))
@@ -226,6 +239,9 @@ def main():
                 row["estimated_answer_usd"],
                 flush=True,
             )
+    if quota_exhausted.is_set():
+        print("STOPPED", path.name, "insufficient_quota")
+        return 1
     print("DONE", path.name, failed)
     return int(bool(failed))
 

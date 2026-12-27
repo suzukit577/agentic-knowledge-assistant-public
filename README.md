@@ -4,7 +4,7 @@
 
 Which template should you use to write requirements? How do two government guidelines differ? Ask a question without knowing the file name. The application searches local documents, compares passages and calculates totals from tables. Each answer points to its sources. When the evidence falls short, the application can withhold an answer and explain what is missing. Check the cited passages before relying on a result.
 
-The interface and five editable example questions are in English. The demo documents and evaluation questions are in Japanese. The published evaluation does not measure the accuracy of answers to the English examples. The [Japanese guide](docs/ja/README.md) includes a screenshot of an earlier Japanese interface.
+The interface and five editable example questions are in English. The demo documents are in Japanese. In a [comparison with the same reranker](docs/project/evaluation.md), both ways of splitting the documents produced answers judged supported on 43 of 45 answerable Japanese questions. The English evaluation exposed a faulty question and an unsupported claim. The follow-up is incomplete. The [Japanese guide](docs/ja/README.md) includes a screenshot of an earlier Japanese interface.
 
 ## Test without an API key
 
