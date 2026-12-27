@@ -10,6 +10,7 @@ from rag_app.corpus_registry import load_registered_manifest
 from rag_app.deadline_model import DeadlineAwareModel
 from rag_app.document_catalog import create_document_catalog
 from rag_app.hybrid_retrieval import HybridVectorStore
+from rag_app.document_loading import CHUNKING_VERSION
 from rag_app.index_manager import get_vector_store
 from rag_app.index_state import build_index_fingerprint
 from rag_app.settings import DEMO_CORPUS, USER_DOCUMENTS_DIR
@@ -43,7 +44,9 @@ BASELINE_PROMPT = ChatPromptTemplate.from_template(
 )
 
 
-def build_rag_application(*, expected_snapshot_id: str | None = None) -> RagApplication:
+def build_rag_application(
+    *, expected_snapshot_id: str | None = None, chunking_version: str = CHUNKING_VERSION
+) -> RagApplication:
     """外部依存を起動時に一度だけ確定し、request間で共有する"""
 
     api_key = os.getenv("OPENAI_API_KEY")
@@ -59,7 +62,11 @@ def build_rag_application(*, expected_snapshot_id: str | None = None) -> RagAppl
         and snapshot.snapshot_id != expected_snapshot_id
     ):
         raise ValueError("benchmark_snapshot_changed")
-    semantic_store = get_vector_store(snapshot, api_key)
+    if chunking_version != CHUNKING_VERSION and expected_snapshot_id is None:
+        raise ValueError("benchmark_snapshot_required")
+    semantic_store = get_vector_store(
+        snapshot, api_key, chunking_version=chunking_version
+    )
     vector_store = HybridVectorStore(semantic_store)
     model_name = os.getenv("OPENAI_MODEL", "gpt-5.5")
     provider_model = ChatOpenAI(
@@ -86,7 +93,9 @@ def build_rag_application(*, expected_snapshot_id: str | None = None) -> RagAppl
         conversation_provider_model,
         timeout_cap_seconds=30,
     )
-    fingerprint = build_index_fingerprint(snapshot.snapshot_id)
+    fingerprint = build_index_fingerprint(
+        snapshot.snapshot_id, chunking_version=chunking_version
+    )
     max_run_seconds = float(os.getenv("RAG_ANSWER_TIMEOUT_SECONDS", "180"))
     return RagApplication(
         snapshot=snapshot,

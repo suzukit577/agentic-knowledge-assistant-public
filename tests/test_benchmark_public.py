@@ -35,7 +35,11 @@ def suite_from(filename):
 class PublicBenchmarkTest(unittest.TestCase):
     def test_new_questions_are_distinct_and_match_registered_versions(self):
         questions = {case.question for case in suite_from("cases.json").cases}
-        for name, size, negatives in [("guidelines", 30, 3), ("gif", 20, 2)]:
+        for name, size, negatives in [
+            ("guidelines", 30, 3),
+            ("gif", 20, 2),
+            ("english", 12, 2),
+        ]:
             suite = suite_from(f"{name}-holdout.json")
             registration = resolve_corpus(
                 suite.corpus_id,

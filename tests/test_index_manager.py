@@ -56,6 +56,28 @@ class IndexManagerTest(unittest.TestCase):
     def tearDown(self) -> None:
         self.temporary_directory.cleanup()
 
+    def test_recursive_baseline_keeps_the_application_index(self) -> None:
+        from rag_app.document_loading import CHUNKING_VERSION, RECURSIVE_VERSION
+        from rag_app.index_manager import index_path
+        from rag_app.index_state import index_matches
+
+        for version in (CHUNKING_VERSION, RECURSIVE_VERSION):
+            get_vector_store(
+                self.snapshot,
+                index_directory=self.index_directory,
+                embeddings=FakeEmbeddings(),
+                chunking_version=version,
+            )
+        for version in (CHUNKING_VERSION, RECURSIVE_VERSION):
+            self.assertTrue(
+                index_matches(
+                    index_path(self.index_directory, version),
+                    build_index_fingerprint(
+                        self.snapshot.snapshot_id, chunking_version=version
+                    ),
+                )
+            )
+
     def test_fingerprint_covers_snapshot_and_versions(self) -> None:
         base = build_index_fingerprint(self.snapshot.snapshot_id)
 

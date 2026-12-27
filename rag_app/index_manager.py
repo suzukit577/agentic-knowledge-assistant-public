@@ -8,7 +8,12 @@ from uuid import uuid4
 from langchain_core.embeddings import Embeddings
 from langchain_openai import OpenAIEmbeddings
 
-from rag_app.document_loading import load_and_split_snapshot
+from rag_app.document_loading import (
+    CHUNKING_VERSION,
+    RECURSIVE_VERSION,
+    load_and_split_snapshot,
+    split_recursive_baseline,
+)
 from rag_app.index_state import (
     DEFAULT_EMBEDDING_MODEL,
     IndexFingerprint,
@@ -21,17 +26,32 @@ from rag_app.vector_store import NumpyVectorStore
 from rag_app.workspace_models import DocumentWorkspaceSnapshot
 
 
+def index_path(root: Path, version: str) -> Path:
+    """旧方式の評価が通常起動用の索引を置き換えないようにする"""
+    return (
+        root.with_name(root.name + "-recursive-v1")
+        if version == RECURSIVE_VERSION
+        else root
+    )
+
+
 def get_vector_store(
     snapshot: DocumentWorkspaceSnapshot,
     api_key: str | None = None,
     *,
     index_directory: Path = INDEX_DIR,
     embeddings: Embeddings | None = None,
+    chunking_version: str = CHUNKING_VERSION,
 ) -> NumpyVectorStore:
     """一致する完成indexを読み、なければsnapshotから再構築する"""
 
+    if chunking_version not in {CHUNKING_VERSION, RECURSIVE_VERSION}:
+        raise ValueError("unknown_chunking_version")
+    index_directory = index_path(index_directory, chunking_version)
     resolved_embeddings = embeddings or _openai_embeddings(api_key)
-    fingerprint = build_index_fingerprint(snapshot.snapshot_id)
+    fingerprint = build_index_fingerprint(
+        snapshot.snapshot_id, chunking_version=chunking_version
+    )
     if index_matches(index_directory, fingerprint):
         try:
             return NumpyVectorStore.load(index_directory, resolved_embeddings)
@@ -39,7 +59,11 @@ def get_vector_store(
             # state一致でもdata破損なら再構築し、壊れたindexを回答へ使わない
             print(f"rebuild vector index: error_type={type(error).__name__}")
 
-    chunks = load_and_split_snapshot(snapshot)
+    chunks = (
+        split_recursive_baseline(snapshot)
+        if chunking_version == RECURSIVE_VERSION
+        else load_and_split_snapshot(snapshot)
+    )
     if not chunks:
         raise RuntimeError("検索indexへ登録できる文書がありません。")
     vector_store = NumpyVectorStore.from_documents(

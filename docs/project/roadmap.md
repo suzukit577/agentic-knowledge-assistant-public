@@ -69,3 +69,7 @@ The project set out its [research questions and tests](story.md) on 2026-11-15. 
 | R4. Summarize conclusions and scope | R1 through R3 | Evaluated 50 new fixed questions across the guidelines and GIF. Recorded the first run separately from the rerun after reviewing results. | Explain the evidence and open questions for unnamed documents, multiple formats, multiple sources and missing answers. Test generalization to other collections separately. |
 
 Questions added after seeing a change are useful for exploratory failure analysis. Keep them separate from tests on unseen questions. After each run, record the conditions and results in the [evaluation history](evaluation.md) and update the status and links here. The records should show where evidence was lost and which changes addressed that failure.
+
+## Paired answer check
+
+Compare the existing section-aware index to the earlier recursive splitter with today's ranking and answer pipeline held fixed. Use separate index fingerprints and directories. Count failures and abstentions on the two Japanese suites and English questions. Keep the application default unchanged pending a joint quality and latency comparison.

@@ -246,7 +246,7 @@ def main():
     args = parser.parse_args()
     path = args.run.resolve()
     if path.parent != (BASE / "runs").resolve() or not re.fullmatch(
-        r"benchmark_(guidelines|gif)_[0-9a-f]{32}\.jsonl", path.name
+        r"benchmark_(guidelines|gif|english)_[0-9a-f]{32}\.jsonl", path.name
     ):
         raise ValueError("public_benchmark_path_required")
     name = path.name.split("_")[1]

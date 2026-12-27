@@ -49,7 +49,9 @@ class ApplicationFactoryTest(unittest.TestCase):
             application_factory.DEMO_CORPUS.current_root,
             application_factory.USER_DOCUMENTS_DIR,
         )
-        get_store.assert_called_once_with(snapshot, "test-key")
+        get_store.assert_called_once_with(
+            snapshot, "test-key", chunking_version=application_factory.CHUNKING_VERSION
+        )
         hybrid_store.assert_called_once_with(get_store.return_value)
         self.assertIs(
             rag_application.call_args.kwargs["vector_store"],

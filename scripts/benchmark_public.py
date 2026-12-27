@@ -19,6 +19,8 @@ if str(ROOT) not in sys.path:
 
 from rag_app.application_factory import build_rag_application
 from rag_app.corpus_registry import load_registered_manifest
+from rag_app.document_loading import CHUNKING_VERSION, RECURSIVE_VERSION
+from rag_app.index_manager import index_path
 from rag_app.evaluation_models import EvaluationSuite
 from rag_app.evaluation_report import case_result, failure_result, validate_suite_target
 from rag_app.index_state import build_index_fingerprint, index_matches
@@ -70,7 +72,7 @@ class EmbeddingUsage:
         return result
 
 
-def check_public_index(suite, *, require_ready=True):
+def check_public_index(suite, *, require_ready=True, chunking_version=CHUNKING_VERSION):
     """資料群と設問を確認し、計測には準備済みの索引を要求する"""
 
     manifest = load_registered_manifest(DEMO_CORPUS)
@@ -83,8 +85,12 @@ def check_public_index(suite, *, require_ready=True):
         raise ValueError("benchmark_requires_public_documents_only")
     if any(not set(c.required_document_ids) <= ids for c in suite.cases):
         raise ValueError("unknown_expected_document")
-    state = build_index_fingerprint(snapshot.snapshot_id)
-    if require_ready and not index_matches(INDEX_DIR, state):
+    state = build_index_fingerprint(
+        snapshot.snapshot_id, chunking_version=chunking_version
+    )
+    if require_ready and not index_matches(
+        index_path(INDEX_DIR, chunking_version), state
+    ):
         raise ValueError("prepare_public_index_first")
     return state
 
@@ -135,26 +141,38 @@ def main():
     """各スレッドが専用のアプリを持ち、同じアプリには同時に質問しない"""
 
     parser = argparse.ArgumentParser()
-    parser.add_argument("suite", choices=["guidelines", "gif"])
+    parser.add_argument("suite", choices=["guidelines", "gif", "english"])
     parser.add_argument("--workers", type=int, choices=range(1, 9), default=1)
     parser.add_argument(
         "--prepare",
         action="store_true",
         help="公開資料だけを確認し、必要なら有料の埋め込みAPIで索引を作成する",
     )
+    parser.add_argument(
+        "--recursive",
+        action="store_true",
+        help="Use the pre-section splitter with the current reranker",
+    )
     args = parser.parse_args()
+    version = RECURSIVE_VERSION if args.recursive else CHUNKING_VERSION
     content = (BASE / f"{args.suite}-holdout.json").read_bytes()
     suite = EvaluationSuite.model_validate_json(content)
-    state = check_public_index(suite, require_ready=not args.prepare)
+    state = check_public_index(
+        suite, require_ready=not args.prepare, chunking_version=version
+    )
     if args.prepare:
-        build_rag_application(expected_snapshot_id=state.snapshot_id)
+        build_rag_application(
+            expected_snapshot_id=state.snapshot_id, chunking_version=version
+        )
         print("READY", state.fingerprint)
         return 0
     worker = local()
 
     def run(case, trial):
         if not hasattr(worker, "app"):
-            app = build_rag_application(expected_snapshot_id=state.snapshot_id)
+            app = build_rag_application(
+                expected_snapshot_id=state.snapshot_id, chunking_version=version
+            )
             if (
                 app.snapshot.snapshot_id != state.snapshot_id
                 or app.index_fingerprint != state.fingerprint
@@ -179,6 +197,7 @@ def main():
         git_revision=_git_revision(),
         snapshot_id=state.snapshot_id,
         index_fingerprint=state.fingerprint,
+        chunking_version=version,
         started_at=_utc_now(),
         prompt_sha256=_prompt_sha256(),
         workers=args.workers,

@@ -24,6 +24,7 @@ from rag_app.workspace_models import (
 CHUNK_SIZE = 2048
 CHUNK_OVERLAP = 256
 CHUNKING_VERSION = "sections-2048-256-v2"
+RECURSIVE_VERSION = "recursive-2048-256-v1"
 LOADER_VERSION = "workspace-loaders-v3-tabular-presentation-profile"
 _TEXT_EXTENSIONS = {".json", ".md", ".py", ".txt", ".yaml", ".yml"}
 _SAFE_LOCATOR_FIELDS = {
@@ -86,6 +87,13 @@ def load_snapshot_documents(snapshot: DocumentWorkspaceSnapshot) -> list[Documen
     for record in snapshot.documents:
         documents.extend(load_document(record))
     return documents
+
+
+def split_recursive_baseline(snapshot: DocumentWorkspaceSnapshot) -> list[Document]:
+    """比較用に 418e966 の分割条件を再現し、現行の順位付けに渡す"""
+    return RecursiveCharacterTextSplitter(
+        chunk_size=CHUNK_SIZE, chunk_overlap=CHUNK_OVERLAP
+    ).split_documents(load_snapshot_documents(snapshot))
 
 
 def load_and_split_snapshot(snapshot: DocumentWorkspaceSnapshot) -> list[Document]:
