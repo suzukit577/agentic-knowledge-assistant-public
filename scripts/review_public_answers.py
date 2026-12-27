@@ -28,7 +28,12 @@ from rag_app.evaluation_report import validate_suite_target
 from rag_app.lexical_retrieval import lexical_tokens
 from rag_app.settings import DEMO_CORPUS
 from rag_app.workspace_discovery import discover_workspace
-from scripts.benchmark_public import BASE, estimate_usd, planned_trials
+from scripts.benchmark_public import (
+    BASE,
+    credit_exhausted,
+    estimate_usd,
+    planned_trials,
+)
 
 
 def cited_text(doc, locator):
@@ -156,7 +161,7 @@ def grade_if_available(model, entry, quota_exhausted: Event):
     try:
         return score(model, entry)
     except Exception as error:
-        if getattr(error, "code", None) != "insufficient_quota":
+        if not credit_exhausted(error):
             raise
         quota_exhausted.set()
         return None

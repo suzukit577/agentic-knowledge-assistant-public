@@ -33,6 +33,14 @@ At `d402f20` we replaced question 2 with the purpose of a proof of concept (DS-1
 - On the four current English document examples, the section run returned the required source for the structure, glossary and template questions and abstained on the comparison. The recursive run returned the required source for the first two and abstained on the other two. Both withheld the unsupported audit claim and failed on the last negative question. Help took the conversation route without citations in a separate check. It is excluded from the document scores.
 - The provider reported insufficient credit during the follow-up. Of 148 planned trials, 124 returned a row. Those rows include 25 rate-limit errors, four timeouts and one connection error. The remaining 24 section-based GIF trials never started. The English section grades and the recursive GIF grades are incomplete. Reported answer and grading usage across the follow-up came to about $25.59. Do not compare aggregate follow-up scores or costs as if coverage were equal.
 
+### Separate rerun of the English and GIF suites
+
+At `2a15809` we kept the previous files and scheduled 80 new trials, leaving the completed guidelines suite alone. We recorded 56 trials, including 18 rate-limit errors. Reported answer and grading usage for this batch came to about $12.18.
+
+- The default section splitter completed all 12 first attempts in English. The required sources appeared in the top five for all ten answerable questions, and nine answers cited the required sources. The judge found support for eight. The template answer (question 3) cited the expected document, but the excerpts did not verify the answer. The comparison (question 4) received an abstention. Both negative cases also received abstentions. Median time was 21.86 seconds and p95 was 130.68 seconds. The four extra trials on questions 1 and 2 were all judged supported.
+- Recursive splitting returned 15 English results and one rate-limit error. No grades were saved for those 16 trials. The section-based GIF run recorded 17 rate-limit errors out of 24 trials. The 24 recursive GIF trials never started. This batch cannot establish which splitter was more accurate.
+- During grading, the API reported `type=insufficient_quota` and `code=credit_balance_exhausted`. The first stopping check looked for `insufficient_quota` only in the code field, so it missed this response. The updated test uses the SDK exception with these two fields. It also checks that a temporary rate limit does not set the credit flag. This fix was tested offline. No further paid trials were run to verify it.
+
 The [reproduction instructions](../../evals/public-corpus/README.md) explain the flags and what to retain after an interruption. An automated verdict can miss a factual error. Read the cited passage before relying on an answer.
 
 ## Comparing 50 questions across two collections on December 19, 2026

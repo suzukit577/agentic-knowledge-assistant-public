@@ -71,7 +71,7 @@ The first review command checks the question and document versions, missing or e
 - `fallback` counts explicit application abstentions.
 - `withheld` also includes responses that decline to answer in the text.
 
-`p95_ms` is the nearest-rank 95th percentile, calculated separately for first attempts and repeats. When the provider reports `insufficient_quota`, the affected process stops starting queued trials or grades and returns a nonzero exit status. In-flight calls may finish. Keep the partial files separate. Check the available budget before starting another run, use a fresh output name and never count unstarted trials as abstentions.
+`p95_ms` is the nearest-rank 95th percentile, calculated separately for first attempts and repeats. If the provider reports `insufficient_quota` in the error type or code, or `credit_balance_exhausted` in the code, the affected process skips queued trials or grades and exits with a nonzero status. Other 429 responses alone do not indicate an empty balance. In-flight calls may finish. Keep the partial files separate. Check the available budget before starting another run, use a fresh output name and never count unstarted trials as abstentions.
 
 The summary retains a count of cases whose costs could not be calculated. See [measurements and limitations](../../docs/project/evaluation.md).
 

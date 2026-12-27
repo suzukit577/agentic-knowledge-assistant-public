@@ -95,6 +95,13 @@ def check_public_index(suite, *, require_ready=True, chunking_version=CHUNKING_V
     return state
 
 
+def credit_exhausted(error: Exception) -> bool:
+    """残高不足を示す種別またはコードだけを判定し、通常の利用制限とは区別する"""
+    return getattr(error, "type", None) == "insufficient_quota" or getattr(
+        error, "code", None
+    ) in ("insufficient_quota", "credit_balance_exhausted")
+
+
 def measure(app, meter, case, trial, quota_exhausted: Event):
     """検索だけの試行とアプリ全体の試行を分け、例外本文は保存しない"""
 
@@ -104,7 +111,7 @@ def measure(app, meter, case, trial, quota_exhausted: Event):
         try:
             result = case_result(case, app.answer(case.question))
         except Exception as error:  # noqa: BLE001
-            if getattr(error, "code", None) == "insufficient_quota":
+            if credit_exhausted(error):
                 quota_exhausted.set()
             result = failure_result(
                 case.case_id, error, round((monotonic() - started) * 1000)
@@ -120,7 +127,7 @@ def measure(app, meter, case, trial, quota_exhausted: Event):
             docs = app.vector_store.similarity_search(case.question, k=10)
             ranking = list(dict.fromkeys(d.metadata["document_id"] for d in docs))
         except Exception as error:  # noqa: BLE001
-            if getattr(error, "code", None) == "insufficient_quota":
+            if credit_exhausted(error):
                 quota_exhausted.set()
             retrieval_error = type(error).__name__
     return dict(

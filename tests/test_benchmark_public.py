@@ -5,7 +5,9 @@ from threading import Event
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
+import httpx
 from langchain_core.documents import Document
+from openai import RateLimitError
 
 from rag_app.application_factory import build_rag_application
 from rag_app.corpus_registry import load_registered_manifest, resolve_corpus
@@ -203,6 +205,49 @@ class PublicBenchmarkTest(unittest.TestCase):
         self.assertTrue(stop.is_set())
         self.assertIsNone(grade_if_available(model, entry, stop))
         model.invoke.assert_called_once()
+
+    def test_credit_balance_exhaustion_from_the_sdk_stops_the_queue(self):
+        response = httpx.Response(
+            429, request=httpx.Request("POST", "https://example.invalid")
+        )
+        case = suite_from("english-holdout.json").cases[0]
+        for body in (
+            {"type": "insufficient_quota", "code": "credit_balance_exhausted"},
+            {"type": "insufficient_quota"},
+            {"code": "credit_balance_exhausted"},
+        ):
+            with self.subTest(body=body):
+                error = RateLimitError("provider detail", response=response, body=body)
+                stop = Event()
+                app = Mock()
+                app.answer.side_effect = error
+                row = measure(app, SimpleNamespace(tokens=0), case, 1, stop)
+                self.assertTrue(stop.is_set())
+                self.assertNotIn("provider detail", repr(row))
+                app.vector_store.similarity_search.assert_not_called()
+                stop = Event()
+                model = Mock()
+                model.invoke.side_effect = error
+                entry = ((case.case_id, 1), "answer", {"evidence": []})
+                self.assertIsNone(grade_if_available(model, entry, stop))
+                self.assertTrue(stop.is_set())
+                self.assertIsNone(grade_if_available(model, entry, stop))
+                model.invoke.assert_called_once()
+
+    def test_temporary_rate_limit_does_not_signal_credit_exhaustion(self):
+        response = httpx.Response(
+            429, request=httpx.Request("POST", "https://example.invalid")
+        )
+        model = Mock()
+        model.invoke.side_effect = RateLimitError(
+            "provider detail",
+            response=response,
+            body={"type": "tokens", "code": "rate_limit_exceeded"},
+        )
+        stop = Event()
+        with self.assertRaises(RateLimitError):
+            grade_if_available(model, (("case", 1), "answer", {"evidence": []}), stop)
+        self.assertFalse(stop.is_set())
 
     def test_other_errors_do_not_imply_an_empty_balance(self):
         app = Mock()

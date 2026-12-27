@@ -76,4 +76,4 @@ The [December 28 comparison](evaluation.md) used separate indexes and the same r
 
 ### Follow-up on the English examples
 
-The [original results](evaluation.md) at `74be455` retain the flawed question and both timeouts. The follow-up at `d402f20` corrected two examples and added coverage checks for revisions. The guidelines runs finished. Complete the missing English citation grades and both GIF suites in a fresh, separately reported run. Preserve the incomplete results.
+The [original results](evaluation.md) at `74be455` retain the flawed question and both timeouts. The follow-up at `d402f20` corrected two examples and added coverage checks for revisions. The guidelines runs finished. A separate rerun at `2a15809` produced all English grades for the section splitter. The recursive English run still lacks grades and both GIF runs need a fresh paired measurement. Preserve the interrupted results.
