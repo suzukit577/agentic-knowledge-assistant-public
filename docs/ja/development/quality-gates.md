@@ -5,7 +5,7 @@
 ## 目的
 
 公開前と依存更新時に、テスト、型、ビルド、既知脆弱性、公開範囲を同じ手順で確認します。
-必須ゲートと依存監査は2026-12-19、ブラウザ確認は各段落に記載した時点の実測結果です。
+表には2026-12-27にローカルで実施した検査と依存監査の結果を示します。ブラウザでの確認日は各段落に記載しています。
 
 ## 検証環境
 
@@ -22,7 +22,7 @@
 
 | 確認項目 | コマンド | 直近結果 |
 | --- | --- | --- |
-| Pythonテスト | `uv run python -m unittest discover -s tests -v` | 244件成功（公開資料取得済み） |
+| Pythonテスト | `uv run python -m unittest discover -s tests -v` | 248件成功（公開資料取得済み） |
 | Python構文 | `uv run python -m compileall -q rag_app scripts tests` | 成功 |
 | Python lint | `.venv/bin/ruff check rag_app scripts tests` | 指摘0件 |
 | 画面のstream test | `npm --prefix frontend run test` | 10件成功 |
@@ -81,9 +81,11 @@ Runnerも`ubuntu-24.04`へ固定し、`ubuntu-latest`の自動切り替えで検
 ```bash
 uv pip check
 PYTHON_SITE_PACKAGES="$(uv run python -c 'import site; print(site.getsitepackages()[0])')"
-uvx --from pip-audit==2.10.1 pip-audit \
-  --path "$PYTHON_SITE_PACKAGES" \
-  --progress-spinner off
+audit_status=0
+report="$(uvx --from pip-audit==2.10.1 pip-audit \
+  --path "$PYTHON_SITE_PACKAGES" --strict \
+  --format json --desc off --progress-spinner off)" || audit_status=$?
+printf '%s\n' "$report" | .venv/bin/python scripts/check_dependency_audit.py "$audit_status"
 npm --prefix frontend audit --audit-level=low
 uvx --from bandit==1.9.4 bandit -r rag_app scripts -q
 ```
@@ -91,9 +93,15 @@ uvx --from bandit==1.9.4 bandit -r rag_app scripts -q
 | 検査 | 対象 | 直近結果 |
 | --- | --- | --- |
 | `uv pip check` | インストール済みPython 82パッケージ | 依存矛盾0件 |
-| `pip-audit` | `.venv`のPythonパッケージ | 既知脆弱性0件 |
+| `pip-audit` | `.venv`のPythonパッケージ | Pillow 13.0.0に1件 |
 | `npm audit` | 本番・開発依存 | 既知脆弱性0件 |
 | Bandit | `rag_app/`、`scripts/` | 指摘0件 |
+
+`pyproject.toml` で `pypdf` の最低バージョンを 7.2.0 に引き上げました。この版で [PDF の文字マップを解析するときにメモリを過剰に消費する問題](https://github.com/advisories/GHSA-vxwm-8m4v-3m2w)が修正されています。`uv.lock` で `pypdf` を 6.21.4 から 7.4.2 に更新すると、この指摘は解消しました。更新後もアプリで公開資料の PDF 4 件、計 918 ページをすべて読み込めました。
+
+監査では [Pillow 13.0.0 の脆弱性](https://github.com/advisories/GHSA-rr9w-vmjp-9cg9)が 1 件残りました。ImageMath で整数の除算や剰余を計算すると、異常終了することがあります。2026-12-27 時点で PyPI に修正版はありませんでした。[画像処理のテスト](../../../tests/test_file_resource_limits.py)では、PDF とノートブックから画像を 1 枚ずつ読み込んで縮小します。この 2 枚の処理中に ImageMath の二項演算を呼ぶとテストは失敗します。修正版が公開されたら、最低バージョンとロックファイルを更新し、上記の検査を再実行します。
+
+[監査スクリプト](../../../scripts/check_dependency_audit.py)は、Pillow 13.0.0 の `CVE-2026-137940` だけを警告扱いにします。期限は日本時間の 2027 年 1 月 31 日までです。期限内でも `pip-audit` が修正版を報告した場合は、その指摘で監査が失敗します。ほかの脆弱性を検出した場合や監査を完了できなかった場合も失敗します。
 
 2026-10-10の初回再監査では、間接依存から次の2件を検出し、修正版へ更新しました。
 
@@ -103,7 +111,7 @@ uvx --from bandit==1.9.4 bandit -r rag_app scripts -q
 | `source-map-js` | `1.2.1`、GHSA-68fv-2mgg-jv7q | `frontend/package-lock.json`を`1.2.2`へ更新 |
 
 2026-12-17には、`filelock`と`langsmith`を更新し、`orjson`が依存関係から外れたことを確認しました。
-更新後に`pip-audit`、`npm audit`、`uv pip check`、Banditを再実行し、上表の結果を確認しています。
+当時は更新後に `pip-audit`、`npm audit`、`uv pip check`、Bandit を再実行し、いずれも指摘はありませんでした。
 Banditでは、評価結果へGitの版を記録する固定の読み取りコマンドだけを理由付きで`nosec`にしています。
 シェルと利用者入力は渡さず、実行ファイルは`shutil.which()`で絶対パスへ解決します。
 監査0件は実行日時点の脆弱性データベースに対する結果であり、安全性を保証するものではありません。

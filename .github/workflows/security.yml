@@ -41,9 +41,11 @@ jobs:
         shell: bash
         run: |
           PYTHON_SITE_PACKAGES="$(uv run python -c 'import site; print(site.getsitepackages()[0])')"
-          uvx --from pip-audit==2.10.1 pip-audit \
-            --path "$PYTHON_SITE_PACKAGES" \
-            --progress-spinner off
+          audit_status=0
+          report="$(uvx --from pip-audit==2.10.1 pip-audit \
+            --path "$PYTHON_SITE_PACKAGES" --strict \
+            --format json --desc off --progress-spinner off)" || audit_status=$?
+          printf '%s\n' "$report" | .venv/bin/python scripts/check_dependency_audit.py "$audit_status"
 
   frontend-dependencies:
     name: Frontend dependencies

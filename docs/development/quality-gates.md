@@ -4,7 +4,7 @@
 
 ## Purpose
 
-Use the same checks for tests, types, builds, known vulnerabilities and publication scope before release and when updating dependencies. Required gates and dependency audit results below date from 2026-12-19. Browser observations refer to the dates and versions in their respective sections.
+Use the same checks for tests, types, builds, known vulnerabilities and publication scope before release and when updating dependencies. The local checks and dependency audits in the tables below ran on 2026-12-27. Browser observations refer to the dates and versions in their respective sections.
 
 ## Environment
 
@@ -21,7 +21,7 @@ Use the same checks for tests, types, builds, known vulnerabilities and publicat
 
 | Check | Command or procedure | Recorded result |
 | --- | --- | --- |
-| Python tests | `uv run python -m unittest discover -s tests -v` | 244 passed with public documents installed |
+| Python tests | `uv run python -m unittest discover -s tests -v` | 248 passed with public documents installed |
 | Python syntax | `uv run python -m compileall -q rag_app scripts tests` | Passed |
 | Python lint | `.venv/bin/ruff check rag_app scripts tests` | 0 findings |
 | Frontend stream tests | `npm --prefix frontend run test` | 10 passed |
@@ -58,9 +58,11 @@ The workflow limits `GITHUB_TOKEN` to reading contents and discards checkout cre
 ```bash
 uv pip check
 PYTHON_SITE_PACKAGES="$(uv run python -c 'import site; print(site.getsitepackages()[0])')"
-uvx --from pip-audit==2.10.1 pip-audit \
-  --path "$PYTHON_SITE_PACKAGES" \
-  --progress-spinner off
+audit_status=0
+report="$(uvx --from pip-audit==2.10.1 pip-audit \
+  --path "$PYTHON_SITE_PACKAGES" --strict \
+  --format json --desc off --progress-spinner off)" || audit_status=$?
+printf '%s\n' "$report" | .venv/bin/python scripts/check_dependency_audit.py "$audit_status"
 npm --prefix frontend audit --audit-level=low
 uvx --from bandit==1.9.4 bandit -r rag_app scripts -q
 ```
@@ -68,9 +70,15 @@ uvx --from bandit==1.9.4 bandit -r rag_app scripts -q
 | Check | Scope | Recorded result |
 | --- | --- | --- |
 | `uv pip check` | 82 installed Python packages | 0 dependency conflicts |
-| `pip-audit` | Packages in `.venv` | 0 known vulnerabilities |
+| `pip-audit` | Packages in `.venv` | 1 finding in Pillow 13.0.0 |
 | `npm audit` | Production and development dependencies | 0 known vulnerabilities |
 | Bandit | `rag_app/` and `scripts/` | 0 findings |
+
+The minimum `pypdf` version in `pyproject.toml` is 7.2.0, which fixes [excessive memory use when parsing PDF character maps](https://github.com/advisories/GHSA-vxwm-8m4v-3m2w). Updating `pypdf` from 6.21.4 to 7.4.2 in `uv.lock` cleared that finding. The document loader read all 918 pages across the four PDFs in the public collection.
+
+Pillow 13.0.0 can [crash during integer division or remainder operations in ImageMath](https://github.com/advisories/GHSA-rr9w-vmjp-9cg9). No patched version was available on PyPI on 2026-12-27. The [image test](../../tests/test_file_resource_limits.py) extracts an image from a PDF, decodes a notebook image and resizes both. It fails if any of these steps calls an ImageMath binary operation on the test inputs. After a patched release, update the minimum version and lockfile and rerun the checks above.
+
+The [audit check](../../scripts/check_dependency_audit.py) reports only `CVE-2026-137940` in Pillow 13.0.0 as a warning. This exception applies through January 31, 2027 (Japan time) and ends earlier if `pip-audit` lists a fixed version for that finding. Any other finding or an incomplete audit fails the check.
 
 The initial repeat audit on 2026-10-10 found two issues in transitive dependencies. Both were updated to patched versions.
 
@@ -79,7 +87,7 @@ The initial repeat audit on 2026-10-10 found two issues in transitive dependenci
 | `multidict` | `6.7.1`, CVE-2026-104874 | Required `6.9.1` or later in `pyproject.toml` and updated `uv.lock` |
 | `source-map-js` | `1.2.1`, GHSA-68fv-2mgg-jv7q | Updated `frontend/package-lock.json` to `1.2.2` |
 
-On 2026-12-17, the project updated `filelock` and `langsmith` and confirmed that `orjson` had left the dependency graph. Repeating `pip-audit`, `npm audit`, `uv pip check` and Bandit yielded the results above.
+On 2026-12-17, the project updated `filelock` and `langsmith` and confirmed that `orjson` had left the dependency graph. At that time, `pip-audit`, `npm audit`, `uv pip check` and Bandit reported no issues.
 
 The only documented Bandit `nosec` exception covers the fixed read-only command that records the Git revision in evaluation results. It receives no shell or user input and resolves the executable to an absolute path through `shutil.which()`. Zero findings reflect the vulnerability databases at the time of execution. They cannot guarantee safety.
 
