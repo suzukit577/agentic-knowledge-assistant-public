@@ -1,4 +1,6 @@
-# CLI Contract: Retrieval Evaluation
+# Retrieval evaluation CLI contract
+
+[日本語](../../../docs/ja/specs/004-hybrid-retrieval/contracts/retrieval-evaluation.md) · [Documentation](../../../docs/README.md)
 
 ## Command
 
@@ -6,37 +8,37 @@
 uv run python scripts/evaluate_retrieval.py
 ```
 
-任意引数:
+Optional arguments
 
 ```text
 --cases <tracked suite JSON>
---output <Git管理外run JSON>
+--output <untracked run JSON>
 ```
 
 ## Preflight
 
-- Suiteのcorpus IDと版をactive manifestへ照合する
-- 全expected document IDをactive snapshotへ照合する
-- 不一致時はquery embedding前に終了する
+- Match the suite’s corpus ID and version to the active manifest.
+- Check all expected document IDs against the active snapshot.
+- Stop before query embedding on any mismatch.
 
 ## Exit status
 
 | Status | Meaning |
 | --- | --- |
-| `0` | 全case実行済みで、HybridのRecall@5・MRRがbaseline以上、identifier caseが基準達成 |
-| `1` | Runは保存できたが品質条件を満たさない |
-| `2` | Suite、corpus、snapshot等のpreflight不一致で実行しない |
+| `0` | All cases ran. Hybrid Recall@5 and MRR met or exceeded the baseline, and identifier cases passed. |
+| `1` | The run was saved but missed quality criteria. |
+| `2` | Evaluation did not start because of a suite, corpus, snapshot or other preflight mismatch. |
 
 ## Standard output
 
-本文やpathを含めず、次のsummaryだけをJSONで出力する。
+Write only a JSON summary. Exclude document text and source paths.
 
-- output相対path
-- snapshot ID
-- case count
-- semantic Recall@1/3/5/10とMRR
-- hybrid Recall@1/3/5/10とMRR
-- exact identifier pass count
-- quality failure count
+- Relative output path
+- Snapshot ID
+- Case count
+- Semantic Recall@1/3/5/10 and MRR
+- Hybrid Recall@1/3/5/10 and MRR
+- Exact identifier pass count
+- Quality failure count
 
-Run JSONは質問とdocument ID順位を含むためGit管理外とする。
+Run JSON contains questions and document ID rankings. Keep it outside Git.

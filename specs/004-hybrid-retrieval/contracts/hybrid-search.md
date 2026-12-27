@@ -1,31 +1,33 @@
-# Internal Contract: Hybrid Search
+# Internal hybrid search contract
+
+[日本語](../../../docs/ja/specs/004-hybrid-retrieval/contracts/hybrid-search.md) · [Documentation](../../../docs/README.md)
 
 ## Input
 
-- `query`: 1〜500文字の正規化前質問
-- `k`: 0以上10以下の最終候補数
-- `filter`: 既存と同じscalar完全一致または`$in`
+- `query` contains 1–500 characters before normalization.
+- `k` requests between 0 and 10 final candidates, inclusive.
+- `filter` keeps the existing scalar equality and `$in` forms.
 
 ## Processing guarantees
 
-1. Semanticとlexicalは同じDocument集合、同じfilterを使う
-2. 内部候補は各方式最大50件に制限する
-3. 同じchunkは順位統合前に一つのidentityへまとめる
-4. Weighted RRFは意味検索に1.1、語彙検索に1.0の重みを付け、定数5と1始まりの順位を使う
-5. 同点は最良の個別順位、元Document順で安定化する
-6. 資料番号が表題に一致する最上位の候補を先頭にする。番号が一致しない場合は質問中の資料名と章立ての指定に従って候補を再整列し、該当しなければ意味検索の先頭を残す。章立ての質問では、資料名の一致がなければ表題と質問に共通の語がある目次も優先する
-7. 複数資料の件数調整後、意味検索の上位 `k` 件にあり、統合後に選外になった資料があれば、重複した資料の下位の断片と入れ替えて末尾へ加える
-8. 未対応のフィルターや有限でないスコアは拒否する。正規化後に空になる質問は検索せず、空の結果を返す
+1. Semantic and lexical retrieval use the same Document set and filter.
+2. Each method contributes at most 50 internal candidates.
+3. Map identical passages to one identity before fusing ranks.
+4. Weighted reciprocal rank fusion (RRF) uses semantic weight 1.1, lexical weight 1.0, constant 5 and ranks starting at one.
+5. Resolve ties by best individual rank, then original Document order.
+6. Promote the highest candidate whose title matches the document code. Without a matching code, rerank according to document names and chapter-structure requests in the question. For chapter questions with no title match, also prefer tables of contents with words shared by title and question. With no applicable rule, retain the top semantic match.
+7. After adjusting counts for multiple documents, check whether a document in the top `k` semantic candidates was lost. If so, replace a lower-ranked passage from a repeated document with the missing document’s passage at the end.
+8. Reject unsupported filters and nonfinite scores. If normalization leaves an empty query, return an empty result without searching.
 
 ## Output
 
-既存caller向けには`(Document, rank_distance)`を上位`k`件返す。`rank_distance` は最終的な表示順を1から数えた値で、意味検索の二乗L2距離とは区別する。
+Return the top `k` pairs of `(Document, rank_distance)` to existing callers. `rank_distance` is the final one-based display position. Semantic retrieval’s squared L2 distance has a different meaning.
 
-評価caller向けには次を返す。
+Evaluation callers receive these results.
 
-- semantic-onlyの上位候補
-- lexical-onlyの上位候補
-- fused候補と各方式の順位
-- retrieval version
+- Top semantic-only candidates
+- Top lexical-only candidates
+- Fused candidates and the ranks from each method
+- Retrieval version
 
-Document metadataとtool射影の公開項目は変更せず、local pathと本文digestは外へ返さない。
+Preserve the public fields in Document metadata and tool output. Keep local paths and body digests internal.

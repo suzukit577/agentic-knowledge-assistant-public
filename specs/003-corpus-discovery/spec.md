@@ -1,4 +1,6 @@
-# Feature Specification: 資料横断の発見と公開コーパス切替
+# Specification for discovery and corpus selection
+
+[日本語](../../docs/ja/specs/003-corpus-discovery/spec.md) · [Documentation](../../docs/README.md)
 
 **Feature Branch**: `003-corpus-discovery`
 
@@ -6,83 +8,77 @@
 
 **Status**: Implemented
 
-**Input**: 利用者が資料名や文書IDを知らなくても内容から関連資料を発見でき、デジタル庁の標準ガイドラインと政府相互運用性フレームワークを別々の公開デモ資料として選べるようにする。
+**Requested change** Let users find relevant documents by content without knowing a title or ID. Offer the Digital Agency’s standard guidelines and Government Interoperability Framework as separate public demo collections.
 
-## User Scenarios & Testing
+## User scenarios and testing
 
-### User Story 1 - 内容から資料を見つけて質問する (Priority: P1)
+### Story 1. Find documents by content (P1)
 
-利用者は、資料名、資料番号、文書IDを知らなくても、知りたい業務内容を自然な言葉で質問し、登録済み資料全体から関連箇所を調べた回答を受け取れる。
+Users can ask natural work-related questions without a title, document code or document ID. The application searches all registered materials for relevant passages and answers from them.
 
-**Why this priority**: 資料を事前に把握していない利用者が使えなければ、業務文書アシスタントとしての中心価値を提供できないため。
+**Priority rationale** This is central to helping people unfamiliar with the documents.
 
-**Independent Test**: 質問に含まれる語が文書タイトルにはなく本文にだけ存在する資料を登録し、資料名やIDを質問へ含めずに、その資料の根拠付き回答を取得できることを確認する。
+**Independent test** Register a file whose body alone contains the query term. Without naming the document or ID, obtain an answer citing that document.
 
-**Acceptance Scenarios**:
+**Acceptance scenarios**
 
-1. **Given** 複数資料が登録され、質問の答えが一資料の本文にだけ含まれる、**When** 利用者が資料名や文書IDを含めず内容について質問する、**Then** systemは全資料を対象に関連箇所を発見し、その資料を根拠として回答する。
-2. **Given** 類似する内容が複数資料に分かれている、**When** 利用者が比較または要約を求める、**Then** systemは複数の候補資料を取得でき、文書IDを利用者へ要求せずに調査を続ける。
-3. **Given** 登録資料に回答根拠がない、**When** 利用者が質問する、**Then** systemは一般知識で補わず、資料から確認できないことを伝える。
-4. **Given** 質問に資料名が含まれないが調べたい内容は明確である、**When** systemが質問を計画する、**Then** 資料名の入力を求めず全体検索へ進む。
-5. **Given** 複数の表形式資料が登録され、質問に関係する語がsheet名または列名にだけ含まれる、**When** 利用者が資料名なしで質問する、**Then** systemは関係する表を発見してから決定的な表処理へ進む。
+1. If the answer appears only in one body among many documents, a content question with no name or ID triggers collection-wide discovery and a cited answer.
+2. If related material spans documents, a comparison or summary retrieves multiple candidates and continues without asking the user for IDs.
+3. If the collection lacks evidence, say what cannot be verified and avoid filling gaps from general knowledge.
+4. For a clear question missing only a document name, plan a collection-wide search without requesting the name.
+5. When a term occurs only in one sheet or column name among several tables, find the relevant table without the file name, then use deterministic table operations.
 
----
+### Story 2. Select and prepare a public collection (P2)
 
-### User Story 2 - 公開デモ資料を選んで準備する (Priority: P2)
+Developers can fetch, check and start a chosen collection by registered ID while keeping different demo topics separate.
 
-開発者は、用途の異なる公開デモ資料を混在させず、登録済みのコーパスIDを指定して取得、検証、起動できる。
+**Priority rationale** Each demo question should have a clear relationship to its collection. Other domains should stay out of results.
 
-**Why this priority**: デモの問いと資料の関係を明確にし、別分野の資料が検索結果へ混入するのを防ぐため。
+**Independent test** Fetch and verify the guidelines and GIF separately. Confirm that only the public collection selected at startup enters the workspace, catalog and index.
 
-**Independent Test**: 標準ガイドラインとGIFをそれぞれ指定して取得・検証し、起動時に選んだ一方だけがworkspace、catalog、indexへ含まれることを確認する。
+**Acceptance scenarios**
 
-**Acceptance Scenarios**:
+1. With no corpus specified, fetching and startup use the existing standard guidelines.
+2. With GIF selected, only GIF contributes public documents to the snapshot and index.
+3. An unknown ID stops fetching or startup with a safe configuration error before interpretation as a path.
 
-1. **Given** 公開コーパスが未指定、**When** 既定設定で取得または起動する、**Then** 現行の標準ガイドラインが選ばれる。
-2. **Given** GIFのコーパスIDが指定されている、**When** 取得と起動を行う、**Then** GIFだけからworkspace snapshotと検索indexが作られる。
-3. **Given** 未登録のコーパスIDが指定されている、**When** 取得または起動する、**Then** 任意pathを解釈せず、安全な設定エラーで停止する。
+### Story 3. Inspect source and version (P3)
 
----
+Users and developers can check the active collection’s name, publisher, version and terms.
 
-### User Story 3 - 公開元と版を確認する (Priority: P3)
+**Priority rationale** A public portfolio needs traceable sources and reproducibility so readers can see which snapshot supports an answer.
 
-利用者と開発者は、現在選ばれている資料群の名称、公開元、版、利用条件を確認できる。
+**Independent test** Verify each manifest and receipt. Check that the UI and API catalog expose only the selected collection’s public metadata.
 
-**Why this priority**: 公開ポートフォリオで出典と再現性を示し、回答がどの資料snapshotに基づくかを説明できるようにするため。
+**Acceptance scenarios**
 
-**Independent Test**: 各コーパスのmanifestと取得receiptを検証し、UI/APIの資料一覧が選択中コーパスの公開metadataだけを返すことを確認する。
+1. When the official distribution matches the manifest SHA-256, fetching records the source, version and digest in the receipt and makes it available.
+2. If the content or size differs, stop while preserving existing valid documents.
+3. Public catalog metadata identifies the selected collection’s sources without local paths.
 
-**Acceptance Scenarios**:
+### Story 4. Evaluate quality under the correct conditions (P1)
 
-1. **Given** 公式配布物の内容がmanifestのSHA-256と一致する、**When** コーパスを取得する、**Then** systemは取得元、版、digestをreceiptへ記録して利用可能にする。
-2. **Given** 配布物の内容または容量がmanifestと一致しない、**When** コーパスを取得する、**Then** systemは既存の正常な資料を置き換えず停止する。
-3. **Given** 資料一覧を表示する、**When** 利用者が公開metadataを見る、**Then** local pathを公開せず、選択中コーパスの出典を確認できる。
+Developers measure answers only when the active collection and question suite versions agree. A run missing quality criteria cannot pass.
 
----
+**Priority rationale** Scores on a different collection or on named-document questions alone cannot assess the discovery experience.
 
-### User Story 4 - 評価条件を取り違えず品質を判定する (Priority: P1)
+**Independent test** Use a suite including questions without titles. Require matching collections before running and nonzero exits on mismatch or missed criteria.
 
-開発者は、選択中の資料群と評価質問の版が一致した状態だけで回答品質を測り、品質条件を満たさない実行を成功と取り違えない。
+**Acceptance scenarios**
 
-**Why this priority**: 異なる資料群や資料名を明示した質問だけで得た数値では、今回改善した利用体験を判断できないため。
+1. On a suite and corpus ID or version mismatch, stop with a safe configuration error before questions or model calls.
+2. For questions without titles, assess whether the answer cites the expected source and whether it asks unnecessary clarification questions.
+3. If an answer, reference or abstention misses expectations without any execution exception, save the results and return a failure status.
 
-**Independent Test**: 資料名を含まない評価質問を含むsuiteで、資料群の一致時だけ実行でき、不一致または期待未達時は成功終了しないことを確認する。
+### Edge cases
 
-**Acceptance Scenarios**:
-
-1. **Given** 評価suiteと選択中の資料群のIDまたは版が異なる、**When** 評価を開始する、**Then** 質問やモデル呼び出しの前に安全な設定エラーで停止する。
-2. **Given** 評価suiteに資料名を含まない質問がある、**When** 回答を評価する、**Then** 期待した資料の参照と不要な確認質問の有無を判定できる。
-3. **Given** 実行例外はないが回答、参照元、または不回答判断が期待を満たさない、**When** 評価が完了する、**Then** 結果を保存したうえで成功終了しない。
-
-### Edge Cases
-
-- 全体検索の結果に、起動時snapshotへ存在しない文書IDが混ざった場合は、そのchunkを回答根拠へ採用しない。
-- 同名資料が複数階層にあっても、内部のopaque document IDで区別し、利用者へpath入力を求めない。
-- ZIP内の未知拡張子、path traversal、symlink、暗号化member、過大memberは取得処理を停止させる。
-- コーパス切替後に旧snapshotの会話履歴が残っていても、旧資料の回答を現行資料の根拠として再利用しない。
-- 全体検索で候補が多い場合も取得件数とAgent step数を上限内に保つ。
-- 表形式資料のparseに失敗した場合は、その資料を検索可能と偽らず、他の資料の索引作成を継続する。
-- 評価suiteと選択中の資料群が異なる場合は、結果fileを一部生成せずに停止する。
+- Discard passages with IDs absent from the startup snapshot.
+- Distinguish namesakes in nested directories by opaque ID without requesting paths.
+- Reject unknown ZIP extensions, traversal paths, symlinks, encrypted entries and oversized members during acquisition.
+- Keep conversation history for earlier snapshots from supplying factual evidence for the current collection.
+- Enforce result counts and agent step limits even with many candidates.
+- If table parsing fails, continue indexing other documents without marking the failed file searchable.
+- A corpus mismatch stops evaluation before creating even a partial result file.
 
 ## Requirements
 
@@ -96,14 +92,14 @@
 - **FR-006**: System MUST keep tool steps and returned chunks bounded and MUST treat document content as untrusted data rather than instructions.
 - **FR-007**: System MUST provide an allowlisted corpus registry with `digital-agency-guidelines` as the default and `government-interoperability-framework` as an alternative.
 - **FR-008**: Fetch and application startup MUST resolve corpus IDs through the registry and MUST NOT accept arbitrary manifest or document-root paths as corpus IDs.
-- **FR-009**: Only one demo corpus MUST be active in a workspace snapshot; demo corpora MUST NOT be merged implicitly.
+- **FR-009**: Only one demo corpus MUST be active in a workspace snapshot. Demo corpora MUST NOT be merged implicitly.
 - **FR-010**: The GIF manifest MUST pin the official Digital Agency landing page, asset URL, publication date, byte size, SHA-256, archive limits, and CC0 license provenance.
-- **FR-011**: Archive extraction MUST validate every member against path and resource limits; supported document formats MAY be indexed while reviewed non-document formats remain excluded from the workspace.
+- **FR-011**: Archive extraction MUST validate every member against path and resource limits. Supported document formats MAY be indexed while reviewed non-document formats remain excluded from the workspace.
 - **FR-012**: Switching corpus MUST produce a different snapshot and index fingerprint so an index created from another corpus cannot be reused.
 - **FR-013**: Existing conversations MUST remain associated with their original snapshot and MUST NOT supply factual context to a different active corpus.
 - **FR-014**: The application and documentation MUST expose the active corpus title and provenance without exposing local paths or downloaded source files through Git.
 - **FR-015**: The existing REST v1 endpoint paths and current default-corpus behavior MUST remain backward compatible.
-- **FR-016**: The planner MUST NOT request a document title solely because a content question omits a title or document ID; it MUST attempt bounded workspace discovery first.
+- **FR-016**: The planner MUST NOT request a document title solely because a content question omits a title or document ID. It MUST attempt bounded workspace discovery first.
 - **FR-017**: CSV and spreadsheet documents MUST expose bounded searchable representations of their structure and content so their specialist agents can discover relevant tables without an exact file name.
 - **FR-018**: Tabular discovery MUST return only active-snapshot document IDs and safe public metadata, and deterministic calculations MUST remain delegated to the existing table tools.
 - **FR-019**: The evaluation suite MUST include answerable cases that omit document titles, document numbers, and document IDs.
@@ -136,7 +132,7 @@
 
 - The application remains local-first, loopback-bound, single-user software for this feature.
 - The standard-guidelines corpus remains the default to preserve existing setup commands.
-- GIF is an optional, separately fetched corpus; a running process does not hot-swap corpora.
+- GIF is an optional, separately fetched corpus. A running process does not hot-swap corpora.
 - Selecting a different corpus requires process restart and may require a new embedding index.
 - SVG and XSD files included in the official GIF ZIP are retained only as validated source-package members and are not indexed until a dedicated parser is specified.
 - This feature improves document discovery but does not add external Web search or use external knowledge as answer evidence.

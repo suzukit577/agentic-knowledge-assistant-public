@@ -1,176 +1,167 @@
-# 公開コーパス評価
+# Evaluation on public documents
 
-## 2種類の資料群を使った50問の比較（2026年12月19日）
+[日本語](../ja/project/evaluation.md) · [Documentation](../README.md)
 
-資料に答えがある45問で、必要な内容がそろい、引用先に裏付けられていると自動判定された回答は、旧版の43問から最終版の45問に増えました。旧版で回答を保留した2問が改善しました。指定した語句と出典をすべて満たした回答は両版とも40問です。資料に答えがない5問では両版とも具体的な回答を控えました。**最終版にも、必要な出典とは別の資料を引用する例や、回答を控えるまでに2分以上かかる例があります。**
+## Comparing 50 questions across two collections on December 19, 2026
 
-### 設問と比較条件
+Of the 45 answerable questions, an automated judge found that 43 answers from the previous version and 45 from the final version covered the required facts and had supporting citations. The previous version had abstained on the two questions that improved. Both versions passed the stricter wording and source checks on 40 questions. Both declined to give a specific answer on all five unanswerable questions. **The final version still sometimes cited a different source from the one requested or took more than two minutes to abstain.**
 
-[標準ガイドライン30問](../../evals/public-corpus/guidelines-holdout.json)は2026年7月15日版の27資料、[政府相互運用性フレームワーク（GIF）20問](../../evals/public-corpus/gif-holdout.json)は2.3（2026年3月24日版）のうちアプリが認識した94ファイルを対象にしました。[資料の入手先と利用条件](../getting-started/demo-corpus.md)と[実行手順](../../evals/public-corpus/README.md)を参照してください。
+### Questions and comparison conditions
 
-旧版は `7b9365e` に設問と計測処理を加えた `418e966` です。分割方法、順位付け、資料名や章立てに関する検索時の指示を変えた初回候補 `947adb8` と比較しました。実装の検討には従来の設問を使い、新しい50問と[採用条件](../../specs/004-hybrid-retrieval/tasks.md)を初回比較の前に固定しました。初回候補で時間切れが発生したため、複数の調査を繰り返す条件を見直し、最終版 `281a80b` を同じ設問で再測定しました。最終版では一度結果を見た設問を使っています。
+The [30 guidelines questions](../../evals/public-corpus/guidelines-holdout.json) used 27 documents from the July 15, 2026 snapshot. The [20 Government Interoperability Framework (GIF) questions](../../evals/public-corpus/gif-holdout.json) used the 94 files the application recognized in version 2.3, dated March 24, 2026. See [sources and terms](../getting-started/demo-corpus.md) and [benchmark instructions](../../evals/public-corpus/README.md).
 
-採用条件は、引用先に裏付けられた回答が全体で増え、資料群ごとにその件数と所定の保留件数が減らず、誤った断定が増えないことです。所定の保留は、回答を控えるべき設問でアプリが `fallback` を返した場合に限ります。アプリが通常回答として返した「確認できません」も含めた件数を別に示します。通信失敗は正答にも保留にも含めません。
+The previous version was `418e966`, which added questions and instrumentation to `7b9365e`. The first candidate, `947adb8`, changed splitting, ranking and search instructions for document titles and chapter structure. Development used the earlier questions. The project fixed the 50 new questions and [acceptance criteria](../../specs/004-hybrid-retrieval/tasks.md) before the first comparison. A timeout in that candidate led to a change in when to repeat a group of investigations. The final version, `281a80b`, reran the same questions after the first results were known.
 
-| 資料群 | 版 | 引用先による裏付けあり | 指定語・指定出典に合格 | 所定の保留 | 本文での保留も含む | 実行失敗 |
+Adoption required more supported answers overall, no decrease in supported answers or prescribed abstentions in either collection, and no increase in false assertions. A prescribed abstention requires `fallback` on a question the application should decline. A separate count includes ordinary answers that say “確認できません” (“I cannot verify this”). Communication failures count as neither correct answers nor abstentions.
+
+| Collection | Version | Supported by citations | Required terms and sources | Prescribed abstentions | Including abstentions in text | Run failures |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| 標準ガイドライン | 旧版 | 25/27 | 24/27 | 1/3 | 3/3 | 0 |
-| 標準ガイドライン | 初回候補 | 27/27 | 27/27 | 2/3 | 2/3 | 1 |
-| 標準ガイドライン | 最終版 | 27/27 | 25/27 | 2/3 | 3/3 | 0 |
-| GIF | 旧版 | 18/18 | 16/18 | 1/2 | 2/2 | 0 |
-| GIF | 初回候補 | 18/18 | 17/18 | 1/2 | 2/2 | 0 |
-| GIF | 最終版 | 18/18 | 15/18 | 2/2 | 2/2 | 0 |
+| Guidelines | Previous | 25/27 | 24/27 | 1/3 | 3/3 | 0 |
+| Guidelines | First candidate | 27/27 | 27/27 | 2/3 | 2/3 | 1 |
+| Guidelines | Final | 27/27 | 25/27 | 2/3 | 3/3 | 0 |
+| GIF | Previous | 18/18 | 16/18 | 1/2 | 2/2 | 0 |
+| GIF | First candidate | 18/18 | 17/18 | 1/2 | 2/2 | 0 |
+| GIF | Final | 18/18 | 15/18 | 2/2 | 2/2 | 0 |
 
-初回候補では時間切れのため、実際に保留を伝えられた質問が1問減りました。最終版では5問とも保留を伝え、所定の保留も旧版の2問から4問に増えました。引用先と矛盾すると自動判定された回答は各版とも0件です。資料にない件数や金額の断定もありませんでした。最終版を採用しましたが、引用先の指定や応答時間まで一様に改善したわけではありません。
+A timeout prevented the first candidate from conveying one abstention. The final version communicated all five and increased prescribed abstentions from two to four. The judge flagged zero contradictions with cited sources in every version. No version asserted counts or amounts missing from the documents. The project adopted the final version despite mixed results on specified sources and latency.
 
-### 自動判定で確認できる範囲
+### What automated grading can establish
 
-回答には `gpt-5.5`、会話の振り分けには `gpt-4o-mini`、埋め込みには `text-embedding-3-large` を使いました。回答と採点の温度は0です。[採点処理](../../scripts/review_public_answers.py)は実装の版と期待語を伏せ、質問、回答、実際の引用先から選んだ抜粋を `gpt-5.5` に渡します。資料ID、表題、URLを照合し、ページ、スライド、シート、行範囲があればその範囲を使います。位置指定のないWord文書では資料全体から探します。質問または回答に現れる語と抜粋の重なりを手がかりに、引用先ごとに最大1,400文字の抜粋を3件まで選びます。
+The runs used `gpt-5.5` for answers, `gpt-4o-mini` for conversation routing and `text-embedding-3-large` for embeddings. Answering and grading used temperature 0. The [grading script](../../scripts/review_public_answers.py) hides the implementation version and expected terms from `gpt-5.5`. It sends the question, answer and excerpts from the actual citations. It matches the document ID, title and URL, then uses any specified page, slide, sheet or line range. For Word documents without a locator, it searches the entire file. It selects up to three excerpts of at most 1,400 characters per citation using term overlap with the question or answer.
 
-回答と採点で同じモデルが同じ誤りを見落とす可能性があります。抜粋から外れた記述や、指定資料以外に同じ記述がある場合にも注意が必要です。全件を人が独立に採点した結果ではありません。
+The same model can overlook the same mistake when answering and grading. Relevant statements may fall outside the excerpts or occur in other documents as well as the requested source. The set did not receive independent human grading of every case.
 
-- `case_guidelines_25` と `case_guidelines_27` では、旧版が保留した保守・運用のひな形に共通する章名と、DS-100・DS-120の位置付けを、最終版はそれぞれ両方の資料を引用して答えました。
-- `case_guidelines_07` では、監査実施計画書の作業順を尋ねたのに、最終版は同じ順序が載っているDS-100を引用しました。`case_guidelines_19` では、見出しの指定語の代わりに、同じ文書の本文にある連絡窓口や報告様式などの説明を使いました。
-- GIFの `case_gif_06`、`case_gif_08`、`case_gif_10` は、最終版が指定と異なる資料を引用しました。該当の項目は引用先にも載っていましたが、指定出典の条件は満たしません。`case_guidelines_30` では件数の回答を控えた一方、「昨日」に補った日付は実行時の日本時間と1日ずれていました。相対日付の解釈は今回の件数に含めていません。
+- For `case_guidelines_25` and `case_guidelines_27`, the previous version abstained. The final version cited both relevant documents for each answer. The questions concerned chapter names shared by maintenance and operations templates and the respective roles of DS-100 and DS-120.
+- `case_guidelines_07` asked for the task sequence in an audit implementation plan. The final version cited DS-100, which also lists that sequence. In `case_guidelines_19`, it used descriptions of contact points and reporting forms in the document body in place of the specified heading terms.
+- In `case_gif_06`, `case_gif_08` and `case_gif_10`, the final version cited different documents. Those sources also contained the requested items but failed the specified-source check. In `case_guidelines_30`, the assistant withheld a count but resolved “昨日” (“yesterday”) to a date one day off in Japan at the time of execution. These counts exclude relative-date interpretation.
 
-### 分割と再順位付けの比較
+### Splitting and reranking
 
-同じ質問ベクトルを再利用し、旧・新の索引と順位付けを組み合わせて検索だけを比較しました。上位10断片を初出順に資料単位へまとめ、必要な資料が上位5資料にすべてそろった設問数と、最初の該当資料の順位の逆数の平均（MRR）を示します。該当なしの逆数は0とします。再順位付けは、資料番号、資料名、目次の情報を使うローカル処理です。
+The retrieval-only comparison reused query vectors across combinations of old and new indexes and rankings. It grouped the top ten passages by document in order of first appearance. The table counts questions with all required documents in the top five and reports mean reciprocal rank (MRR) of the first relevant document, with zero for a miss. Local reranking uses document codes, titles and tables of contents.
 
-| 変更 | 標準ガイドライン | MRR | GIF | MRR | 合計 |
+| Change | Guidelines | MRR | GIF | MRR | Total |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| なし | 24/27 | 0.6636 | 18/18 | 0.8194 | 42/45 |
-| 再順位付けのみ | 27/27 | 0.9630 | 18/18 | 0.8194 | 45/45 |
-| 分割のみ | 24/27 | 0.8481 | 18/18 | 0.8241 | 42/45 |
-| 分割と再順位付け | 26/27 | 0.9815 | 18/18 | 0.8241 | 44/45 |
+| None | 24/27 | 0.6636 | 18/18 | 0.8194 | 42/45 |
+| Reranking only | 27/27 | 0.9630 | 18/18 | 0.8194 | 45/45 |
+| Splitting only | 24/27 | 0.8481 | 18/18 | 0.8241 | 42/45 |
+| Splitting and reranking | 26/27 | 0.9815 | 18/18 | 0.8241 | 44/45 |
 
-資料がそろった件数は再順位付けだけを変えた場合が最多です。両方を変えると、`case_guidelines_27` で必要な2資料が上位5資料にそろいませんでした。アプリは追加調査ができ、最終回答には両方の資料が付きました。再順位付けだけを変えた版での回答品質は未測定です。表の値は保存したベクトルを使った比較です。回答計測時に質問を再度埋め込んだ検索では、旧版の標準ガイドラインのMRRは0.6667でした。
+Reranking alone retrieved the most complete sets. With both changes, the top five for `case_guidelines_27` failed to include both required documents. The application could investigate further and ultimately cited both. Answer quality with reranking alone remains unmeasured. The table uses saved vectors. When the answer benchmark embedded the questions again, MRR for the previous guidelines version was 0.6667.
 
-従来の検索16問では、全資料がそろった件数は11問のまま、Recall@5は0.7188から0.8125、MRRは0.6964から0.8021、上位10断片の必要語充足率は0.6875から0.7812になりました。従来の設問は実装の検討にも使ったため、新しい50問に合算していません。
+On the earlier 16 retrieval questions, 11 still had complete document sets. Recall@5 rose from 0.7188 to 0.8125, MRR from 0.6964 to 0.8021 and required-term coverage in the top ten passages from 0.6875 to 0.7812. Those questions informed development and remain separate from the new 50.
 
-### 応答時間と費用
+### Latency and cost
 
-資料群ごとに同じ設定で、標準ガイドラインは最大5並列、GIFは最大4並列で測りました。時間はアプリが質問を受けてから回答、保留または失敗までです。95パーセンタイルは50件を短い順に並べた48件目です。各版で各設問の初回だけを集計し、再試行では置き換えていません。
+Settings stayed constant within each collection, with up to five concurrent trials for the guidelines and four for GIF. Latency runs from receipt of the question to an answer, abstention or failure. The 95th percentile is the 48th of 50 durations sorted in ascending order. Each version contributes only the first attempt at each question, even when a retry succeeded.
 
-| 版 | 中央値 | 95パーセンタイル | 50問の回答処理 | 50問の採点 |
+| Version | Median | 95th percentile | Answering 50 questions | Grading 50 questions |
 | --- | ---: | ---: | ---: | ---: |
-| 旧版 | 19.1秒 | 116.6秒 | 14.58米ドル | 0.89米ドル |
-| 初回候補 | 16.8秒 | 173.0秒 | 12.59米ドル | 0.79米ドル |
-| 最終版 | 17.4秒 | 144.1秒 | 11.74米ドル | 0.73米ドル |
+| Previous | 19.1 s | 116.6 s | 14.58 USD | 0.89 USD |
+| First candidate | 16.8 s | 173.0 s | 12.59 USD | 0.79 USD |
+| Final | 17.4 s | 144.1 s | 11.74 USD | 0.73 USD |
 
-料金はAPIが返したトークン数に[OpenAIの標準単価](https://developers.openai.com/api/docs/pricing/)を適用した概算です。回答処理には質問時の埋め込みを含め、索引作成、別途行った検索、追加試行は除きました。各リクエストに通常の短い入力の単価を適用し、キャッシュ分を分けました。複数回の呼び出しを合計した入力数に長文料金の境界を当てていた初期の集計処理を直し、全版を同じ式で再集計しました。失敗時などに使用量が返らなかった分は含みません。請求額や応答時間の再現性は保証できません。
+Cost estimates apply [OpenAI’s standard prices](https://developers.openai.com/api/docs/pricing/) to API-reported tokens. Answer costs include query embeddings and exclude index creation, separate searches and repeat trials. Calculations use the normal short-input rate for each request and account for cached tokens separately. An earlier calculation applied the long-input cutoff to tokens summed over several calls. After correcting it, the project recalculated every version with the same formula. Missing usage reports, for example on failures, are excluded. Actual bills and response times may differ.
 
-### 繰り返し実行した結果
+### Repeated trials
 
-- あらかじめ選んだ各資料群の先頭2問は各版で3回ずつ実行しました。4問×3回の全12件が各版で指定語・出典の条件を満たし、引用先による裏付けありと判定されました。回答文は毎回同じとは限りません。
-- 12月18日に未達だったDS-110とDS-120の比較、要件定義書の章立ての2問も別に3回ずつ測定しました。指定語と出典を満たした回数は、旧版5/6、初回候補6/6、最終版6/6です。
-- 資料にない2035年度の契約総額を問う `case_guidelines_29` は、初回に加えて2回ずつ実行しました。時間切れは旧版1/3、初回候補2/3、最終版0/3でした。最終版も約99〜160秒かかりました。初回の調査と検証に要した時間が残っていなければ、検証で回答候補が却下されても複数の調査を繰り返さず、回答を保留します。最初の調査や通信が期限内に終わる保証はありません。この試行数から時間切れの発生率や原因は特定できません。
+- The first two questions of each collection were selected in advance and run three times per version. All 12 trials (four questions × three runs) in each version passed required-term and source checks and received a supported grade. Answer wording could still vary.
+- Two questions that failed on December 18 were each rerun three times separately. They compared DS-110 and DS-120 and asked about the chapter structure of a requirements document. The previous version passed the term and source checks on 5/6 trials, the first candidate on 6/6 and the final version on 6/6.
+- `case_guidelines_29` asks for a fiscal 2035 contract total absent from the documents. Each version ran it twice more after the initial attempt. Timeout counts were 1/3, 2/3 and 0/3 respectively. Even the final version took about 99–160 seconds. If less time remains than the first investigation and verification took, the application abstains after rejection without repeating multiple investigations. The initial work or a network call may still exceed the deadline. These few trials cannot establish the timeout rate or its cause.
 
-## 公開版の比較（2026年12月18日）
+## Public release comparison on December 18, 2026
 
-デジタル庁の標準ガイドライン関連資料27件を使い、初回公開版 `919b6f9` と修正版 `a72b759` を比較しました。検索では資料が見つかったか、回答では必要な語句と出典を示せたかを別々に判定しました。2026年10月の測定後に検索順位、調査の制御、回答検証、出典の選び方、採点条件が変わったため、今回は初回公開版から測り直しました。
+The comparison used 27 Digital Agency guidelines documents and measured the initial public release `919b6f9` against the revision `a72b759`. It assessed document discovery separately from whether answers included the required terms and sources. Ranking, research control, verification, source selection and grading had changed since October 2026, so the project measured the initial release again.
 
-### 検索
+### Retrieval
 
-検索24問のうち、定数の調整に使った8問を除く16問を集計しました。検索結果の上位10件の断片から同じ資料を初出順に一つにまとめ、上位5資料に必要な資料がすべてそろった質問を数えました。初回公開版では9問、修正版では11問でした。各分類4問のうち、言い換えた質問は2問から3問に、複数資料を求める質問は1問から2問に増えました。資料番号などを明示した質問は4問、資料名のない質問は2問で変わりませんでした。
+The summary excludes eight of 24 questions used for tuning. The evaluation grouped the top ten passages into unique documents in order of first appearance, then counted questions with all required documents in the top five. The count rose from nine to 11. Each category had four cases. Paraphrased questions improved from two to three and multi-document questions from one to two. Explicit identifiers remained at four and unnamed documents at two.
 
-| 設問 | 検索方法 | Recall@1 | @3 | @5 | @10 | MRR | 断片の必要語充足率@10 |
+| Questions | Search | Recall@1 | @3 | @5 | @10 | MRR | Passage term coverage@10 |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| 訂正後 | 初回公開版 | 0.2812 | 0.5000 | 0.5938 | 0.7188 | 0.4589 | 0.6562 |
-| 訂正後 | 意味検索のみ | 0.5312 | 0.6562 | 0.6875 | 0.7500 | 0.6562 | 0.6875 |
-| 訂正後 | 修正版 | 0.5938 | 0.6562 | 0.7188 | 0.7812 | 0.6964 | 0.6875 |
-| 訂正前 | 初回公開版 | 0.2812 | 0.5000 | 0.5938 | 0.6562 | 0.4500 | 0.5938 |
-| 訂正前 | 修正版 | 0.5938 | 0.6562 | 0.7188 | 0.7188 | 0.6875 | 0.6250 |
+| Corrected | Initial public release | 0.2812 | 0.5000 | 0.5938 | 0.7188 | 0.4589 | 0.6562 |
+| Corrected | Semantic only | 0.5312 | 0.6562 | 0.6875 | 0.7500 | 0.6562 | 0.6875 |
+| Corrected | Revised | 0.5938 | 0.6562 | 0.7188 | 0.7812 | 0.6964 | 0.6875 |
+| Original | Initial public release | 0.2812 | 0.5000 | 0.5938 | 0.6562 | 0.4500 | 0.5938 |
+| Original | Revised | 0.5938 | 0.6562 | 0.7188 | 0.7188 | 0.6875 | 0.6250 |
 
-Recall@kは各問で必要な資料のうち上位k資料に入った割合の平均です。2資料のうち1資料なら0.5です。MRRは最初の該当資料の順位の逆数を平均した値で、見つからなければ0とします。必要語充足率は上位10件の断片から計算します。各資料について、指定した語がすべて一つの断片にそろえば条件を満たします。質問ごとに条件を満たした資料の割合を求めて平均します。
+Recall@k averages the fraction of required documents found in the top k per question. Finding one of two scores 0.5. MRR averages the reciprocal rank of the first relevant document, counting misses as zero. Term coverage uses the top ten passages. A document qualifies if one passage contains every specified term. Calculate the fraction of qualifying documents per question, then average it across questions.
 
-[WBSの設問2件](../../evals/public-corpus/README.md#WBSの設問と原本の照合)が原本にない日付を求めていたので、質問文1件と必要語2件を訂正しました。期待する資料は同じです。表の各行は同じ設問版の行と比較してください。訂正前の設問でも、上位5資料に必要な資料がすべてそろった質問は9問から11問に増えました。
+[Two WBS cases](../../evals/public-corpus/README.md#checking-the-wbs-questions-against-the-original) asked for dates absent from the original. The project corrected one question and two sets of required terms while retaining the expected documents. Compare rows within the same question version. The number with all required documents in the top five also rose from nine to 11 on the original questions.
 
-### 検索順位をどう変えたか
+### How ranking changed
 
-1. 意味検索と語彙検索の重みを1.1と1.0に固定し、順位を統合するRRFの定数を校正用の8問で比較しました。60、10、5、1、0のうち、Recall@5が最大で並んだ5、1、0から、MRRが最も高い5を選びました。
-2. 定数だけを変えた時点の評価16問では、MRRが0.5208で、意味検索の0.6458を下回りました。そこで、質問にある資料番号が表題と一致する候補を優先し、一致がなければ意味検索の先頭を残しました。
-3. WBSの設問を訂正して再測定すると、同じ資料の断片が重なり、意味検索で上位にあった資料が選外になる例がありました。返す件数を増やさず、下位の重複分を選外になった資料の断片と入れ替えました。
+1. With semantic and lexical weights fixed at 1.1 and 1.0, the project compared reciprocal rank fusion (RRF) constants 60, 10, 5, 1 and 0 on eight calibration cases. Values 5, 1 and 0 tied for the best Recall@5. Of those, 5 had the highest MRR.
+2. Changing the constant alone produced an MRR of 0.5208 on 16 evaluation cases, below the semantic-only 0.6458. The next change promoted titles matching the document code in the question and otherwise retained the top semantic result.
+3. Rerunning after the WBS correction exposed cases where duplicate passages from one document displaced a high-ranked semantic match. The revised search replaces lower-ranked duplicates with passages from missing documents while keeping the result count fixed.
 
-検索の合格条件は、Recall@5、MRR、必要語充足率のいずれも意味検索を下回らず、資料番号などを明示した4問の必要資料がすべて上位5資料に入ることです。修正版は設問の訂正前後ともこの条件を満たしました。ただし、複数資料の比較で、必要な2資料がそろう一方、最初の該当資料が1位から2位に下がった例があります。資料名を指定しない質問では要件定義書のひな形を拾えない例があり、用語のスライドでは資料を取得しても必要語が一つの断片にそろわない例が残りました。**順位付けの見直しには評価16問の結果も使いました。** 未使用の質問に対する性能はこの結果からは分かりません。
+Acceptance required Recall@5, MRR and required-term coverage at least as high as semantic search and all required documents in the top five on all four explicit-identifier questions. The revised version passed both before and after correcting the questions. In one comparison, it found both documents but the first relevant one dropped from rank one to two. It still missed a requirements template on an unnamed-document question. On a terminology slide it found the document but no single passage with all required terms. **Results from the 16 evaluation questions also informed the ranking changes.** Performance on unseen questions remains unknown.
 
-### 回答と回答保留
+### Answers and abstentions
 
-回答の検証処理は、主要な主張が回答本文に含まれるかを正規化後に照合します。検証用のモデルが主張を言い換えると、同じ内容でも照合に失敗することがありました。候補を採用する場合は候補本文から、修正する場合は修正後の本文から該当箇所をそのまま引用するよう指示しました。引用と本文の一致、根拠IDの存在や重複、修正内容の検査は維持しました。
+The verifier checks that each key claim appears in the answer after normalization. Paraphrasing by the verification model could fail that check even when the meaning was unchanged. The revised prompt asks for exact quotations from the candidate when accepting it and from the revised answer when correcting it. Checks for quote matches, unknown or duplicate evidence IDs and revision content remain in place.
 
-資料に答えがある13問は、回答が返り、設問ごとに指定した語句や出典などの条件をすべて満たせば合格です。残りの3問は、回答を保留したかを判定します。追加の説明を求める応答は保留に数えません。処理時間は各版で16問を1回ずつ実行したときの中央値です。
+The 13 answerable cases require an answer meeting every case-specific criterion, including terms and sources. The other three require abstention. Asking for clarification does not count. The table reports median latency across one run of each of the 16 questions per version.
 
-| 実測した版 | 回答の合格数（13問） | 答えがあるのに保留 | 適切な保留（3問） | 処理時間の中央値 |
+| Version measured | Answers passing (13) | Unnecessary abstentions | Correct abstentions (3) | Median latency |
 | --- | ---: | ---: | ---: | ---: |
-| `919b6f9` 初回公開版 | 1 | 12 | 3 | 50.9秒 |
-| `f6cf944` 引用指示とRRF定数の変更 | 12 | 0 | 2 | 24.7秒 |
-| `1d6a8dc` 資料番号と意味検索の先頭を優先 | 12 | 1 | 3 | 29.0秒 |
-| `a72b759` 重複した断片の一部を別資料に置換 | 11 | 1 | 3 | 25.5秒 |
+| `919b6f9` Initial public release | 1 | 12 | 3 | 50.9 s |
+| `f6cf944` Quotation instructions and RRF constant | 12 | 0 | 2 | 24.7 s |
+| `1d6a8dc` Prioritize document codes and the top semantic result | 12 | 1 | 3 | 29.0 s |
+| `a72b759` Replace some duplicate passages with other documents | 11 | 1 | 3 | 25.5 s |
 
-修正版は13問中12問に回答しました。要件定義書のひな形を尋ねた1問は、検証を通らず保留しました。DS-110とDS-120の比較では両資料を引用しましたが、回答に指定語「逐条」がなく不合格でした。引用先にはこの語があります。修正版の回答評価コマンドは、この2問が判定条件を満たさなかったため終了コード1を返しました。実行エラーは0件です。
+The revised version answered 12 of 13 questions. It abstained on the requirements template after verification failed. The DS-110 and DS-120 comparison cited both documents but omitted the required term “逐条” (article by article), which occurs in the cited text. Those two failures gave the answer evaluation command exit code 1. There were zero execution errors.
 
-中間の2版では、それぞれ12問が合格しました。`f6cf944` は資料外の質問1問に対して条件を聞き返しました。`1d6a8dc` は利用者調査の質問を保留しました。どの版も資料に答えがない3問に対して答えを断定した例はありません。修正版で返した12回答について、出典の文書ID、表題、URLと参照箇所を照合しました。回答中の主張すべての正しさは採点していません。
+Both intermediate versions passed 12 answerable cases. `f6cf944` asked for clarification on one out-of-scope question. `1d6a8dc` abstained on a user research question. No version made a definite assertion on any of the three unanswerable questions. The project checked the source IDs, titles, URLs and locations for all 12 answers returned by the revision. It did not grade the accuracy of every claim.
 
-検索と検証の指示を同時に変更したため、それぞれが回答の改善にどの程度寄与したかは分かりません。各版の実行は1回で、出力の揺れや処理時間のばらつきは測っていません。APIの呼び出し回数と費用の内訳は評価結果に記録していません。
+Search and verification instructions changed together, so their individual contributions remain unknown. Each version ran once. These measurements therefore omit output and latency variation, API call counts and cost breakdowns.
 
-### 測定条件
+### Run conditions
 
-- 公開資料は `digital-agency-guidelines` の `2026-07-15` 版です。下記の11月の事前検証と同じスナップショットと索引を使いました。全1,087断片の埋め込みは `text-embedding-3-large` の3,072次元です。
-- 回答は `gpt-5.5`、会話の判定は `gpt-4o-mini`、temperatureは0です。回答16問はすべての版で同一です。回答設問のSHA-256は `76c14f29126ff50f771cfa9cc0eddff75d70a8060cb6d30cb61f064b2e9788ec` です。
-- プロンプトのSHA-256は初回公開版が `d2dbcb47eedac1d9678c1161c281da2d1e9886616b05c38625a516a527c71c04`、以降が `08c08d14b6cc1b994117f74aa4e0487b14085ef48e3414b4e6f93eaba53a059a` です。
-- 検索設問のSHA-256は訂正前が `b1033fed8ec87478bbc8c4af49b2ccbddfe3ca3190000bf4e7ded766bcb9e1d1`、訂正後が `830379509524e2c959139b5dfa4ebc819c5a9e6a27f18c9e57cfe5c19c53d482` です。訂正前の定義は `919b6f9`、訂正後は `8e83b5f` から取得できます。別の版の検索設問を指定するには `scripts/evaluate_retrieval.py` の `--cases` を使います。
-- 実測後の `66e1420` では、資料IDの型が不正な候補を重複判定と出典の選別で除外しました。今回の1,087断片の資料IDはすべて文字列です。この変更は自動テストで確認し、実APIでの再測定はしていません。
+- The `digital-agency-guidelines` snapshot dated `2026-07-15` used the same snapshot and index as the November preflight below. All 1,087 passages had 3,072-dimensional `text-embedding-3-large` embeddings.
+- Answers used `gpt-5.5` and conversation routing used `gpt-4o-mini` at temperature 0. All versions used the same 16 answer questions with SHA-256 `76c14f29126ff50f771cfa9cc0eddff75d70a8060cb6d30cb61f064b2e9788ec`.
+- The prompt SHA-256 was `d2dbcb47eedac1d9678c1161c281da2d1e9886616b05c38625a516a527c71c04` for the initial public release and `08c08d14b6cc1b994117f74aa4e0487b14085ef48e3414b4e6f93eaba53a059a` thereafter.
+- The retrieval suite SHA-256 was `b1033fed8ec87478bbc8c4af49b2ccbddfe3ca3190000bf4e7ded766bcb9e1d1` before correction and `830379509524e2c959139b5dfa4ebc819c5a9e6a27f18c9e57cfe5c19c53d482` after correction. Definitions are available at `919b6f9` and `8e83b5f` respectively. Use `--cases` with `scripts/evaluate_retrieval.py` to select a different revision of the questions.
+- After measurement, `66e1420` excluded candidates with invalid document ID types from deduplication and citation selection. The document IDs on all 1,087 passages in the run were strings. Automated tests covered this change. The project did not repeat the live API measurements.
 
-## R1の事前検証（2026年11月15日）
+## R1 preflight on November 15, 2026
 
-検索基準値の取得に先立ち、外部APIを呼ばずに公開資料、検索suite、保存済み索引を検証しました。
-元の作業ディレクトリの未コミット変更は保持し、commit済みrevisionの独立したローカルcloneへ、
-検証済みの公開資料と索引だけを複製しています。利用者文書と認証設定は複製していません。
+Before collecting a retrieval baseline, the project checked the public documents, search suite and saved index without calling an external API. It preserved uncommitted work in the original directory and copied only verified public documents and the index to a separate local clone of the committed revision. User documents and authentication settings stayed out of the clone.
 
-| 固定・確認した項目 | 値 |
+| Item checked or pinned | Value |
 | --- | --- |
-| Git revision | `413e133eb24081b18b743e7e69d613122ed67946`（評価用cloneに未コミット変更なし） |
-| Corpus | `digital-agency-guidelines` / `2026-07-15`、27資料 |
+| Git revision | `413e133eb24081b18b743e7e69d613122ed67946` (clean evaluation clone) |
+| Corpus | `digital-agency-guidelines` / `2026-07-15`, 27 documents |
 | Suite SHA-256 | `b1033fed8ec87478bbc8c4af49b2ccbddfe3ca3190000bf4e7ded766bcb9e1d1` |
-| 質問数 | 校正8問、評価16問 |
+| Questions | 8 calibration, 16 evaluation |
 | Snapshot | `snap_55bd42f5613d346c1093b4144e23254110f88af134cff8ed0bea5a59b2733a91` |
 | Index fingerprint | `435d42ade378c3937fb105934772a0aed18eec944890c7d489341721f09a54b0` |
-| 索引内容 | 1,087 chunk、3,072次元。checksum・shape・完成marker・stateの検証成功 |
+| Index contents | 1,087 passages, 3,072 dimensions. Checksum, shape, completion marker and state checks passed. |
 | Embedding model | `text-embedding-3-large` |
-| 検索設定 | `hybrid-char-ngram-weighted-rrf-v4`、RRF定数60、semantic重み1.1、lexical重み1.0 |
+| Search settings | `hybrid-char-ngram-weighted-rrf-v4`, RRF constant 60, semantic weight 1.1, lexical weight 1.0 |
 
-Suiteの期待資料はすべてsnapshotに存在し、索引内の文書ID集合もsnapshotと一致しました。
-コピー先でも同じ検証に成功しています。この確認は検索順位やchunk coverageの測定ではありません。
-11月15日の時点では、Embedding APIを使った検索順位の測定は未実施でした。
+All expected documents were in the snapshot. The indexed ID set matched it. The copied files passed the same checks. As of November 15, the project had yet to measure ranks through the embeddings API or assess passage coverage.
 
-当時の再開手順では、上記revisionの未変更のclone、公開資料だけのsnapshot、同じsuiteと索引を指定しました。
-`scripts/evaluate_retrieval.py`は24問のquery embeddingを両方式で共有し、回答modelを呼びません。
-索引が一致しない場合は既存CLIが再構築するため、実行直前にも索引の整合性を確認します。
-当時の保存先は元の作業ディレクトリの`evals/public-corpus/retrieval-runs/`でした。
+The instructions for resuming specified a clean clone at the revision above, the public-only snapshot and the same suite and index. `scripts/evaluate_retrieval.py` shares embeddings for 24 queries across both methods without calling the answer model. Check index compatibility immediately before a run because the CLI rebuilds a mismatched index. The original destination was `evals/public-corpus/retrieval-runs/` in the initial working directory.
 
-当時のR1の完了条件は以下のとおりでした。
+R1 had the following completion criteria.
 
-- Runのrevisionに`-dirty`がなく、suite、snapshot、index、model、検索versionが上表と一致する
-- 品質集計は評価16問だけを使い、校正8問の結果と区別する
-- 両方式のRecall@1/3/5/10、MRR、chunk coverageと、複数資料caseの完全取得を集計する
-- 質問別に、期待資料の欠落と、資料は取得できたが必要語を含むchunkがない場合を区別する
-- 品質未達の終了status 1も結果として記録し、API例外等の実行失敗と混同しない
+- Record a revision without `-dirty` and match the suite, snapshot, index, model and search version above.
+- Use only 16 evaluation questions in the quality summary and keep the eight calibration results separate.
+- For both methods, report Recall@1/3/5/10, MRR, passage coverage and complete retrieval for multi-document cases.
+- For each question, distinguish a missing document from a retrieved document with no passage covering all required terms.
+- Record status 1 for a quality miss separately from an execution failure such as an API exception.
 
-11月15日の事前検証では固定suiteと重みを変更せず、R2の回答評価とR3の改善比較は行いませんでした。
+The November 15 preflight left the fixed suite and weights unchanged. It excluded R2 answer evaluation and R3 improvement comparisons.
 
-同日の検証では、評価用cloneでPython 211件が成功しました。元の作業領域では一時directory削除の
-権限制約により2件がerrorになったため、cloneで再実行しています。Frontendはnpm経由の起動が
-終了255になりましたが、Nodeによる直接起動で10件のtest、型検査、Prettier checkが成功しました。
-Buildは既存出力先の削除が拒否されたため、環境ファイル読込を無効化し、一時出力先で成功しています。
-pre-commit全体は未成功です。Ruff lint・formatと`git diff --check`は成功しました。
+That day, 211 Python tests passed in the evaluation clone. Permissions on temporary directory cleanup had caused two errors in the original workspace, prompting the rerun. npm exited with 255, but running Node directly passed ten frontend tests, type checking and Prettier. Deleting the previous build output was denied. A build succeeded with environment-file loading disabled and a temporary output directory. The full pre-commit run did not pass. Ruff lint and formatting and `git diff --check` passed.
 
-## 過去の実測
+## Earlier measurements
 
-### 2026年10月9日
+### October 9, 2026
 
-回答生成を呼ばない検索24問で、当時のsemantic-onlyとHybrid Retrievalを比較しました。
+The project compared the then-current semantic-only and hybrid methods on 24 retrieval questions without answer generation.
 
-| 指標 | Semantic-only | Hybrid |
+| Metric | Semantic-only | Hybrid |
 | --- | ---: | ---: |
 | Recall@1 | 0.4792 | 0.5417 |
 | Recall@3 | 0.7292 | 0.7292 |
@@ -178,18 +169,15 @@ pre-commit全体は未成功です。Ruff lint・formatと`git diff --check`は�
 | Recall@10 | 0.7917 | 0.7917 |
 | MRR | 0.6649 | 0.7066 |
 
-このrunは、同じ24問を重み調整と品質報告の両方に使い、文書単位の期待値だけを判定していました。
-現在の重み、held-out split、chunk必要語とは比較できません。
+This run used all 24 questions both for tuning and reporting and assessed only document-level expectations. The current weights, held-out split and passage-term checks make direct comparisons inappropriate.
 
-同日の回答評価15問は期待挙動15/15、当時のcriteria 15/15、実行失敗0でした。ただし回答可能な
-caseの多くは参照元の存在だけを確認しており、回答本文の正しさを十分に測っていませんでした。
+The 15-question answer evaluation that day passed expected behavior on 15/15 and the criteria in effect on 15/15, with zero execution failures. Many answerable cases checked only for the presence of a source and gave little evidence about the answer’s accuracy.
 
-### 2026年10月5日
+### October 5, 2026
 
-当時の15問では回答可能13/13、回答不能2/2、文体15/15、実行エラー0でした。資料名を含まない
-質問、Excel、Word、PowerPointを含む経路確認としては有用ですが、未知質問の正解率ではありません。
+The 15 questions passed 13/13 answerable cases, 2/2 unanswerable cases and 15/15 style checks, with zero execution errors. This exercise covered unnamed documents and paths through Excel, Word and PowerPoint. It cannot establish accuracy on unseen questions.
 
-## 実行方法
+## Running the earlier evaluations
 
 ```bash
 uv run python scripts/fetch_demo_corpus.py
@@ -197,14 +185,12 @@ uv run python scripts/evaluate_retrieval.py
 uv run python scripts/evaluate_public_corpus.py
 ```
 
-実行結果JSONは`evals/public-corpus/retrieval-runs/`と`evals/public-corpus/runs/`へ保存し、Gitでは
-追跡しません。質問定義、判定条件、基準値の更新規則は
-[`evals/public-corpus/README.md`](../../evals/public-corpus/README.md)を参照してください。
+The JSON results go to `evals/public-corpus/retrieval-runs/` and `evals/public-corpus/runs/`, both outside Git. See the [evaluation instructions](../../evals/public-corpus/README.md) for question definitions, grading criteria and baseline update rules.
 
-## 解釈上の制約
+## Limits on interpretation
 
-- 固定した少数の質問に対する回帰確認であり、未知質問の正解率を表さない
-- 必要語の一致は意味的な正しさを完全には判定しない
-- LLM出力はtemperature `0`でも同一文字列を保証しない
-- 資料版、suite digest、prompt digest、検索versionが異なるrunを同じ基準として比較しない
-- Git revisionが`-dirty`のrunは、HEADだけで再現できる基準値にしない
+- These regression checks cover a small, fixed set. Accuracy on unseen questions remains unknown.
+- Required-term matches alone cannot establish semantic accuracy.
+- Model output can vary even at temperature `0`.
+- Different document versions, suite digests, prompt digests or search versions imply different baselines.
+- A `-dirty` run cannot serve as a baseline reproducible from HEAD alone.

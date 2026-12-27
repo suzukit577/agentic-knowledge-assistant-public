@@ -1,198 +1,182 @@
-# 機能仕様: 調査過程が見えるストリーミング回答
+# Specification for streaming answers with visible research
 
-**Feature Branch**: `main`（仕様作成時点）
+[日本語](../../docs/ja/specs/002-streaming-agent-experience/spec.md) · [Documentation](../../docs/README.md)
 
-**Created**: 2026-10-04
+**Feature branch** `main` when the specification was written
 
-**Status**: Implemented（最終目視確認待ち）
+**Created** 2026-10-04
 
-**Input**: User description: "ストリーミング表示にし、Agentic RAGだと分かるUIへ改善する。ReActの操作と理由を具体的に示し、応答品質を上げる。"
+**Status** Implemented, awaiting final visual inspection
 
-## User Scenarios & Testing *(mandatory)*
+**Requested change** Stream responses and make the agentic RAG workflow visible in the interface. Show specific ReAct operations and why they were chosen, and improve answer quality.
 
-### User Story 1 - 待ち時間にも調査状況が分かる (Priority: P1)
+## User scenarios and testing (required)
 
-利用者として、質問を送った直後から、質問の理解、調査計画、資料確認、根拠確認、回答作成の
-どこまで進んだかを知りたい。長い処理でも停止したように見えず、必要なら処理を中止したい。
+### Story 1. See research progress while waiting (P1)
 
-**Why this priority**: 文書調査は回答まで時間がかかるため、最初に待ち時間の不安を減らすことが
-通常の業務チャットとしての使いやすさに直結する。
+As a user, I want to see how far the application has progressed from understanding my question through planning, inspecting documents, checking evidence and writing an answer. During long operations I want to know it is still running and be able to cancel.
 
-**Independent Test**: 質問を送信し、最終回答より前に進行表示が順番に更新され、中止操作後に
-新しい調査や回答が表示されないことを確認する。
+**Priority rationale** Document research takes time. Early feedback reduces uncertainty and improves everyday use as a work chat.
 
-**Acceptance Scenarios**:
+**Independent test** Submit a question, observe ordered updates before the final answer, then cancel and confirm that no further research or answer appears.
 
-1. **Given** 調査可能な質問がある、**When** 質問を送る、**Then** 受付後すぐに最初の状態が表示され、処理中は現在の段階が更新される。
-2. **Given** 質問を受け付けた、**When** 最初の調査行動を始める前、**Then** 会話モデルが質問に合わせた短い受け答えを中央へ表示し、資料上の事実の断定や未検証の回答は含めない。
-3. **Given** 複数回の資料確認が必要である、**When** 調査が継続する、**Then** 選択した処理と進行理由が利用者向けの短い言葉で追加される。
-4. **Given** 回答検証が完了していない、**When** 候補回答が内部で生成される、**Then** 候補本文は最終回答として表示されない。
-5. **Given** 根拠確認済みの回答がある、**When** 回答表示を開始する、**Then** 本文を意味のまとまりごとに順次表示し、完了時の本文と一致させる。
-6. **Given** 調査中である、**When** 利用者が中止する、**Then** 処理中表示を終了し、不完全な回答を会話履歴へ保存しない。
-7. **Given** 確定回答が複数の断片で届く、**When** ブラウザが同じ通信chunk内で複数断片を受け取る、**Then** 動きを減らす設定でない限り、断片ごとに描画機会を設けて一括表示に見えないようにする。
+**Acceptance scenarios**
 
----
+1. When a researchable question is submitted, show the first state immediately after acceptance and update the current stage during processing.
+2. After acceptance and before the first research action, show a brief central response from the conversation model tailored to the question. Exclude claims about document content and unverified answers.
+3. When several document checks are necessary, add brief descriptions of the selected operations and the reasons for continuing.
+4. If the application generates a candidate before verification finishes, keep its text out of the final display.
+5. Once the evidence has been checked, display the answer progressively in meaningful units matching the completed text.
+6. If the user cancels during research, stop the busy display and keep the incomplete answer out of history.
+7. When several final fragments arrive in one network chunk, allow rendering between them unless the user has enabled reduced motion.
 
-### User Story 2 - Agentが判断して調べたことを理解できる (Priority: P1)
+### Story 2. Understand what the agent decided to investigate (P1)
 
-利用者として、単なる検索結果ではなく、質問に応じて調査方法を選び、実行結果を観測して次の
-行動を決め、必要なら検索をやり直し、根拠を確認したことを画面から理解したい。
+As a user, I want to see how the assistant chose a method, observed the results, decided what to do next, searched again when necessary and checked the evidence.
 
-**Why this priority**: Agentic RAGとしての価値は、派手な演出ではなく、質問ごとに異なる調査判断を
-制約付きで実行し、その結果を利用者が確認できることにある。
+**Priority rationale** Users should be able to inspect decisions specific to each question and see how the agent executed them within limits.
 
-**Independent Test**: 単純検索、表の集計、複数資料の比較、根拠不足の4種類を質問し、質問に応じて
-異なる調査経路、再調査、確認質問または回答保留が表示されることを確認する。
+**Independent test** Ask for a simple lookup, table aggregation, a comparison and an answer lacking evidence. Confirm that the display reflects different research paths, repeat searches, clarification or abstention as appropriate.
 
-**Acceptance Scenarios**:
+**Acceptance scenarios**
 
-1. **Given** 資料の記載確認で足りる質問、**When** 調査する、**Then** 不要な処理を増やさず資料検索と根拠確認だけを行う。
-2. **Given** 表の集計や複数資料の比較が必要な質問、**When** 調査する、**Then** 質問に適した処理を選び、対象資料と得られた根拠を対応付ける。
-3. **Given** 一つの処理結果を受け取った、**When** 調査を続ける、**Then** 得られた情報が質問へ十分かを判定し、次の処理または回答確定のどちらかを選ぶ。
-4. **Given** 最初の調査では根拠が不足している、**When** 別の検索語または調査方法で改善できる、**Then** 上限内で再調査し、その事実を進行表示へ示す。
-5. **Given** 上限まで調査しても根拠が不足する、**When** 回答を確定する、**Then** 推測せず、不足している情報または確認したい条件を自然な言葉で伝える。
+1. If a document lookup suffices, perform only retrieval and evidence checks.
+2. When a question needs table aggregation or comparison across documents, choose the appropriate processing and associate each piece of evidence with its source.
+3. After each operation, assess sufficiency before choosing further processing or a final answer.
+4. If initial evidence falls short and another search term or method could help, investigate again within the limits and show this in the progress display.
+5. If the budget runs out with insufficient evidence, explain the missing information or conditions to clarify in natural language without guessing.
 
----
+### Story 3. Receive natural answers grounded in evidence (P1)
 
-### User Story 3 - 根拠を保った自然な回答を受け取る (Priority: P1)
+As a user, I want concise answers suited to the length and intent of my question, with facts I can check in the original materials. Avoid repeated boilerplate and unnecessary technical detail.
 
-利用者として、毎回同じ定型文や過度に技術的な説明ではなく、質問の長さと意図に合った、簡潔で
-人間らしい回答を読みたい。同時に、事実は資料の根拠から確認できる状態であってほしい。
+**Priority rationale** Fluency alone can make mistakes harder to detect. Both readability and evidence matter to answer quality.
 
-**Why this priority**: 流暢さだけを上げると誤答が見分けにくくなるため、自然さと根拠の両方を
-回答品質として扱う必要がある。
+**Independent test** Try a short fact check, procedure, comparison, ambiguous follow-up and unanswerable question. Assess answer structure, tone, clarification, references and consistency with evidence.
 
-**Independent Test**: 短い事実確認、手順説明、比較、曖昧な追質問、回答不能の質問を実行し、回答の
-形式、口調、確認質問、参照元、根拠との整合を評価する。
+**Acceptance scenarios**
 
-**Acceptance Scenarios**:
+1. When the evidence supports a one-sentence answer, lead with the conclusion and omit unnecessary headings and introductions.
+2. For a comparison or procedure with several points, organize the answer into readable bullets or short sections with relevant references.
+3. When a follow-up has a unique referent, check the current documents again and continue the conversation naturally.
+4. When the target remains ambiguous before research, ask one easy-to-answer question without launching a speculative search.
+5. If the documents cannot establish the answer, briefly say what was verified and what remains missing beyond a generic refusal.
+6. Reply naturally to greetings, gratitude, feature and usage questions that need no document research. Avoid exact-match lists and canned replies.
+7. Route questions about document contents to existing search, evidence checks and verification. An introductory conversation response cannot answer them.
 
-1. **Given** 一文で答えられる質問、**When** 十分な根拠がある、**Then** 結論を先に簡潔に答え、不要な見出しや前置きを付けない。
-2. **Given** 比較や手順の質問、**When** 複数の要点がある、**Then** 読みやすい箇条書きまたは短い節に整理し、該当する参照元を示す。
-3. **Given** 前の会話を指す追質問、**When** 指示対象を一意に補える、**Then** 現在の資料を再確認して自然に続けて答える。
-4. **Given** 質問の対象を一意に決められない、**When** 調査前に確認が必要である、**Then** 推測で検索せず、選びやすい一つの確認質問を返す。
-5. **Given** 資料から確認できない、**When** 調査を終える、**Then** 機械的な定型文だけで終わらず、確認できた範囲と不足情報を簡潔に伝える。
-6. **Given** 挨拶、謝意、機能または使い方を尋ねる、**When** 資料調査が不要と判断される、**Then** 完全一致の質問一覧や固定回答ではなく、会話の意図に合う自然な返答を行う。
-7. **Given** 資料の内容を尋ねる、**When** 会話モデルが調査要否を判定する、**Then** 案内会話として回答せず、既存の検索、根拠確認、回答検証へ進む。
+### Story 4. Review answers separately from research records (P2)
 
----
+As a user, I want to focus on chat in the center and inspect the research timeline and references on the right when needed. I want to avoid technical internals and model reasoning.
 
-### User Story 4 - 回答と調査記録を区別して確認する (Priority: P2)
+**Priority rationale** Users need an explanation of the agent’s work without sacrificing the readability of normal chat.
 
-利用者として、中央では会話へ集中し、必要な場合だけ右側で調査の流れと参照資料を確認したい。
-技術的な内部情報やモデルの思考過程は見たくない。
+**Independent test** Ask questions on desktop and narrow screens. Ensure that answers, progress and references remain distinct and that internal instructions, raw document content, paths and exceptions stay hidden.
 
-**Why this priority**: Agentらしさを常時強調しすぎると回答が読みにくくなるため、通常のチャットと
-説明可能性を両立させる必要がある。
+**Acceptance scenarios**
 
-**Independent Test**: デスクトップと狭い画面で質問し、回答、調査状況、参照資料が競合せず、内部の
-命令、本文、パス、例外が表示されないことを確認する。
+1. On desktop, display the latest stage and sources in a separate area as research proceeds.
+2. On narrow screens, let users show or hide supporting details while preserving chat width.
+3. Event details contain no internal reasoning, tool arguments, retrieved text, original paths or raw exceptions.
+4. For each ReAct operation, show a concrete description such as document search, table structure inspection or aggregation and a short reason derived from a fixed code.
+5. On desktop and narrow screens, users can always open the catalog from the fixed header. Avoid a duplicate action on the right.
+6. On each new operation or result, add or update a bullet with the action, result count and reason where needed.
+7. As decision stages accumulate, keep planning, research, assessment and answering visible side by side. Show individual operations in a height-limited timeline.
+8. If sources exist, show their count on the right first. Details leave the log in place until expanded.
+9. While scrolling a long conversation, retain the application name and current title at the top. Keep natural conversation in the center and research records on the right.
+10. For answers with many citations, show the count first on the answer card and keep details collapsed until requested.
 
-**Acceptance Scenarios**:
+### Edge cases
 
-1. **Given** デスクトップ幅で利用している、**When** 調査が進む、**Then** 会話とは別の領域に最新の調査段階と参照資料が表示される。
-2. **Given** 狭い画面で利用している、**When** 調査状況を確認する、**Then** 会話幅を保ったまま利用者の操作で補助情報を開閉できる。
-3. **Given** 調査イベントが表示される、**When** 詳細を見る、**Then** 内部の思考過程、ツール引数、検索本文、原本パス、例外本文は含まれない。
-4. **Given** ReActが操作を選んだ、**When** 調査ログを見る、**Then** 文書検索、表構造確認、集計などの具体的な操作と、固定理由コードから作った短い選択理由が分かる。
-5. **Given** デスクトップまたは狭い画面で利用している、**When** 資料一覧を開く、**Then** 固定ヘッダーの導線から常に開け、右カラムに同じ操作を重複表示しない。
-6. **Given** 調査が進行している、**When** 新しい操作または結果が届く、**Then** 右カラムへ具体的な操作、件数、必要な場合の理由を箇条書きで逐次追加または更新する。
-7. **Given** 調査の判断段階が増える、**When** 右カラムを確認する、**Then** 方針・調査・判定・回答の状態を横並びで把握でき、個々の操作は高さを制限した時系列ログ内で確認できる。
-8. **Given** 参照資料がある、**When** 回答を読む、**Then** 右カラムでは件数だけを先に示し、利用者が開くまで資料詳細で調査ログを押し下げない。
-9. **Given** 長い会話をスクロールしている、**When** 現在の会話を確認する、**Then** アプリ名と会話タイトルが上部に残り、中央は自然な会話、右側は調査記録として区別できる。
-10. **Given** 一つの回答に多数の参照箇所がある、**When** 回答を読む、**Then** 回答カードでは参照件数を先に確認でき、資料詳細は利用者が開くまで本文を押し下げない。
+- On failure before the first progress event, clear the stalled state and show safe retry guidance.
+- On disconnection during progress, discard incomplete answers as final and return to a state that permits reconnection or retry.
+- Duplicate or out-of-order notifications cannot move the display backward.
+- Repeating the same document and search conditions counts as reaching a limit. Stop and abstain.
+- When sources conflict, describe the difference and versions without silently selecting one.
+- If a draft fails evidence checks, show only the corrected answer or abstention.
+- Switching conversations must never send progress or answers to the wrong conversation.
 
-### Edge Cases
+## Requirements (required)
 
-- 最初の進行通知を返す前に失敗した場合は、停止した表示を残さず、安全な再試行案内を示す。
-- 進行通知の途中で接続が切れた場合は、不完全な回答を確定済みとして扱わず、再接続または再試行できる状態へ戻す。
-- 同じ段階の通知が重複または順不同で届いても、画面上の進行を巻き戻さない。
-- 再調査で同じ資料と検索条件が繰り返される場合は、無限に続けず上限到達として回答保留へ進む。
-- 参照資料が相互に矛盾する場合は、一方を無断で採用せず、相違と資料の版を回答に示す。
-- 回答生成後に根拠確認へ合格しない場合は、候補本文を表示せず、修正済み回答または回答保留だけを返す。
-- 利用者が別の会話へ移動しても、進行表示や回答を誤った会話へ追加しない。
+### Functional requirements
 
-## Requirements *(mandatory)*
+- **FR-001** Send ordered progress events for receipt, understanding, planning, research, further research, evidence checks, completion, failure and cancellation.
+- **FR-002** Associate each update unambiguously with its conversation, question, stage, status, concrete operation and brief user-facing reason.
+- **FR-003** Describe only actual started or completed work. Never simulate stages to fill waiting time.
+- **FR-004** Generate reasons from fixed codes. Exclude internal reasoning, prompts, tool arguments, retrieved text, original paths and raw exceptions.
+- **FR-005** Display an answer as final only after the evidence check completes.
+- **FR-006** Update the answer progressively so readers can follow newly arriving text.
+- **FR-007** After cancellation, stop applying new events and answers to that question and keep incomplete turns out of history.
+- **FR-008** For each question, choose among no search, simple search, structured document processing, comparison, calculation and clarification.
+- **FR-009** In ReAct, run one authorized action, observe its result, then choose another action, a replan, completion or abstention.
+- **FR-010** When initial evidence is insufficient and further research could help, change search terms, decompose the question or use another available operation within explicit limits.
+- **FR-011** Bound actions, searches, subqueries, retrieved documents and time across all processing, including ReAct iterations.
+- **FR-012** Generally lead with a direct conclusion, then the explanation needed and sources. Avoid repeated greetings, canned introductions and unnecessary jargon.
+- **FR-013** Adapt length and structure to a short fact check, comparison, procedure, aggregation or clarification.
+- **FR-014** With insufficient evidence, explain what was confirmed, what is missing and what conditions the user can supply next. Add no outside facts.
+- **FR-015** Use history only to identify the referent of a follow-up. Retrieve evidence again from current documents without relying on prior answers as facts.
+- **FR-016** Support every key claim in the final answer with a retrieved source or deterministic result.
+- **FR-017** Keep the research timeline and references separate from the answer and available on demand.
+- **FR-018** Save completed answers and publishable sources with conversations. Exclude progress events and incomplete candidates.
+- **FR-019** Distinguish lost connections, processing failures, exhausted limits and user cancellation. Indicate whether retry is possible.
+- **FR-020** Keep the application name and conversation title visible during scrolling. Show Agentic RAG as a secondary label that leaves the document assistant’s name legible.
+- **FR-021** After acceptance and before the first research action, show a brief question-specific response from the conversation model. It may naturally confirm the task but must omit document facts and unverified answers.
+- **FR-022** Treat that response as temporary progress only. Exclude it from the final answer and conversation history.
+- **FR-023** Display the introduction progressively, except with reduced motion, which requires an immediate full display.
+- **FR-024** Keep titles and update times visible and legible even when history selection is disabled during a response.
+- **FR-025** Group internal events into user-facing stages for understanding the question, choosing a method, inspecting documents, judging sufficiency and checking the answer. Avoid repetitive event headings.
+- **FR-026** Handle greetings, thanks, capabilities, usage and scope within the conversation prompt’s constraints, without exact matching or fixed answers.
+- **FR-027** Distinguish questions requiring research from ordinary conversation. When research is needed, return only a short introduction and hand off to the existing agentic RAG path without drafting an answer.
+- **FR-028** Use the same body font token in the center for the introduction, streamed text, final text, lists and tables. This excludes auxiliary labels and references.
+- **FR-029** Put the catalog link and current count in the fixed header. Omit a duplicate catalog button on the right.
+- **FR-030** Allow rendering between answer deltas even within one HTTP chunk. Add no waits in reduced-motion mode.
+- **FR-031** Add bullets to the right-hand log with actual operations, counts and reasons from fixed codes as work proceeds. Stage names alone are insufficient.
+- **FR-032** Show the current operation and four stages of planning, research, assessment and answering first. Only the timeline scrolls internally. Collapse source details initially and keep counts visible.
+- **FR-033** Retain every reference on the answer card, showing the count with details initially collapsed.
+- **FR-034** When the sufficiency assessment selects an answer, abstention, clarification or further research, the controller must actually enter that next state.
+- **FR-035** Pass new search terms to the next agent input. Simply counting another identical operation is insufficient.
+- **FR-036** Deduplicate and bound evidence per request. Increased volume alone cannot bypass sufficiency checks or verification.
+- **FR-037** The answer verifier must return key claims and adopted evidence IDs in a strict schema. Display only accepted sources for the answer.
+- **FR-038** On verifier rejection, send a fixed reason code back for one further investigation. Always terminate after that retry.
+- **FR-039** For questions requiring different specialists, run at most three types in sequence and combine only retrieved candidates.
 
-### Functional Requirements
+### Key entities
 
-- **FR-001**: 質問の受付、理解、計画、資料調査、再調査、根拠確認、回答確定、失敗または中止を、順序を判定できる進行イベントとして利用者へ通知しなければならない。
-- **FR-002**: 各進行イベントは、対象の会話と質問、段階、状態、具体的な操作、利用者向けの短い選択理由を一意に対応付けなければならない。
-- **FR-003**: 進行イベントの説明は、実際に開始または完了した処理だけを表し、待ち時間を演出する架空の段階を表示してはならない。
-- **FR-004**: 選択理由は固定reason codeから作り、内部の思考過程、指示文、ツール引数、検索本文、原本パス、例外本文を進行イベントへ含めてはならない。
-- **FR-005**: 最終回答本文は根拠確認が完了した後だけ確定済みとして表示しなければならない。
-- **FR-006**: 回答本文の表示中は、利用者が新しく届いた文章を連続して読めるよう段階的に更新しなければならない。
-- **FR-007**: 調査中止後は新しい進行イベントと回答をその質問へ反映せず、不完全な発言を履歴へ保存してはならない。
-- **FR-008**: 質問ごとに、検索不要、単純検索、構造化資料の処理、複数資料の比較、計算、確認質問から適切な調査方針を選ばなければならない。
-- **FR-009**: ReAct形式の調査では、一度に一つの許可済み行動を実行し、その観測結果を受け取ってから、次の行動、再計画、回答確定または回答保留を選ばなければならない。
-- **FR-010**: 最初の根拠が不十分であり改善可能な場合は、検索語の変更、質問の分解または別の利用可能な処理による再調査を、明示した上限内で行わなければならない。
-- **FR-011**: ReActの反復を含む全処理は、行動回数、検索回数、質問分解数、取得資料数、処理時間の上限を持たなければならない。
-- **FR-012**: 回答は、質問への直接的な結論、必要な説明、参照元の順を基本とし、質問に不要な挨拶、定型的な自己紹介、技術用語を繰り返してはならない。
-- **FR-013**: 回答の長さと構造は、短い事実確認、比較、手順、集計、確認質問の種類に合わせて調整しなければならない。
-- **FR-014**: 根拠不足時は、確認できた範囲、不足している情報、利用者が次に指定できる条件を伝え、資料外の事実を補ってはならない。
-- **FR-015**: 追質問は過去の回答を事実の根拠にせず、参照対象の特定にだけ履歴を使い、現在の資料から根拠を取り直さなければならない。
-- **FR-016**: 最終回答の各主要主張は、取得済みの参照元または決定的な処理結果で裏付けられなければならない。
-- **FR-017**: 調査の流れと参照資料は回答本文から分離し、利用者が必要なときに確認できなければならない。
-- **FR-018**: 保存済み会話には確定回答と公開可能な参照元を保存し、進行イベントと不完全な候補回答は保存してはならない。
-- **FR-019**: 接続中断、処理失敗、上限到達、利用者中止を区別し、再試行可能かどうかを利用者へ示さなければならない。
-- **FR-020**: アプリ名と現在の会話タイトルはスクロール中も確認でき、Agentic RAGの表記は業務文書アシスタントの名称を妨げない補助情報として示さなければならない。
-- **FR-021**: 質問受付後かつ最初の調査行動より前に、会話モデルが質問に合わせた短い受け答えを表示しなければならない。この受け答えは資料上の事実や未検証の回答を含めず、調査する内容を自然に確認する範囲に限らなければならない。
-- **FR-022**: 短い受け答えは一時的な進行表示として扱い、確定回答および会話履歴へ混入させてはならない。
-- **FR-023**: 短い受け答えも全文を一度に置き換えず段階表示しなければならない。ただし、動きを減らす設定では全文を即時表示しなければならない。
-- **FR-024**: 会話履歴は回答処理中に選択できない場合でも、タイトルと更新日時を省略せず判読できなければならない。
-- **FR-025**: 調査ログは個々の内部イベントを同じ見出しで列挙せず、質問確認、調査方針、資料確認、十分性判断、回答確認の利用者向け段階へまとめなければならない。
-- **FR-026**: 挨拶、謝意、機能、使い方、対応範囲に関する会話は、質問文字列の完全一致や固定回答表で分岐せず、会話用promptの制約内で応答しなければならない。
-- **FR-027**: 会話用promptは、資料調査が必要な質問と不要な会話を区別し、資料調査が必要な場合は回答本文を作らず短い受け答えだけを返し、既存のAgentic RAG処理へ引き渡さなければならない。
-- **FR-028**: 中央に表示するassistant本文は、調査前の短い受け答え、ストリーミング中、確定後、箇条書き、表で同じ本文font tokenを使わなければならない。状態labelや参照元などの補助情報は対象外とする。
-- **FR-029**: 利用可能な資料への導線と現在件数は固定ヘッダーへ置き、右カラムには重複する資料一覧buttonを置いてはならない。
-- **FR-030**: 回答deltaの受信処理は、同じHTTP chunkに複数eventが含まれる場合でも描画機会を挟まなければならない。ただし、動きを減らす設定では待機を入れてはならない。
-- **FR-031**: 右カラムの調査ログは、抽象的な段階名だけでなく、実行した操作、確認件数、固定reason codeから作った理由を箇条書きで逐次表示しなければならない。
-- **FR-032**: 右カラムは現在の処理と方針・調査・判定・回答の4状態を先に示し、時系列ログだけを領域内でscrollさせなければならない。参照資料の詳細は初期状態で折り畳み、件数は閉じたまま確認できなければならない。
-- **FR-033**: 回答カードは参照元を削除せず件数と詳細へ分け、詳細一覧を初期状態で折り畳まなければならない。
-- **FR-034**: 十分性判定が回答、回答保留、確認質問または再調査を選んだ場合、制御loopはその判定を実際の次状態へ反映しなければならない。
-- **FR-035**: 再調査で作った検索語は次のAgent入力へ渡し、同じ操作の形式的な反復として数えるだけにしてはならない。
-- **FR-036**: 取得根拠はrequest内で重複排除と上限制御を行い、根拠量の増加だけを理由に十分性判定または回答検証を省略してはならない。
-- **FR-037**: Answer Verifierは主要claimと採用したevidence IDを厳格なschemaで返し、画面には採用済みsourceだけを表示しなければならない。
-- **FR-038**: Answer Verifierがrejectした場合は、理由を固定codeとして一度だけ再調査へ戻し、再試行後は必ず終了しなければならない。
-- **FR-039**: 異なる専門処理を必要とする質問では、最大3種類の専門調査を順に実行し、取得済み候補だけを統合しなければならない。
+- **Research run** covers one question from start to completion or cancellation, with its conversation, question, current state and reason for termination.
+- **Progress event** describes an observed user-facing change with order, stage, status, concrete action and brief reason from a fixed code. It omits raw data and internal reasoning.
+- **Research state** records selected operations, observations so far and remaining budgets. Each ReAct iteration updates it to choose the next action.
+- **Evidence set** contains references from current documents supporting final claims, linked to document versions and locations.
+- **Final answer** includes verified text, sources and completion status for display and storage. Candidates remain separate.
 
-### Key Entities
+## Success criteria (required)
 
-- **調査実行**: 一つの質問に対する開始から確定または中止までの処理。会話、質問、現在状態、終了理由を持つ。
-- **進行イベント**: 調査実行で観測された利用者向けの状態変化。順序、段階、状態、具体的な操作、固定理由コードから作る短い理由を持つが、内部思考や生データを持たない。
-- **調査状態**: 質問を満たすために選んだ処理、これまでの観測結果、残りの上限。ReActの各反復で更新され、次の一行動を決める入力になる。
-- **根拠集合**: 現在の資料から得た、最終回答の主張を支える参照情報。資料版と該当箇所へ結び付く。
-- **確定回答**: 根拠確認を通過して利用者へ提示・保存する本文、参照元、完了状態。候補回答とは区別される。
+### Measurable outcomes
 
-## Success Criteria *(mandatory)*
-
-### Measurable Outcomes
-
-- **SC-001**: 通常のローカル利用で、質問送信の90%以上が1秒以内に受付または最初の進行表示を示す。
-- **SC-002**: 5秒を超える処理区間の90%以上で、利用者が現在の段階または継続中であることを確認できる。
-- **SC-003**: 単純検索、表集計、複数資料比較、再調査、確認質問、回答保留の代表例で、表示された調査段階と実際の処理が100%一致する。
-- **SC-004**: 公開評価の回答可能な質問の85%以上で、期待する参照元と必須内容を満たす。
-- **SC-005**: 公開評価の回答不能な質問で、資料に裏付けられない具体的な事実を回答する件数を0件に保つ。
-- **SC-006**: 回答文体の評価項目「結論が先」「不要な前置きがない」「質問に合う長さ」「次の行動が分かる」のうち、代表質問の80%以上が4項目すべてを満たす。
-- **SC-007**: 接続中断、中止、根拠確認不合格の全テストで、不完全な回答が確定表示または会話履歴へ保存されない。
-- **SC-008**: デスクトップと幅390pxの画面で、会話、調査状況、参照資料へ到達でき、横方向のはみ出しが発生しない。
-- **SC-009**: 24文字を超える確定回答を、動きを減らす設定なしで表示した場合、確定全文へ到達する前に少なくとも2つの異なる部分表示を確認できる。
-- **SC-010**: 1440×900の画面で6件以上の調査操作を表示しても、右カラム全体はviewport内に収まり、4状態と参照資料件数を追加のpage scrollなしで確認できる。
+- **SC-001** At least 90% of submissions in normal local use show acceptance or initial progress within one second.
+- **SC-002** In at least 90% of intervals longer than five seconds, users can identify the current stage or see that work continues.
+- **SC-003** Displayed stages match actual processing in 100% of representative lookups, aggregations, comparisons, repeat investigations, clarifications and abstentions.
+- **SC-004** At least 85% of answerable public cases meet expected-source and required-content criteria.
+- **SC-005** No unanswerable public case receives a specific unsupported fact.
+- **SC-006** At least 80% of representative questions meet all four style criteria. Start with the conclusion, omit unnecessary introductions, use an appropriate length and make the next action clear.
+- **SC-007** In every disconnection, cancellation and failed-verification test, no incomplete answer appears as final or enters history.
+- **SC-008** On desktop and at 390px width, conversation, progress and references remain accessible without horizontal overflow.
+- **SC-009** With reduced motion off, final answers longer than 24 characters show at least two distinct partial states before the complete text.
+- **SC-010** At 1440×900 with at least six research operations, the right panel fits the viewport. All four stages and the source count remain visible without additional page scrolling.
 
 ## Assumptions
 
-- 対象は引き続きlocalhostで利用する単一利用者版とし、複数利用者の同時実行は扱わない。
-- Agenticな表示は実行済みの判断と状態を説明するものであり、モデルの非公開な思考過程を再現しない。
-- ReActは自由な長文思考を表示する仕組みではなく、許可済みの一行動と観測結果から次の行動を選ぶ制約付き調査loopとして扱う。
-- 「人間らしい」は、感情や人格を偽装することではなく、文脈に合う簡潔さ、自然な確認質問、過度な定型表現の削減を意味する。
-- 最終回答の正確性を優先し、未検証の候補回答を先に表示することより、調査進行を先に表示する。
-- 調査イベントは一時的なUI情報とし、既存の会話履歴へ永続化しない。
-- 現在利用できるローカル資料だけを回答根拠とし、外部Web検索は追加しない。
-- 初期版では単一の調整役が専門処理を選ぶ構成を維持し、複数の人格を持つAgent同士の会話は導入しない。
+- Continue to support one localhost user. Concurrent multi-user execution is outside scope.
+- Explain actual decisions and states without reconstructing private model reasoning.
+- Treat ReAct as a bounded research loop in which an allowed action and observation inform the next choice. Keep long-form internal reasoning private.
+- Natural replies should be concise in context, clarify naturally and minimize boilerplate without simulating emotions or a persona.
+- Prioritize final accuracy. Show progress first and keep unverified candidates hidden.
+- Research events remain temporary UI information outside conversation history.
+- Only available local documents provide evidence. Do not add external web search.
+- The initial version retains one coordinator selecting specialists. It excludes conversations between agents with distinct personas.
 
-## Out of Scope
+## Out of scope
 
-- 内部のchain-of-thought、生のモデル出力、検索本文、ツール引数を画面へ公開すること
-- 検証前の候補回答を確定回答としてストリームすること
-- 無制限の自律実行、利用者の確認なしでの書き込み操作、外部Web検索
-- マルチAgent間の会話演出、音声会話、アバター、感情表現
-- 認証、文書ACL、複数利用者、複数端末間での実行状態同期
+- Showing internal reasoning, raw model output, retrieved text or tool arguments in the UI
+- Streaming drafts as final answers before verification
+- Unbounded autonomy, writes without user confirmation and external web search
+- Staged conversations between agents, voice chat, avatars and emotional expression
+- Authentication, document ACLs, multiple users and run-state synchronization across devices

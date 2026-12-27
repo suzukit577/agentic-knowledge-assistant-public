@@ -1,83 +1,71 @@
-# ロードマップ
+# Roadmap
 
-## 現在地
+[日本語](../ja/project/roadmap.md) · [Documentation](../README.md)
 
-公開資料と手元の文書を同じ文書一覧へ取り込み、質問分析、専門ツール、回答検証、REST API、
-Reactの画面、SQLiteの履歴を通じて回答できます。2026年12月19日に、標準ガイドラインと政府相互運用性フレームワークの計50問で、検索順位、回答の根拠、保留、所要時間と推定料金を比較しました。[評価結果](evaluation.md)に、判定条件と残った課題をまとめています。
+## Current state
 
-## 次に検討する項目
+The same catalog covers public and local documents. The application combines query analysis, specialist tools, answer verification, a REST API, a React interface and SQLite history. On December 19, 2026, a 50-question comparison across the standard guidelines and Government Interoperability Framework measured retrieval ranks, support for answers, abstentions, latency and estimated cost. See [evaluation results](evaluation.md) for the criteria and remaining problems.
 
-| 優先度 | 課題 | 完了条件の例 |
+## Candidates for further work
+
+| Priority | Issue | Example completion criterion |
 | --- | --- | --- |
-| P1 | 旧資料の取り扱い | 非公開の作業環境に残る資料の範囲を確認し、参加条件に従って消去・返還などの対応を記録する |
-| P1 | 資料に答えがない質問の応答時間 | 複数の調査が必要な設問を増やし、期限切れ、回答保留、根拠のない断定の件数を別々に測る |
-| P1 | 質問送信の重複防止 | タイムアウト後に再送しても同じ発言を二重保存しない |
-| P2 | 見出しの前後にまたがる根拠の確認 | 隣の節も参照したときの回答と引用範囲を、現在の分割方法での結果と比較する |
-| P2 | 順位付けと回答の関係 | 資料名による並べ替えだけを変えた場合も回答まで測り、複数の資料を使う質問で比較する |
-| P2 | ツール選択の評価 | 質問分析と実際の処理のずれを質問別に測定できる |
-| P2 | 参照元表示の整理 | 同じ資料から得た複数箇所を、読みやすい位置情報へまとめられる |
-| P2 | 進捗表示の実運用評価 | 長い調査でも表示更新が止まらず、具体的な操作と4状態を過不足なく追える |
-| P2 | 長期起動中の履歴retention | 起動時だけでなく、長期起動中も設定した保持期間を超えた会話を整理できる |
-| P2 | Python型検査の段階導入 | Web、stream、conversation境界から対象を決め、既存の動的model adapterを無理に`Any`で覆わずCI化できる |
-| P2 | Tool familyの構造整理 | 実行中の専門処理登録表を正本にしつつ、内部facadeとMixinを変更理由のあるfamilyから段階的に見直せる |
-| P3 | 文書追加画面 | ファイル検証、権限、検索索引の更新を安全に扱える |
-| 将来 | 複数利用者・認証・文書権限 | 利用者と組織の分離、文書権限、監査、暗号化を仕様化する |
+| P1 | Earlier documents | Identify remaining materials in the private work environment and record deletion, return or other actions under the participation terms. |
+| P1 | Latency on unanswerable questions | Add cases that require several investigations and count timeouts, abstentions and unsupported assertions separately. |
+| P1 | Duplicate submissions | A retry after a timeout cannot save the same turn twice. |
+| P2 | Evidence across a heading | Compare answers and citation spans with and without access to an adjacent section under the current splitting rules. |
+| P2 | Ranking and answer quality | Vary title-based reranking alone and measure answers to questions that require multiple documents. |
+| P2 | Tool selection | Measure differences between the query plan and operations actually performed for each question. |
+| P2 | Reference display | Combine multiple locations in one document into readable locators. |
+| P2 | Progress in real use | Keep updates moving during long investigations and show concrete operations and the four stages in sufficient detail. |
+| P2 | History retention during long runs | Clean up conversations past the retention period while the server remains running as well as at startup. |
+| P2 | Phased Python type checks | Start at the web, streaming and conversation boundaries. Add CI checks without masking dynamic model adapters with `Any`. |
+| P2 | Tool families | Use the runtime specialist registry to guide incremental reviews of internal facades and mixins, starting with families that have a reason to change. |
+| P3 | Interface for adding documents | Handle file validation, permissions and index updates safely. |
+| Future | Multiple users, authentication and document permissions | Specify user and organization isolation, document permissions, auditing and encryption. |
 
-## 公開資料を使う方針と残存データの整理
+## Public documents and remaining data
 
-デモでは、利用者が同じ版を取得できるように、[デジタル庁の公開資料](../getting-started/demo-corpus.md)を使います。大会の配布資料、設問、提出ファイル、チュートリアルは同梱していません。公開用のGit履歴には、旧リポジトリのコミットやタグを引き継いでいません。
+The demo uses [public Digital Agency documents](../getting-started/demo-corpus.md) so other users can fetch the same versions. It excludes competition materials, questions, submissions and tutorials. The public Git history carries no commits or tags from the earlier repository.
 
-公開対象の確認には[公開判定の手順](../development/quality-gates.md#公開判定)を使います。非公開の作業環境にある旧資料や派生データの保管・消去・返還については、個別の参加条件を含めて別途確認が必要です。
+Follow the [publication review](../development/quality-gates.md#publication-review) to determine what can be released. Storage, deletion and return of earlier documents and derived data in the private environment require separate review, including any individual participation terms.
 
-## 今回完了した横断探索
+## Cross-document discovery already implemented
 
-2026-10-09に回答生成と分離した検索24問を追加し、semantic-onlyとHybrid Retrievalを同じsnapshot、
-query、embedding modelで比較できるようにしました。その後のレビューで、当時は同じ質問を重み調整と
-報告へ使い、文書単位だけを測っていたことが分かりました。現在は校正8問と評価16問を分け、上位chunkの
-必要語も測ります。12月の比較では、評価16問の結果も見て順位付けを見直しました。
+On 2026-10-09, the project added 24 retrieval questions independent of answer generation. They allow semantic-only and hybrid search to use the same snapshot, query and embedding model. A later review found that the original run used the same questions for tuning and reporting, and evaluated documents only. The current suite separates eight calibration questions from 16 evaluation questions and also checks required terms in the top passages. The December ranking changes took the results of those 16 questions into account.
 
-文書検索Agentは、公開metadataから候補を選んでから本文を検索していたため、タイトルから内容を
-推測できない質問で関連資料を漏らすことがありました。2026-10-05に、資料名やdocument IDなしで
-active snapshot全体の本文を先に検索し、発見したIDだけを追加調査へ使う順序へ変更しました。
+The retrieval agent originally selected candidates from public metadata before searching the text. It could miss documents whose titles gave little indication of their contents. On 2026-10-05, the application switched to searching the full active snapshot first, without requiring a title or document ID. It uses only discovered IDs in follow-up research.
 
-現在の順序は次のとおりです。
+1. Search profiles and passages across the collection using a natural work-related question.
+2. Discover the relevant documents from those results, then restrict detailed searches and specialist tools by document ID.
+3. Keep IDs internal to the application. Show users titles and sources.
+4. If the search still cannot distinguish between candidates, ask the user to choose among named documents.
 
-1. 業務上の自然な質問を、全資料の文書profileと本文chunkへ横断検索する。
-2. 検索結果から関連資料を発見し、以後の詳細検索と専門toolだけをdocument IDで限定する。
-3. document IDはapplication内部に留め、画面では資料タイトルと出典だけを示す。
-4. 検索後も複数候補を区別できない場合だけ、利用者が選べる資料名で確認する。
+Unit tests cover discovery from body text when the title lacks the search term. They also cover locating CSV and Excel files from sheet names, column names and initial rows and passing them to specialist tools. PowerPoint files, previously absent from the index, became searchable by slide without a new dependency. The answer suite expanded to 16 cases including required facts and close but unanswerable questions within the domain. The 15-question run on 2026-10-05 remains a historical baseline.
 
-単体testでは、タイトルに検索語がない資料を本文から発見できることに加え、CSVとExcelをsheet名・
-列名・先頭行から発見して専門toolへ渡せることを確認しました。検索索引から外れていたPowerPointも、
-追加dependencyを増やさずslide単位で検索できるようにしています。評価suiteは必須事実と域内near-missを
-含む16問へ更新しました。2026-10-05の15問実測は旧基準として残し、現行版の精度とは扱いません。
+The same work added a choice between the guidelines and GIF. Each process uses one collection selected at startup and keeps the two snapshots separate. See [specification 003](../../specs/003-corpus-discovery/).
 
-同じ変更で、公開デモ資料を標準ガイドラインとGIFから選べるようにしました。両方を一つのsnapshotへ
-混ぜず、process起動時に選んだ一方だけを使います。詳細は
-[`specs/003-corpus-discovery/`](../../specs/003-corpus-discovery/)に記録しています。
+## Deliberately deferred
 
-## 意図的に後回しにしているもの
+Evaluations have yet to establish a need for multi-agent coordination, a knowledge graph, web search or arbitrary code execution. First measure failures in the current system, then use those results to judge the value of added complexity.
 
-複数エージェント、Knowledge Graph、Web検索、任意コード実行は、現時点の評価では必要性を
-確認できていません。まず現在の構成で失敗を測れるようにし、複雑な仕組みは結果を見て判断します。
+## Development sequence
 
-## 開発の進め方
+1. Write the user-visible change into the specification.
+2. Record the baseline using an existing evaluation or a new failure case.
+3. Prepare the design and order tasks by dependency.
+4. Implement the smallest change and compare unit tests, API tests and public-document evaluations.
+5. Align the implementation, documentation, interface and quality records.
 
-1. 利用者から見える変化を仕様へ書く。
-2. 既存評価または新しい失敗例で、変更前の状態を残す。
-3. 設計と依存順の作業一覧を作る。
-4. 最小実装後、単体テスト、APIテスト、公開資料の評価を比較する。
-5. 実装、文書、画面、品質記録を同じ状態へ揃える。
+## Evaluation order and completion criteria
 
-## 主題に沿った検証順と完了条件
+The project set out its [research questions and tests](story.md) on 2026-11-15. The sequence below concerns retrieval and answer quality. Earlier documents, latency on unanswerable questions and duplicate retries remain priorities.
 
-2026-11-15に、[主題と検証の流れ](story.md)を定めました。以下は検索・回答品質の検証順です。旧資料の取り扱い、回答できない質問の処理時間、質問再送の重複防止は引き続き優先します。
-
-| 作業 | 依存関係 | 現状 | 完了条件 |
+| Task | Dependencies | Current status | Completion criteria |
 | --- | --- | --- | --- |
-| R1. 現行条件の検索基準値を取得 | 資料版、index、suite、検索条件、commit済みrevisionの固定 | [検索24問](evaluation.md)を実測し、評価16問を集計。WBSの設問訂正前後を併記 | 校正8問と評価16問を区別し、順位、複数資料取得、chunk coverageと質問別失敗を記録する |
-| R2. 回答と保留の基準値を取得 | R1、回答suiteとモデル条件の固定 | 同じ16問を各版で実測し、必須語・出典の不足と回答保留を区別 | 必須事実、claim-source、回答保留を確認し、検索失敗と生成・検証の失敗を区別する |
-| R3. 失敗に対応する変更を比較 | R1・R2、変更対象と判定条件の事前固定 | 順位、回答、保留、処理時間とトークン数に基づく推定料金を比較。API呼び出し回数は未集計 | 同じ条件で基準と候補を比較し、改善・悪化・判定不能、過剰な保留、追加の呼び出しと待ち時間を報告する |
-| R4. 結論と適用範囲をまとめる | R1〜R3の結果 | 固定した新規50問で標準ガイドラインとGIFを評価。初回と設問確認後の再測定を分けて記録 | 資料名なし・複数形式・複数資料・答えなしの各条件で、確認済みと未確認を説明できる。別コーパスへの一般化は別の評価とする |
+| R1. Establish retrieval baselines | Pin the document version, index, suite, search settings and committed revision. | Ran [24 retrieval questions](evaluation.md), aggregated 16 evaluation cases and reported results before and after correcting WBS questions. | Separate eight calibration and 16 evaluation cases. Record ranks, multi-document retrieval, passage coverage and per-question failures. |
+| R2. Establish answer and abstention baselines | R1 and fixed answer suite and model settings | Ran the same 16 questions on each version, separating missing terms or sources from abstentions. | Check required facts, claim support and abstention. Distinguish retrieval failures from generation and verification failures. |
+| R3. Compare changes aimed at observed failures | R1 and R2. Specify the change and criteria in advance. | Compared rank, answers, abstention, latency and cost estimated from tokens. API call counts remain unreported. | Compare baseline and candidate under matched conditions. Report improvements, regressions, inconclusive cases, excessive abstention, extra calls and latency. |
+| R4. Summarize conclusions and scope | R1 through R3 | Evaluated 50 new fixed questions across the guidelines and GIF. Recorded the first run separately from the rerun after reviewing results. | Explain the evidence and open questions for unnamed documents, multiple formats, multiple sources and missing answers. Test generalization to other collections separately. |
 
-変更を見て作った追加質問は探索的な失敗分析として扱い、未使用の質問による確認と区別します。実行後は [評価結果](evaluation.md) へ条件と結果を記録し、この表の状態と参照先を更新します。新しい技術の追加や高い単一スコアを目的にせず、どこで根拠を失い、どの変更がその失敗に効いたかを追える形にします。
+Questions added after seeing a change are useful for exploratory failure analysis. Keep them separate from tests on unseen questions. After each run, record the conditions and results in the [evaluation history](evaluation.md) and update the status and links here. The records should show where evidence was lost and which changes addressed that failure.

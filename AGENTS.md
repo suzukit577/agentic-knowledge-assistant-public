@@ -31,7 +31,7 @@
 ## モジュール境界のセルフレビュー
 
 - 実装前に、変更対象と隣接moduleの責務、caller、dependency、state lifecycle、test、security／data boundaryを確認する。
-- 実装後から検証前までにGit diffを見直し、触れたmoduleを`KEEP`、`MERGE`、`SPLIT`のいずれかで判定する。判断手順と記録形式は[開発規約](docs/development/contributing.md#モジュール境界のセルフレビュー)を正本とする。
+- 実装後から検証前までにGit diffを見直し、触れたmoduleを`KEEP`、`MERGE`、`SPLIT`のいずれかで判定する。判断手順と記録形式は[開発規約](docs/development/contributing.md#module-boundary-self-review)に従う。
 - `MERGE`または`SPLIT`が、今回の要件を安全かつ検証可能に保つために必要で、外部contractを不必要に変えない場合は、同じ変更内で再構成と回帰testまで行う。
 - 再構成が別の利用者価値、破壊的変更、広いmigrationを必要とする場合は便乗実装せず、根拠と影響をspecまたはroadmapへ記録する。
 - 行数だけで分割せず、pass-through module、単一用途のwrapper、循環dependency、重複したinvariantを増やしていないかも確認する。
@@ -57,13 +57,13 @@
 - 分割は、framework adapter、domain、retrieval、tool、persistence、serialization、外部 integration、dependency、state lifecycle、security boundary、test boundary 等、変更理由が異なる説明可能な境界で行う。関連する RAG workflow と data contract は局所化し、pass-through module、単一用途の factory・interface・wrapper、行数だけを根拠にした review finding を作らない。
 - Pythonのdocstring、TypeScriptのJSDoc、インラインコメントは日本語で書く。処理の逐語訳ではなく、document ID、read-only、transaction、external transfer、retry、timeout、stateの理由を説明する。
 - Docstring、JSDoc、インラインコメント、設定ファイル内コメントの末尾には句点「。」を付けない。複数行の場合も、各説明行の末尾を同じ表記へ揃える。
-- 文書の配置と正本は`docs/README.md`に従う。文書を追加・移動したら索引とlinkを同じ変更で更新する。
+- どの文書に何を記録するかは`docs/README.md`で確認する。文書を追加・移動したら索引とlinkを同じ変更で更新する。
 - SQLite accessはconversation repositoryへ閉じ、project-local SQL profileに従う。
 - 予定を実績として書かず、README、spec、implementation、test、evaluationを同じ変更で整合させる。
 
 ## Local-only Context
 
-- Local-onlyなAgent設定と外部から取得した非公開Contextは、このrepositoryの正本ではなく、tracked fileへ複写しない。Code、API、SQLite schema、spec、test、architecture文書を実装上の正本とする。
+- 個人用のエージェント設定と外部から得た非公開情報を実装の根拠にせず、Git 管理するファイルにも転記しない。実装方針や挙動は、このリポジトリのコード、API、SQLiteスキーマ、仕様書、テスト、設計書を照合して確認する。
 - Commit前にstaged diffを確認し、credential、個人の絶対path・識別子、勤務先・顧客情報、未承認のprivate materialを除外する。
 
 ## Cross-Agent review
@@ -91,6 +91,9 @@ git diff --check
 Dependency、外部送信、security boundaryを変えた場合は`docs/development/quality-gates.md`の監査も実行する。Commitとpushは明示的に依頼された場合だけ行う。
 
 ## 可読性と日本語の推敲
+
+- 公開文書は英語を入口にし、日本語版と相互にリンクする。更新時は両言語の条件、数値、制約を照合する。
+- 評価結果を示すときは、使用したコーパス、設問、集計方法を特定し、実行記録と計画を区別する。参照先と編集箇所を具体名で示し、反映方法や不一致の扱いが未確認ならその旨を書く。
 
 検索・回答検証・read-only tool・HTTP 応答と技術文書に適用する。原本文書、内部情報、公開情報の区別を保つ。
 
@@ -123,7 +126,7 @@ Codex は新規・変更した hook の信頼確認を必要とする。設定�
 ## 仕様の理解と階層化した説明
 
 - 非自明な変更の前に、目的、対象外、期待する挙動、失敗条件、完了条件を既存の仕様・Issue・作業記録に整理する。既存資料で判断できる事項は調べて進め、結果を左右する未決事項だけを推奨案と影響を添えて確認する。
-- 説明の導線は [文書案内](docs/README.md)・対象機能の `specs/` → [アーキテクチャ](docs/architecture/overview.md) → [データ境界](docs/architecture/data-boundary.md)・対応するコードとテスト とする。変更の要点から入り、必要な判断だけを掘り下げられるようにする。正本の詳細を別文書へ複製しない。
+- 説明の導線は [文書案内](docs/README.md)・対象機能の `specs/` → [アーキテクチャ](docs/architecture/overview.md) → [データ境界](docs/architecture/data-boundary.md)・対応するコードとテスト とする。変更の要点から入り、必要な判断だけを掘り下げられるようにする。詳細を複数の文書で管理せず、定義や手順を説明した節へリンクする。
 - 主要な設計判断には見出しまたは識別子を付け、採用理由、代替案、成立条件、採用しない場合の影響を、仕様・コード・テストの根拠と結び付ける。原本文書と document ID、引用根拠、snapshot、read-only tool、外部送信、失敗時応答と評価条件を追跡し、未確認の理由を創作しない。
 - 計画には対象ファイルと検証方法を示す。実装後は計画との差、検証結果、未確認事項を照合し、説明と実装を同じ変更で整合させる。人間が仕様・理由・限界を説明できるよう補助し、理解が未確認ならその状態を保つ。
 - 軽微な修正は短い説明で済ませる。長大な計画、HTML、固定回数のレビュー、新しい文書階層を一律に増やさない。独立レビュー、権限、公開、commit の既存条件を維持し、追加 Agent や外部スキルを自動導入しない。

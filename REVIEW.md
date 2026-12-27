@@ -32,7 +32,7 @@ Agentic Knowledge Assistantの独立reviewで、requirement、RAG、tool、docum
 
 - Code、demo corpus、利用者文書、index、SQLite、evaluation run、notebook、画像、PDF、dependency、Agent設定をassetごとにinventoryする。
 - Author／provider、source URL、取得日、version、取得方法、license、利用規約、attribution、raw／derived dataの再配布条件を確認する。
-- READMEから取得command、manifest、保存先、Git境界、利用条件の正本へ辿れるか確認する。
+- READMEから取得command、manifest、保存先、Git境界、提供元が利用条件を定めるページへたどれるか確認する。
 - 選択対象の`config/demo-corpus*.json`と取得receiptのURL、size、SHA-256が一致し、downloaded document本体をGitへ含めないか確認する。
 - 競技・研修等の限定配布物、利用者文書、model outputを公開可能と推定しない。
 - Current treeだけでなくGit history、tag、release、Git LFSにcredential、個人path、公開不可assetがないか確認する。
@@ -50,7 +50,7 @@ Claude Codeは、findingがない場合も含め、完了したreviewを`.ai/rev
 
 既存の`current.md`がある場合は、内容を判断材料にせず`.ai/reviews/archive/<YYYY-MM-DD-HHMM>.md`へ移してから新しい結果を書く。Artifactにはreview日時、base／headまたは対象diff、確認したrequirement・文書・test／evaluation、summary、finding、未確認領域、残る不確実性を記録する。各findingには`Codex validation: UNREVIEWED`を付ける。
 
-`.ai/reviews/`はlocal-onlyの一時成果物であり、Git管理しない。Credential、利用者文書、個人の絶対path、private data、不要なcode全文を転記しない。Codexは各findingを検証し、`VALID`、`PARTIALLY_VALID`、`INVALID`、根拠、対応、verification、resolution commitをartifactへ追記する。恒久的な設計判断だけをarchitecture、ADR、仕様、testへ反映し、raw reviewを正本にしない。
+`.ai/reviews/`はlocal-onlyの一時成果物であり、Git管理しない。Credential、利用者文書、個人の絶対path、private data、不要なcode全文を転記しない。Codexは各findingを検証し、`VALID`、`PARTIALLY_VALID`、`INVALID`、根拠、対応、verification、resolution commitをartifactへ追記する。恒久的な設計判断だけをarchitecture、ADR、仕様、testへ反映し、レビューの原文だけに判断を残さない。
 
 ## Verification
 

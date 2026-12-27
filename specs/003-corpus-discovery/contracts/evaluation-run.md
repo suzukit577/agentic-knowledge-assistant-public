@@ -1,13 +1,15 @@
-# Contract: corpus-bound evaluation run
+# Evaluation contract for a selected corpus
+
+[日本語](../../../docs/ja/specs/003-corpus-discovery/contracts/evaluation-run.md) · [Documentation](../../../docs/README.md)
 
 ## Preflight
 
-- Suiteの`corpus_id`と`corpus_version`はactive manifestと完全一致させる。
-- 不一致時は質問、embedding、Chat APIを呼び出さず、run fileも作らない。
+- Require exact agreement between the suite’s `corpus_id` and `corpus_version` and the active manifest.
+- On mismatch, skip all questions, embeddings and Chat API calls and create no run file.
 
 ## Run metadata
 
-既存のrun項目に次を追加する。
+Add the following fields to existing run metadata.
 
 ```json
 {
@@ -18,8 +20,8 @@
 
 ## Exit status
 
-- `0`: 全caseで期待挙動と必須criteriaを満たす。
-- `1`: runtime failure、期待挙動不一致、または必須criteria未達が1件以上ある。
-- `2`: suiteとactive corpusの不一致など、評価開始前の設定エラー。
+- `0` means all cases met expected behavior and required criteria.
+- `1` indicates at least one runtime failure, unexpected behavior or unmet required criterion.
+- `2` indicates a configuration error before evaluation, including a suite and corpus mismatch.
 
-結果保存が可能な品質失敗ではrunを保存し、preflight失敗では保存しない。
+Save the run when a quality failure still allows results to be recorded. Preflight failure produces no run.

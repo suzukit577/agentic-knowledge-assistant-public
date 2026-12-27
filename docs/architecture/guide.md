@@ -1,6 +1,6 @@
 # From a question to a cited answer
 
-[Project overview](../../README.md) · [HTTP API](api.md) · [Data and storage](../getting-started/data.md) · [日本語](overview.md)
+[Project overview](../../README.md) · [HTTP API](api.md) · [Data and storage](../getting-started/data.md) · [Architecture](overview.md) · [日本語](../ja/architecture/overview.md)
 
 ## One set of documents per run
 

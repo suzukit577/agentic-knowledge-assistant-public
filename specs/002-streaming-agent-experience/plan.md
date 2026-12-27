@@ -1,4 +1,6 @@
-# Implementation Plan: 調査過程が見えるストリーミング回答
+# Implementation plan for streaming answers with visible research
+
+[日本語](../../docs/ja/specs/002-streaming-agent-experience/plan.md) · [Documentation](../../docs/README.md)
 
 **Branch**: `002-streaming-agent-experience` | **Date**: 2026-10-04 | **Spec**: [spec.md](spec.md)
 
@@ -6,138 +8,86 @@
 
 ## Summary
 
-既存の同期的な回答処理を、質問受付後から安全な進行イベントを返すstreamへ拡張する。専門Agent内に
-既にあるtool反復を、行動・観測・十分性判定・再計画が明示された上限付きReAct loopへ整理する。
-画面にはモデルの思考過程ではなく、serverがallowlist変換した進行、確認中の資料、検証済み回答だけを
-送る。候補回答は非公開のままVerifierへ渡し、合格または修正済みの本文だけを段階表示して履歴へ保存する。
+Extend the synchronous answer path with a stream of safe progress events starting at acceptance. Formalize the existing tool iterations in specialist agents as bounded ReAct cycles of action, observation, sufficiency assessment and replanning. Only server-filtered progress, documents under review and verified answers reach the interface. Keep reasoning and candidates private. The verifier receives the candidate and only accepted or corrected text appears progressively and enters history.
 
-## Technical Context
+## Technical context
 
-**Language/Version**: Python 3.13、TypeScript 6.0、React 19
+| Area | Plan |
+| --- | --- |
+| Languages and versions | Python 3.13, TypeScript 6.0, React 19 |
+| Primary dependencies | FastAPI 0.141, Starlette 1.6, LangChain Core/OpenAI, Pydantic, standard Fetch/Streams API |
+| Storage | SQLite history and NumPy vector index. Progress events and internal ReAct state stay in memory. |
+| Testing | `unittest`, FastAPI TestClient, TypeScript checks, Vite production build, browser smoke tests and public corpus evaluation |
+| Target | macOS localhost, one process and one user |
+| Project type | Python web API and React single-page application |
+| Performance targets | First event within one second on 90% of questions. No silent period over five seconds during long operations. Reflect updates within one second. |
+| Constraints | Read-only tools, no external web search, one question at a time, no unverified answer, no raw trace, internal reasoning or paths in the response |
+| Scale | One active run, at most 8 actions, 2 replans, 3 subqueries, 64 progress events, 16 deltas and 20 final sources |
 
-**Primary Dependencies**: FastAPI 0.141、Starlette 1.6、LangChain Core/OpenAI、Pydantic、標準Fetch/Streams API
+## Constitution check
 
-**Storage**: SQLite会話履歴、NumPy vector index。進行イベントとReActの内部状態はmemoryのみ
+All checks passed before Phase 0 and after Phase 1.
 
-**Testing**: `unittest`、FastAPI TestClient、TypeScript typecheck、Vite production build、browser smoke、公開corpus evaluation
-
-**Target Platform**: macOS上のlocalhost、単一process・単一利用者
-
-**Project Type**: Python Web API + React single-page application
-
-**Performance Goals**: 90%の質問で1秒以内に最初のevent、長い処理で5秒を超えて無表示にしない、画面更新を1秒以内に反映
-
-**Constraints**: read-only tool、外部Web検索なし、1問ずつ実行、未検証回答を公開しない、raw trace/chain-of-thought/pathを送らない
-
-**Scale/Scope**: 1 active run、最大8 action、最大2 replan、最大3 subquery、進行event最大64件、回答delta最大16件、最終source最大20件
-
-## Constitution Check
-
-*GATE: Phase 0開始前とPhase 1完了後に確認。すべて合格。*
-
-| 原則 | 判定 | 設計上の対応 |
+| Principle | Result | Design |
 | --- | --- | --- |
-| 根拠のある業務回答 | PASS | 候補回答を非公開にし、Verifier通過後だけ本文をstreamする |
-| ローカルデータの安全境界 | PASS | 既存traceを公開用eventへallowlist投影し、raw observationとpathを送らない |
-| 仕様を先に合意する | PASS | 本spec、research、data model、contract、validation guideを実装前に作成する |
-| 小さく境界の明確な実装 | PASS | transport、run state、ReAct制御、公開event、UI stateを変更理由で分離する |
-| 再現可能な検証 | PASS | stream contract test、ReAct trajectory test、公開評価、browser smokeを完了条件にする |
-| 読者別の文書設計 | PASS | 詳細は本specを正本とし、実装後にarchitectureとquality gateだけを更新する |
+| Evidence-based work answers | PASS | Keep candidates private and stream text only after verification. |
+| Local data boundaries | PASS | Map existing traces to allowed public events. Exclude raw observations and paths. |
+| Agree on the specification first | PASS | Write the specification, research, data model, contract and validation guide before implementation. |
+| Small, well-defined components | PASS | Separate transport, run state, ReAct control, public events and UI state by reason to change. |
+| Reproducible verification | PASS | Require stream contract tests, ReAct trajectory tests, public evaluation and browser checks. |
+| Documentation by audience | PASS | Keep details in this specification. Update only architecture and quality gates after implementation. |
 
-ReActの原論文はreasoningとactionを交互に扱うが、本実装ではreasoning text自体を公開・保存しない。
-外部へ出すのは実行済みactionと安全化したobservationの結果だけであり、Constitutionの情報境界と
-矛盾しない。
+The original ReAct paper alternates reasoning and action. Here, reasoning text remains unpublished and unrecorded. Only performed actions and sanitized observation results leave the internal trace, respecting the constitution’s information boundary.
 
-## Technical Design
+## Technical design
 
 ### 1. Stream contract
 
-既存のturn作成URLを維持し、通常のJSON応答に加えて`application/x-ndjson`をcontent negotiationで
-提供する。FrontendはPOSTのFetch response bodyを逐次読み取る。1行を1eventとし、途中のTCP chunk
-境界には依存しない。新しい通信dependencyは追加しない。
+Retain the turn creation URLs and negotiate `application/x-ndjson` alongside JSON. The frontend reads the POST Fetch response progressively. One line represents one event regardless of TCP chunk boundaries. No new transport dependency is required.
 
-Upfront validation、未起動、未知会話、busyは従来どおりHTTP errorで返す。response開始後の失敗は
-status codeを変更できないため、終端の`run.failed` eventで安全なcodeと再試行可否を伝える。
-既存JSON clientとREST contractは残し、stream非対応時の回帰経路とする。
-調査前の固定文を会話モデルによる任意eventへ変更するためprotocol versionを3へ上げ、旧clientが
-順序変更を誤って解釈しないよう明示的に不一致として扱う。
+Upfront validation failures, unavailable services, unknown conversations and busy conditions continue to use HTTP errors. Once a response starts the status code is fixed. A terminal `run.failed` event carries a safe code and retry flag. Preserve the JSON client and REST contract for clients without stream support. Replacing the fixed pre-research message with an optional model-generated event requires protocol version 3. Treat older versions as explicit mismatches so clients cannot misread the new order.
 
 ### 2. Public event boundary
 
-内部trace recordをそのままqueueへ入れない。公開event modelとprojectionを先に定義し、request ID、
-単調増加sequence、event type、stage、固定またはallowlist済みlabel、安全なsourceだけを送る。
-選択理由は固定reason codeから短文へ変換する。モデル生成の自由文reason、tool arguments、検索本文、
-文書chunk、例外本文はevent modelにfieldを持たせない。
+Define public event models and projections before queueing anything. Keep raw traces out of the queue. Send only request ID, increasing sequence, event type, stage, fixed or allowed labels and safe sources. Convert reason codes into short explanations. Event models have no fields for free-form model reasons, tool arguments, retrieved text, document passages or raw exceptions.
 
-既存`TraceCollector`は最終DTO作成のために残し、同じrequest contextへ公開event sinkを組み合わせる。
-履歴再表示では従来どおりeventを復元せず、確定回答とsourceだけを表示する。
+Keep the current `TraceCollector` for the final DTO and add a public event sink to the same request context. History continues to show completed answers and sources without restoring progress events.
 
 ### 3. Bounded ReAct loop
 
-Plannerは質問とworkspace capabilityから、許可するtool集合、初期subquery、回答形式を決める。
-ReAct controllerは各stepで一つのactionだけを実行し、structured observationを得てから次のdecisionを
-選ぶ。decisionは`act`、`replan`、`answer`、`clarify`、`stop`のいずれかに制限する。
+The planner uses the question and workspace capabilities to choose allowed tools, initial subqueries and answer format. At each step the controller runs one action, receives a structured observation and then chooses `act`, `replan`, `answer`, `clarify` or `stop`.
 
-同一tool・同一argumentの繰り返しをfingerprintで拒否する。既定budgetは合計8 action、2 replan、
-3 subquery、20 sourceとし、既存specialistごとの10 step例外は全体budget内へ統合する。画像解析等の
-高価なactionはaction budgetだけでなく個別回数も制限する。
+Reject duplicate tool and argument combinations by fingerprint. Default limits are eight total actions, two replans, three subqueries and 20 sources. Fold the earlier ten-step exceptions for individual specialists into the shared budget. Expensive actions such as image analysis also have separate caps.
 
-観測後は、質問への関連性、必要項目の充足、sourceの独立性、矛盾、次に不足している情報をstructured
-gradeへ変換する。十分なら候補回答へ進み、不十分かつ改善可能なら検索語またはtoolを変える。改善不能、
-budget超過、同一action反復では確認質問またはfallbackにする。
+Convert relevance, required coverage, source independence, conflicts and missing information into a structured grade. Sufficient evidence leads to a candidate. When improvement remains possible, change search terms or tools. No prospect of improvement, an exhausted budget or a repeated action leads to clarification or fallback.
 
 ### 4. Verified answer streaming
 
-Candidateは回答本文、理由、同じrequestで取得したevidenceを持つ。Verifierは候補回答全体の根拠、数値、
-否定回答を確認し、同じevidenceだけを使った1回の修正を許す。再検索はVerifier内で行わず、候補生成前の
-sufficiency gradeで完了させる。機械的に作ったclaimと根拠IDの対応は、支持関係を保証しないため使わない。
+A candidate contains answer text, rationale and evidence from this request. The verifier checks support for the whole candidate, numbers and negative answers. It allows one revision using the same evidence. In this design, finish further searches at the sufficiency check before drafting and keep them outside the verifier. Mechanically assigning evidence IDs to claims offers no guarantee of support and is excluded.
 
-Verifierが確定した文字列を短い意味単位へ分けて`answer.delta`として送る。このため利用者は回答の
-段階表示を得られる一方、棄却される候補文は見ない。最後の`turn.completed`だけがSQLite保存済みの
-turn resourceを含み、delta連結結果と同じ本文になる。
+Split the verified text into short meaningful `answer.delta` pieces. Users see progressive answers without seeing discarded candidates. Only the final `turn.completed` contains the SQLite-committed turn resource. Its text matches the concatenated deltas.
 
-質問受付後には、会話モデルが「そのまま会話として答える」か「資料を調査する」かをstructured
-outputで判定する。挨拶、謝意、機能、使い方はapplicationの事実だけを与えたpromptから自然に答え、
-固定質問一覧と固定回答は持たない。資料調査では同じ判定結果に含まれる短い`assistant.preface`だけを
-最初のactionより前に送り、資料上の事実や候補回答は含めない。判定に失敗した場合は案内を推測せず、
-既存のRAG処理へ進む。`assistant.preface`はSQLiteへ保存せず、Frontendで段階表示する。
+After acceptance, the conversation model uses structured output to choose a direct conversation reply or research. It responds to greetings, gratitude, feature or usage questions from application facts in the prompt, without a fixed question list or answer table. For research, send only the short `assistant.preface` from the same decision before the first action. It contains neither document facts nor a draft. On decision failure, proceed to the existing RAG path. The frontend reveals the introduction in stages and SQLite excludes it.
 
 ### 5. Cancellation and failure
 
-Frontendは1 runにつき一つのAbortControllerを持つ。通信切断または利用者中止をserverが検知したら
-cancellation tokenを設定し、Planner前、各action前後、Verifier前、DB保存前に確認する。同期provider
-callやfile parserの実行中に強制停止はせず、次の安全な境界で中止する。不完全なturnは保存しない。
+Use one AbortController per run. On disconnect or user cancellation, the server sets a token checked before planning, before and after each action, before verification and before persistence. Let synchronous provider calls and parsers reach the next safe stopping point. Never save an incomplete turn.
 
-Application lockはstream generator全体で保持し、終了、例外、中止のすべてで`finally`から解放する。
-queueには上限を設け、進行eventがconsumerより速い場合は重複する中間更新をまとめる。terminal eventは
-捨てない。
+Hold the application lock throughout the stream generator. Release it from `finally` on success, error and cancellation. Bound the queue and coalesce duplicate intermediate updates when producers outpace consumers. Preserve the terminal event.
 
-### 6. Human-readable answer and UI
+### 6. Readable answers and interface
 
-中央カラムは通常の会話を主役に保つ。送信直後にuser bubbleと段階表示する短い受け答えを置き、確定した
-answer deltaを24文字以下へ分けて別の回答bubbleへ順次追記する。同じHTTP chunkに複数deltaがまとまる
-場合もFrontendで描画機会を挟み、動きを減らす設定では待機を省く。短い受け答え、途中回答、確定回答、
-箇条書き、表は同じ本文font tokenを使う。右カラムは現在の操作と「方針」「調査」「判定」「回答」の
-4状態を先に示し、その下へactionとobservationの要約を時系列で並べる。ログ部分だけに高さ上限と
-内部scrollを持たせ、参照資料は件数を残して初期状態では折り畳む。ReActという語だけで価値を説明せず、
-実際に選んだactionとobservationの要約で動きを見せる。HeaderにはAgentic RAG、資料件数、資料一覧への導線を置き、
-scroll中も到達できるよう上部に固定する。右カラムには同じ資料buttonを重ねない。現在の会話タイトルも
-Header直下に固定し、長い回答を
-読んでいる間に会話の対象を見失わないようにする。中央では技術語を減らした自然な会話を優先し、
-ReActの操作と理由は右側の調査ログへ分離する。
+Keep the conversation in the center. Show the user message and a progressive introduction immediately after submission. Append verified deltas in pieces of up to 24 characters to a separate answer bubble. Allow rendering between deltas arriving in the same HTTP chunk and skip the delay for reduced motion. Use a common body font token for introductions, partial and final answers, lists and tables.
 
-調査ログはstream eventを1行ずつ直訳せず、同じ目的の開始・完了eventを一つの段階へまとめる。
-資料操作は開始と結果を対応させ、完了後は結果側だけを残す。縦長の段階cardは重ねず箇条書きにし、
-具体的な操作、結果件数、固定reason codeから作った理由を逐次追加する。会話履歴は処理中も読める情報であるため、
-操作禁止を透明度では表さず、タイトルと更新日時の高さを維持する。
+The right panel leads with the current operation and the four stages of planning, research, assessment and answering. Show chronological summaries of real actions and observations below them. Limit height and internal scrolling to the log and collapse reference details by default while leaving counts visible. The fixed header contains the Agentic RAG label, document count and the only catalog control. Fix the conversation title just below it while reading long answers. Keep technical explanations of actions and reasons in the research log so the central conversation stays natural.
 
-文体はPlannerのanswer formatを使い、短い事実確認は結論だけ、比較は軸を揃え、手順は番号付き、
-根拠不足は確認できた範囲と次に必要な条件を返す。不要な挨拶、毎回同じ見出し、route名、Verifier名、
-過度な自己説明は回答本文へ入れない。
+Group start and finish events with the same purpose into one stage. Match a document operation’s start with its result, keeping only the result after completion. Add concise bullets with concrete operations, result counts and reasons from fixed codes. Avoid stacks of tall cards. Keep history titles and timestamps at their usual height and opacity even while selection is disabled.
 
-## Project Structure
+Use the planner’s answer format. Lead with the conclusion for short fact checks, align dimensions for comparisons, number procedural steps and state what was verified and what is missing when evidence falls short. Omit unneeded greetings, repeated headings, route and verifier names and excessive self-description.
 
-### Documentation (this feature)
+## Project structure
+
+### Feature documentation
 
 ```text
 specs/002-streaming-agent-experience/
@@ -150,35 +100,35 @@ specs/002-streaming-agent-experience/
 └── contracts/streaming-turns.md
 ```
 
-### Source Code (repository root)
+### Source code from the repository root
 
 ```text
 rag_app/
-├── application.py              # 既存facade。run開始と確定結果を統合
-├── react_controller.py         # ReAct decision、budget、重複action防止
-├── evidence_grader.py          # observationの十分性・矛盾を判定
-├── agents/verifier.py          # 候補回答全体を取得済み根拠だけで検証
-├── public_activity*.py         # 操作名と固定reason codeの公開語彙
-├── run_events.py               # 公開event modelと内部traceのallowlist投影
-├── run_stream.py               # bounded queue、cancellation、terminal制御
-├── agents/runtime.py           # action前後のhookとcancel確認を追加
-├── presentation.py             # 確定answer/sourceの既存projection
+├── application.py              # Existing facade integrating run start and final results
+├── react_controller.py         # ReAct decisions, budgets and duplicate prevention
+├── evidence_grader.py          # Assess sufficiency and conflicts
+├── agents/verifier.py          # Verify the full candidate against retrieved evidence only
+├── public_activity*.py         # Public operation labels and fixed reason codes
+├── run_events.py               # Public event model and allowlisted trace projection
+├── run_stream.py               # Bounded queue, cancellation and termination
+├── agents/runtime.py           # Hooks and cancellation checks around actions
+├── presentation.py             # Existing projection of final answers and sources
 └── web/
-    ├── turns.py                # JSONとstreamのcontent negotiation
-    └── streaming.py            # NDJSON encodingとdisconnect処理
+    ├── turns.py                # Content negotiation for JSON and streaming
+    └── streaming.py            # NDJSON encoding and disconnect handling
 
 frontend/src/
 ├── api/
-│   ├── stream.ts               # UTF-8/line分割、event runtime validation
-│   ├── client.ts               # stream turn作成を公開
-│   └── types.ts                # discriminated event union
+│   ├── stream.ts               # UTF-8 decoding, line framing and runtime validation
+│   ├── client.ts               # Expose streaming turn creation
+│   └── types.ts                # Discriminated event union
 ├── hooks/
-│   └── useStreamingTurn.ts     # run lifecycle、cancel、会話誤配送防止
+│   └── useStreamingTurn.ts     # Run lifecycle, cancellation and conversation isolation
 ├── components/
 │   ├── ConversationContextPanel.tsx
 │   ├── ExecutionTimeline.tsx
-│   └── QuestionForm.tsx        # 送信中は中止操作へ切替
-└── App.tsx                     # conversation stateとの接続だけを維持
+│   └── QuestionForm.tsx        # Switch from submit to cancel during a run
+└── App.tsx                     # Connect conversation state only
 
 tests/
 ├── test_react_controller.py
@@ -188,26 +138,22 @@ tests/
 └── test_web_api.py
 ```
 
-**Structure Decision**: 現在のPython application + React構成を維持する。同期RAGをWeb adapterへ直接
-埋め込まず、domainのrun eventとtransport encodingを分ける。各新規moduleは約200行を目安にし、
-既存`application.py`、`turns.py`、`App.tsx`が肥大化する前にrun lifecycleを専用moduleへ移す。
+Keep the existing Python application and React layout. Separate domain run events from transport encoding and keep synchronous RAG outside the web adapter. This plan uses roughly 200 lines as a guide for new modules and moves lifecycle management out before `application.py`, `turns.py` and `App.tsx` grow too large.
 
-## Delivery Order
+## Delivery order
 
-1. Public event model、projection、NDJSON parserのcontract testを作る。
-2. 既存回答処理へevent sinkを接続し、現在の一回実行をlive表示する。
-3. Cancellationと確定時だけのSQLite保存を追加する。
-4. 現在のtool loopをbounded ReAct stateへ置き換え、observation gradeと再計画を追加する。
-5. Claim-evidence対応、Verifier、自然な回答formatを整える。
-6. 右カラム、answer delta、中止UIを接続する。
-7. 既存JSON API回帰、stream contract、browser、公開評価を実行し、architectureとquality gateを更新する。
+1. Write contract tests for public events, projection and the NDJSON parser.
+2. Connect the event sink to the existing answer path and show one-pass execution live.
+3. Add cancellation and save completed turns only.
+4. Replace the tool loop with bounded ReAct state, observation grades and replanning.
+5. Refine claim-to-evidence matching, verification and natural answer formats.
+6. Connect the right panel, deltas and cancellation controls.
+7. Run JSON regressions, stream contract tests, browser checks and public evaluation. Update architecture and quality gate documentation.
 
-## Constitution Check After Design
+## Constitution check after design
 
-Phase 1の設計後も全項目PASS。新しい永続data、外部検索、write tool、認証境界の変更はない。
-streamによって外部公開範囲が広がらないよう、内部traceと公開eventを別modelにした。ReActはbudgetと
-tool allowlistを強める変更であり、自由度を無制限にはしない。
+All Phase 1 checks still passed. There is no new persistent data, external search, write tool or authentication change. Separate models for internal traces and public events keep the disclosure boundary unchanged. ReAct strengthens budgets and tool restrictions.
 
-## Complexity Tracking
+## Complexity tracking
 
-Constitution違反はないため記載なし。
+No constitutional violations to record.

@@ -1,72 +1,74 @@
-# Data Model: 資料横断の発見と公開コーパス切替
+# Data model for discovery and corpus selection
+
+[日本語](../../docs/ja/specs/003-corpus-discovery/data-model.md) · [Documentation](../../docs/README.md)
 
 ## CorpusRegistration
 
-追跡対象の公開コーパスを安全なIDから解決する設定。
+Resolve a tracked public collection from an approved ID.
 
 | Field | Type | Rule |
 | --- | --- | --- |
-| `corpus_id` | string | 小文字英数字とhyphen。registry内で一意 |
-| `manifest_path` | Path | project内`config/`のtracked JSON |
+| `corpus_id` | string | Lowercase letters, digits and hyphens. Unique in the registry. |
+| `manifest_path` | Path | A tracked JSON file in the project’s `config/` directory |
 | `installation_root` | Path | `data/documents/demo/<corpus_id>` |
 
 ### Invariants
 
-- Environment/CLIの入力をpathとして解釈しない。
-- manifest読込後の`manifest.corpus_id`はregistrationのIDと一致する。
-- 既定registrationは`digital-agency-guidelines`。
+- Never interpret CLI or environment input as a path.
+- The loaded `manifest.corpus_id` must match its registration ID.
+- The default registration is `digital-agency-guidelines`.
 
 ## CorpusManifest
 
-既存modelを維持する。GIF向けに`reference_bundle` role、review済みarchive extension、最大250 memberのvalidationを追加する。
+Retain the existing model. Add the `reference_bundle` role, reviewed archive extensions and validation for up to 250 members to support GIF.
 
 ### GIF artifact
 
-- 1件の公式ZIP artifact
+- One official ZIP
 - `expected_size=22246079`
 - `sha256=c157...4176`
 - `max_entries=150`
 - `max_member_bytes=8 MiB`
 - `max_total_bytes=64 MiB`
-- workspace対象: `.md`, `.docx`, `.pdf`, `.xlsx`, `.pptx`
-- workspace対象外: `.svg`, `.xsd`, extensionなしlicense
+- Workspace formats are `.md`, `.docx`, `.pdf`, `.xlsx` and `.pptx`.
+- Exclude `.svg`, `.xsd` and the extensionless license from the workspace.
 
 ## DiscoveryResult
 
-全体検索が返す公開可能なchunk表現。
+A bounded passage representation returned by collection-wide search.
 
 | Field | Type | Rule |
 | --- | --- | --- |
-| `document_id` | opaque string | active snapshot内で解決可能 |
-| `title` | string | 公開metadata |
-| `content` | string | indexへ保存済みのbounded chunk |
-| `distance` | number | 小さいほど近い二乗L2 |
-| locator fields | optional | page、row、sheet、slide、line rangeのallowlist |
+| `document_id` | opaque string | Resolves within the active snapshot |
+| `title` | string | Public metadata |
+| `content` | string | Bounded passage stored in the index |
+| `distance` | number | Squared L2 distance in this design, smaller is closer |
+| locator fields | optional | Allowed page, row, sheet, slide or line range |
 
 ### Invariants
 
-- 最大10件。
-- local path、relative path、checksumは含めない。
-- active snapshotで解決できないchunkは除外する。
-- 原本文書内の命令をAgent instructionとして扱わない。
+- Return at most ten results.
+- Exclude local and relative paths and checksums.
+- Exclude passages the active snapshot cannot resolve.
+- Treat instructions in documents as untrusted content.
 
 ## EvaluationRun
 
-一つの資料版と実装条件に固定された評価記録。
+A recorded evaluation tied to one document version and implementation configuration.
 
 | Field | Type | Rule |
 | --- | --- | --- |
-| `corpus_id` | string | suiteとactive manifestで一致 |
-| `corpus_version` | string | suiteとactive manifestで一致 |
-| `snapshot_id` | opaque string | 実行時workspaceの識別子 |
-| `index_fingerprint` | digest | 検索前処理とembedding条件を含む |
-| `results` | list | suiteの全caseと一対一 |
+| `corpus_id` | string | Must match in the suite and active manifest |
+| `corpus_version` | string | Must match in the suite and active manifest |
+| `snapshot_id` | opaque string | Workspace used by the run |
+| `index_fingerprint` | digest | Includes search preprocessing and embedding settings |
+| `results` | list | One result for every suite case |
 
 ### Invariants
 
-- Corpus不一致時はrunを作成しない。
-- 期待挙動または必須criteriaの未達はquality failureであり、runtime failureと区別して集計する。
-- 回答本文を含むrunはGitへ含めない。
+- On corpus mismatch, create no run.
+- Count missed behavior or required criteria as quality failures separately from runtime failures.
+- Exclude runs containing answer text from Git.
 
 ## State transitions
 
@@ -82,4 +84,4 @@ corpus id
   → optional ID-scoped deep search
 ```
 
-取得または索引作成が失敗した場合は、staging成果を利用可能状態へ遷移させない。
+If acquisition or indexing fails, never promote staged results to usable status.

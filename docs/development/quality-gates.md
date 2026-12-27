@@ -1,80 +1,59 @@
-# 品質ゲートとセキュリティ監査
+# Quality gates and security audits
 
-## 目的
+[日本語](../ja/development/quality-gates.md) · [Documentation](../README.md)
 
-公開前と依存更新時に、テスト、型、ビルド、既知脆弱性、公開範囲を同じ手順で確認します。
-必須ゲートと依存監査は2026-12-19、ブラウザ確認は各段落に記載した時点の実測結果です。
+## Purpose
 
-## 検証環境
+Use the same checks for tests, types, builds, known vulnerabilities and publication scope before release and when updating dependencies. Required gates and dependency audit results below date from 2026-12-19. Browser observations refer to the dates and versions in their respective sections.
 
-| 項目 | 値 |
+## Environment
+
+| Item | Value |
 | --- | --- |
 | OS | macOS |
 | Python | 3.13.6 |
 | Node.js | 26.8.2 |
 | npm | 11.19.1 |
-| Python依存 | `uv.lock` |
-| Frontend依存 | `frontend/package-lock.json` |
+| Python dependencies | `uv.lock` |
+| Frontend dependencies | `frontend/package-lock.json` |
 
-## 必須ゲート
+## Required gates
 
-| 確認項目 | コマンド | 直近結果 |
+| Check | Command or procedure | Recorded result |
 | --- | --- | --- |
-| Pythonテスト | `uv run python -m unittest discover -s tests -v` | 244件成功（公開資料取得済み） |
-| Python構文 | `uv run python -m compileall -q rag_app scripts tests` | 成功 |
-| Python lint | `.venv/bin/ruff check rag_app scripts tests` | 指摘0件 |
-| 画面のstream test | `npm --prefix frontend run test` | 10件成功 |
-| 画面の型検査 | `npm --prefix frontend run typecheck` | 成功 |
-| 本番ビルド | `npm --prefix frontend run build` | 41モジュール、成功 |
-| 自動整形 | `uv run pre-commit run --all-files` | Ruff / Prettier成功 |
-| 空白エラー | `git diff --check` | 成功 |
-| モジュール境界 | 実行経路・保証・caller・循環を確認し、`KEEP` / `MERGE` / `SPLIT`でセルフレビュー | 最終結果を本変更の完了報告へ記載 |
+| Python tests | `uv run python -m unittest discover -s tests -v` | 244 passed with public documents installed |
+| Python syntax | `uv run python -m compileall -q rag_app scripts tests` | Passed |
+| Python lint | `.venv/bin/ruff check rag_app scripts tests` | 0 findings |
+| Frontend stream tests | `npm --prefix frontend run test` | 10 passed |
+| Frontend type checking | `npm --prefix frontend run typecheck` | Passed |
+| Production build | `npm --prefix frontend run build` | Passed, 41 modules |
+| Formatting | `uv run pre-commit run --all-files` | Ruff and Prettier passed |
+| Whitespace | `git diff --check` | Passed |
+| Module boundaries | Inspect execution paths, guarantees, callers and cycles. Choose `KEEP`, `MERGE` or `SPLIT`. | Include the decision in the completion report for the change. |
 
-自動整形がファイルを更新した場合は差分を確認し、同じコマンドが成功するまで再実行します。
-Ruff lintは`pyproject.toml`の`F`、`B`、`BLE`、`UP`を正本とし、pre-commitとCIの両方で
-同じ設定を実行します。Pythonの静的型検査は現時点の必須gateではなく、対象境界を決めて段階導入する
-課題としてロードマップで管理します。
-モジュール境界のセルフレビューは、`git diff --name-status`と`git diff --stat`を起点に、変更したmoduleと
-直接関係するmoduleを確認します。判定基準と記録形式は[開発規約](contributing.md#モジュール境界のセルフレビュー)を
-正本とし、完了報告に判定と対応を残します。文書・コメントだけの変更は`KEEP（構造影響なし）`と短く記録します。
+If formatting changes files, review the diff and rerun the command until it passes. Pre-commit and CI use the same Ruff rules, `F`, `B`, `BLE` and `UP`, from `pyproject.toml`. Python static typing remains a roadmap item for phased adoption once the initial boundaries are selected.
 
-行数は現状把握の参考値であり、品質ゲートの合否条件ではありません。Module境界は、責務、変更理由、
-dependency、state lifecycle、security boundary、test boundary、分割後のfile間移動で判断します。
-Review findingはLOCだけでなく、具体的なcoupling、循環、test困難、重複したinvariant、変更影響をevidenceとします。
-Testからしか使われないmodel、production codeが消費しない保証、既知consumerのないre-export facadeは合格とせず、
-自然なownerへの統合または削除を検討します。
+Begin the module review with `git diff --name-status` and `git diff --stat`. Inspect changed modules and their direct neighbors using the [self-review criteria and reporting format](contributing.md#module-boundary-self-review). Include the decision and action in the completion report. For documentation and comments alone, record `KEEP` with no structural impact.
 
-## 依存と静的セキュリティ
+Line count helps orient a review and has no pass threshold. Assess responsibilities, reasons for changes, dependencies, state lifetime, security, tests and the cost of navigating multiple files after a split. Findings require evidence such as coupling, cycles, testing difficulty, duplicated invariants or a specific change impact. Consider merging or removing models used only in tests, guarantees unused by production code and re-export facades without known consumers. These do not pass review as they stand.
 
-`.github/workflows/ci.yml`はpull requestと`main`へのpushで、ロック済み依存を使ったPython test、
-Frontend test・typecheck・build、pre-commit、空白検査を実行します。API keyや公開資料を必要とする
-実評価はCIへ含めず、ローカルの明示手順として分けています。
+## Dependencies and static security checks
 
-2026-11-16のmain統合時、公開評価suiteのテストがGit管理外の取得済み資料を前提にし、
-fresh cloneのCIで失敗することを確認しました。通常テストではsuiteの件数、カテゴリ、質問の条件、
-manifestとのcorpus ID・版の一致を常に検査します。評価対象の文書IDが存在し、必要語が同じ断片にそろうかの確認は
-独立したテストとし、資料の`current/`がない場合だけ取得手順を表示してskipします。ディレクトリが
-存在するのにreceiptが欠ける場合や、資料が改変されている場合は引き続き失敗します。
-照合には一時的な空のuser directoryを使い、利用者文書を読みません。
-公開資料を取得した環境では通常テストの再実行でこの照合も実行されます。
-資料取得と完全性の検証は[公開デモ資料](../getting-started/demo-corpus.md#取得と検証)に従います。
+On pull requests and pushes to `main`, `.github/workflows/ci.yml` uses locked dependencies to run Python tests, frontend tests, type checking, builds, pre-commit and whitespace checks. Live evaluations that need API keys or public documents have explicit local procedures outside CI.
 
-### CIの固定監査
+On 2026-11-16, integration into `main` exposed a fresh-clone CI failure because a suite test assumed the presence of downloaded, untracked documents. Standard tests always check suite counts, categories, question constraints and agreement with manifest corpus IDs and versions. A separate test checks that expected IDs exist and all required terms occur together in a passage. It skips with download instructions only when the collection’s `current/` directory is absent. Missing receipts in an existing directory and modified documents still fail. The check uses an empty temporary user directory to avoid reading user documents. Once you [download and verify the collection](../getting-started/demo-corpus.md#fetch-and-verify), rerun the standard tests to include this check.
 
-`.github/workflows/security.yml`は、pull request、`main`へのpush、毎週月曜日12:23（日本時間）、
-手動実行で次の3jobを実行します。新しい脆弱性が公開されたときにも、依存を変更しない
-期間を含めて検出できるように週次実行を残しています。
+### Scheduled and triggered CI audits
 
-- `pip-audit`によるロック済みPython依存の既知脆弱性検査
-- `npm audit`による本番・開発用Frontend依存の既知脆弱性検査
-- Banditによる`rag_app/`と`scripts/`の静的検査
+`.github/workflows/security.yml` runs three jobs on pull requests, pushes to `main`, Mondays at 12:23 Japan time and manual dispatch. The weekly run catches newly disclosed vulnerabilities even when no dependency has changed.
 
-Workflowの`GITHUB_TOKEN`はcontentsの読み取りに限定し、checkoutのcredentialも保持しません。
-公開資料の取得、OpenAI API、利用者文書、Git管理外の会話DBは使いません。Actionはtagではなく
-commit SHAへ固定し、監査toolもversionを明示しています。
-Runnerも`ubuntu-24.04`へ固定し、`ubuntu-latest`の自動切り替えで検査環境が予期せず変わらないようにしています。
+- `pip-audit` checks locked Python dependencies for known vulnerabilities.
+- `npm audit` checks production and development frontend dependencies.
+- Bandit scans `rag_app/` and `scripts/`.
 
-### ローカルでの再実行
+The workflow limits `GITHUB_TOKEN` to reading contents and discards checkout credentials. It needs no public document download, OpenAI API, user documents or untracked conversation database. Actions are pinned by commit SHA and audit tools by version. Pinning the runner to `ubuntu-24.04` avoids unexpected changes when `ubuntu-latest` moves.
+
+### Rerunning locally
 
 ```bash
 uv pip check
@@ -86,152 +65,115 @@ npm --prefix frontend audit --audit-level=low
 uvx --from bandit==1.9.4 bandit -r rag_app scripts -q
 ```
 
-| 検査 | 対象 | 直近結果 |
+| Check | Scope | Recorded result |
 | --- | --- | --- |
-| `uv pip check` | インストール済みPython 82パッケージ | 依存矛盾0件 |
-| `pip-audit` | `.venv`のPythonパッケージ | 既知脆弱性0件 |
-| `npm audit` | 本番・開発依存 | 既知脆弱性0件 |
-| Bandit | `rag_app/`、`scripts/` | 指摘0件 |
+| `uv pip check` | 82 installed Python packages | 0 dependency conflicts |
+| `pip-audit` | Packages in `.venv` | 0 known vulnerabilities |
+| `npm audit` | Production and development dependencies | 0 known vulnerabilities |
+| Bandit | `rag_app/` and `scripts/` | 0 findings |
 
-2026-10-10の初回再監査では、間接依存から次の2件を検出し、修正版へ更新しました。
+The initial repeat audit on 2026-10-10 found two issues in transitive dependencies. Both were updated to patched versions.
 
-| 対象 | 検出内容 | 対応 |
+| Dependency | Finding | Action |
 | --- | --- | --- |
-| `multidict` | `6.7.1`、CVE-2026-104874 | `6.9.1`以上の制約を`pyproject.toml`に追加し、`uv.lock`を更新 |
-| `source-map-js` | `1.2.1`、GHSA-68fv-2mgg-jv7q | `frontend/package-lock.json`を`1.2.2`へ更新 |
+| `multidict` | `6.7.1`, CVE-2026-104874 | Required `6.9.1` or later in `pyproject.toml` and updated `uv.lock` |
+| `source-map-js` | `1.2.1`, GHSA-68fv-2mgg-jv7q | Updated `frontend/package-lock.json` to `1.2.2` |
 
-2026-12-17には、`filelock`と`langsmith`を更新し、`orjson`が依存関係から外れたことを確認しました。
-更新後に`pip-audit`、`npm audit`、`uv pip check`、Banditを再実行し、上表の結果を確認しています。
-Banditでは、評価結果へGitの版を記録する固定の読み取りコマンドだけを理由付きで`nosec`にしています。
-シェルと利用者入力は渡さず、実行ファイルは`shutil.which()`で絶対パスへ解決します。
-監査0件は実行日時点の脆弱性データベースに対する結果であり、安全性を保証するものではありません。
+On 2026-12-17, the project updated `filelock` and `langsmith` and confirmed that `orjson` had left the dependency graph. Repeating `pip-audit`, `npm audit`, `uv pip check` and Bandit yielded the results above.
 
-`pip-audit --fix`や`npm audit fix`は自動適用しません。検出時は直接・間接依存を特定し、
-ロックファイルを更新して全テスト、ビルド、監査を再実行します。
+The only documented Bandit `nosec` exception covers the fixed read-only command that records the Git revision in evaluation results. It receives no shell or user input and resolves the executable to an absolute path through `shutil.which()`. Zero findings reflect the vulnerability databases at the time of execution. They cannot guarantee safety.
 
-## 公開境界の確認
+Do not apply `pip-audit --fix` or `npm audit fix` automatically. Identify direct and transitive dependencies, update the lockfiles and rerun the complete tests, builds and audits.
 
-2026-10-10に現行treeのソース、テスト、文書、仕様、画面画像を確認しました。
+## Checks on files selected for publication
 
-- 旧非公開データ固有の名称・フォルダ・Notebook参照: 現行公開対象0件
-- ローカル絶対パス: 本番ソース・文書0件
-- 秘密情報らしい文字列: 実際の認証情報0件
-- Markdown相対リンク: 欠損0件
-- 資料本体、検索索引、SQLite、評価結果: `.gitignore`対象
-- Notebook、`.codex/`: `.gitignore`対象
+On 2026-10-10, the review covered source, tests, documentation, specifications and screenshots in the then-current tree.
 
-テストには、伏せ字処理を確認するための架空パスと架空パスワード`secret-password`があります。
-認証情報ではなく、テストデータにだけ存在することを確認しています。
+- Zero earlier private-data names, folders or notebook references in the selected files.
+- Zero local absolute paths in production source and documentation.
+- Zero actual credentials among possible secret matches.
+- Zero missing relative Markdown links.
+- `.gitignore` covered source documents, indexes, SQLite and evaluation results.
+- `.gitignore` also covered notebooks and `.codex/`.
 
-## 実動作の確認
+Redaction tests included fictional paths and the dummy password `secret-password`. Review confirmed that these strings occurred only in test data and contained no actual credentials.
 
-### 公開資料の取得境界
+## Runtime checks
 
-2026-10-05に、デジタル庁の公式ページが案内するGIF 2.3 ZIPを一時領域へ取得し、manifestへ
-記録した22,246,079 bytesとSHA-256が一致することを確認しました。実装のarchive policyで
-130 regular files、展開後29,241,886 bytesを検証・展開できることも確認しています。資料本体と
-展開物はリポジトリへ保存していません。GIF全資料のembedding作成と実OpenAI回答評価は未実行です。
+### Public download boundary
 
-### 公開コーパス評価
+On 2026-10-05, the project downloaded the GIF 2.3 ZIP linked by the Digital Agency into temporary storage. Its size of 22,246,079 bytes and SHA-256 matched the manifest. The archive policy validated and extracted 130 regular files totaling 29,241,886 bytes after decompression. Neither the archive nor its contents entered the repository. This check did not cover embedding all GIF documents or live OpenAI answer evaluation.
 
-2026年12月18日にデジタル庁の標準ガイドライン関連資料27件を使い、検索24問と回答16問を実際のAPIで評価しました。検索の集計からは定数の調整に使った8問を除いています。回答の自動判定では未達の設問が残りました。2026年10月の結果とは、検索設定、回答の検証方法、採点条件が異なります。
+### Public collection evaluation
 
-2026-10-05に同じ資料一式の15問版を実行し、回答可能13/13、回答不能2/2、文体rubric 15/15、
-実行エラー0、自動チェック100%を確認しました。合計307,340 ms、中央値16,062 ms、
-最長38,431 msです。
-詳細は[公開コーパス評価](../project/evaluation.md)を参照してください。
+On December 18, 2026, a live API evaluation used 27 Digital Agency guidelines documents, 24 retrieval questions and 16 answer questions. The retrieval summary excluded eight calibration questions. Some answers missed the automated criteria. Search settings, answer verification and grading differed from October 2026.
 
-## 公開判定
+The 15-question run on 2026-10-05 used the same documents and passed 13/13 answerable questions, 2/2 unanswerable questions and 15/15 style checks. It had zero run errors and 100% automatic checks passed. Total time was 307,340 ms, median 16,062 ms and maximum 38,431 ms. See [the evaluation history](../project/evaluation.md) for details.
 
-旧リポジトリの履歴やタグには公開対象外の資料や生成物が含まれるため、旧リポジトリは非公開のままにします。公開用のリポジトリには精査したファイルだけを移し、新しい履歴を作ります。公開前に別の場所へクローンし、ファイルの一覧とハッシュ、履歴、タグ、資料や秘密情報の混入がないことを確認します。
+## Publication review
 
-本体のライセンスは未決定です。[第三者の権利表示](../../THIRD_PARTY_NOTICES.md)は、同梱した第三者の成果物に適用されます。リポジトリの公開と本体のライセンスの決定には、それぞれ所有者の承認が必要です。
+The earlier repository’s history and tags contain documents and outputs excluded from public release. Keep that repository private. Transfer only reviewed files into a separate public repository with fresh history. Before publication, clone it elsewhere and inspect the file list, hashes, history and tags for unexpected documents and secrets.
 
-2026-10-05に、資料名なしの3問を加えた15問版suite、corpus版の事前照合、品質未達時の非0終了を
-単体testで確認しました。公開資料27件のローカル読み込みでは1,087 chunkを作り、5冊のExcelから
-14個の表profile、3冊のPowerPointから20個のslide profileを生成しました。全chunkのmetadataに
-local pathがないことも確認しています。実評価前に旧索引とのfingerprint不一致を確認し、staging領域で
-新しい埋め込みを作成して`workspace-loaders-v3-tabular-presentation-profile`の索引へ切り替えました。
-実行結果JSONはGit管理外に保存しています。
+The application license remains undecided. The [third-party notices](../../THIRD_PARTY_NOTICES.md) cover the bundled third-party work. Repository publication and the choice of application license each require owner approval.
 
-同じ索引を使ってFastAPIを一時的に8010番で起動し、`GET /api/health`が`ready`、資料数27件、
-同じsnapshot IDとindex fingerprintを返すことを確認しました。`GET /api/v1/documents?limit=2`も
-200を返し、公開用ID、タイトル、提供元、公式URL、ライセンス、capabilityだけを含んでいました。
-確認後に8010番ポートは停止しています。
+### Local verification on October 5, 2026
 
-### ブラウザでの確認
+Unit tests covered the 15-question suite with three added questions omitting titles, preflight matching of corpus versions and nonzero exit on missed quality criteria. Loading 27 public documents locally produced 1,087 passages, 14 table profiles from five Excel workbooks and 20 slide profiles from three PowerPoint decks. No passage metadata included local paths. Before the live evaluation, a mismatch with the old index fingerprint prompted a staging build of new embeddings and a switch to the `workspace-loaders-v3-tabular-presentation-profile` index. Result JSON stayed outside Git.
 
-ローカルの実データ環境で、次を確認しました。
+FastAPI ran temporarily on port 8010 with the same index. `GET /api/health` returned `ready`, 27 documents and the same snapshot ID and index fingerprint. `GET /api/v1/documents?limit=2` returned 200 with only public IDs, titles, publishers, official URLs, licenses and capabilities. The server on 8010 was stopped afterward.
 
-1. 起動完了と27資料の一覧表示
-2. 提供元、公式URL、PDL1.0表示と絞り込み
-3. 機能案内への決定的応答
-4. 通常質問の回答、参照元、実行概要
-5. 追質問の文脈補完と現在資料の再検索
-6. 再読み込み後のSQLite履歴復元
-7. 1440×900で3カラム表示、実際のReAct進行、検証済み回答の表示
-8. 横方向のはみ出しがなく、短い受け答え、途中回答、確定回答が同じ17pxで表示されること
-9. アプリheaderと会話タイトルが、スクロール後も0px・84pxの位置へ固定されること
-10. 390px幅で固定header、会話タイトル、調査ログ、資料一覧へ到達でき、横方向にはみ出さないこと
-11. 320px幅でもアプリ名、Agentic RAG表記、資料一覧、稼働状態がheader内に収まること
-12. 1280×720で、短い受け答えが調査行動より先に表示され、右カラムのReAct進行後に
-    検証済み回答へ置き換わること
-13. 短い受け答えが完成文へ段階的に増え、最終回答と混ざらないこと
-14. 回答中も左側の履歴タイトルが約20pxの行高を保ち、日時とともに読めること
-15. 右側の開始・完了eventが、具体的な操作、結果件数、理由を含む箇条書きへまとまること
-16. 固定headerに資料一覧と件数が表示され、右カラムへ同じbuttonを重複表示しないこと
-17. 24文字を超える確定回答で、完成前に複数の部分表示を確認できること
-18. 1440×900で、右側の現在処理と4状態をpage scrollなしで確認でき、長い時系列logだけが領域内でscrollすること
-19. 参照資料は件数を閉じたまま確認でき、詳細が初期状態で調査logを押し下げないこと
-20. 回答に多数の参照箇所があっても、回答カードでは件数だけが先に見え、詳細一覧は開くまで本文を押し下げないこと
+### Browser checks
 
-会話削除はREST APIのテストで確認しました。ブラウザ確認では、保存データを消す操作は実行していません。
-回答の改行・Markdown表表示を追加した後の再読込と、1440px・390px・320pxのresponsive表示を
-in-app Browserで再確認しました。最終的な文言と見た目の好みは、利用者の目視確認項目として残します。
-Protocol version 2だった時点では、比較質問を1件送信し、中央の短い応答、具体的な選択理由付きの調査ログ、
-完了後の回答と参照元を確認しました。回答deltaの連結と保存値の一致はAPI contract testでも確認しています。
-短い応答の段階表示追加後は、別の比較質問で表示途中の文字列と完成後の回答を確認しました。
-左右カラム修正後は、同じ比較質問の途中で、履歴タイトルの高さ20px・opacity 1、本文の横overflow 0、
-「調べ方を決める」「資料を確認する」等へまとまった調査カードを確認しました。確認用の実行は途中で
-中止し、不完全なturnを履歴へ保存していません。
+Checks with actual data in the local environment covered the following behaviors across the versions described below.
 
-Protocol version 3では固定回答と完全一致分岐を削除し、会話用promptの`respond` / `research`判定へ
-置き換えました。任意preface、prefaceなしの会話回答、240文字上限、固定回答を迂回しないことは
-PythonとFrontendのcontract testで確認済みです。
+1. Startup completed and the catalog displayed 27 documents.
+2. Users could view publishers, official URLs and PDL1.0 and filter documents.
+3. The earlier interface gave a deterministic feature description.
+4. A normal question returned an answer, references and a run summary.
+5. Follow-ups used conversation context and searched the current documents again.
+6. SQLite restored history on reload.
+7. At 1440×900, three columns showed actual ReAct progress and verified answers.
+8. The introduction, partial answer and final answer all used 17px text without horizontal overflow.
+9. The application header and conversation title stayed fixed at 0px and 84px respectively after scrolling.
+10. At 390px width, the fixed header, conversation title, research log and catalog remained accessible without horizontal overflow.
+11. At 320px width, the app name, Agentic RAG label, catalog and status fit in the header.
+12. At 1280×720, a short introduction preceded research actions and gave way to a verified answer after ReAct progress on the right.
+13. The introduction appeared progressively as a complete sentence separate from the final answer.
+14. While generating an answer, history titles retained about 20px line height and remained readable alongside timestamps.
+15. Start and finish events on the right merged into bullets with the operation, count and reason.
+16. The fixed header displayed the catalog and count without duplicating its button on the right.
+17. Verified answers longer than 24 characters showed several partial states before completion.
+18. At 1440×900, the current operation and four stages were visible without page scrolling. Only the long timeline scrolled internally.
+19. Reference counts remained visible with details collapsed, leaving the log in place on first display.
+20. Even with many citations, the answer card initially showed only the count. The list took up space only after expansion.
 
-同versionの実ブラウザでは、1280×720で固定headerの「利用できる資料 27件」、具体的な調査計画、
-資料候補4件、関連箇所10件、固定理由の逐次表示を確認しました。機能案内の47文字回答は24文字と47文字の
-2段階で描画され、比較回答でも確定前の部分表示を確認しました。短い受け答え、途中回答、確定回答は
-17pxで一致しています。390×844ではheader内の要素が重ならず、横方向のはみ出しは0pxでした。
-確認後は8000番ポートを停止しています。
+The REST API tests covered conversation deletion. Browser checks avoided deleting saved data. After adding line breaks and Markdown tables to answers, the in-app browser checks covered reloads and layouts at 1440px, 390px and 320px. Final wording and visual preferences remain for user inspection.
 
-2026-10-05の右カラム再設計では、外部APIを呼ばないmock streamで6件の操作と1件の参照資料を表示し、
-1440×900で右カラム全体が816px、時系列logが390pxに収まって内部scrollすることを確認しました。
-1024×768では履歴と会話の2カラムを維持し、調査logが会話下へ移ることを確認しました。この確認は
-画面構成だけを対象とし、回答品質や実資料検索の再評価ではありません。
+Under protocol version 2, a comparison question showed the central introduction, a log with concrete selection reasons, then the answer and sources. API contract tests also confirmed that concatenated deltas matched the saved answer. After progressive introductions were added, a second comparison showed partial text and the complete answer. After changes to both side columns, the same comparison showed history titles at 20px and opacity 1, zero horizontal body overflow and grouped cards such as “調べ方を決める” and “資料を確認する”. That run was interrupted and no incomplete turn entered history.
 
-同じmockで参照箇所15件の確定回答を復元し、回答カードと右カラムの両方で件数だけが先に見え、
-詳細一覧は閉じた状態で本文や入力欄を押し下げないことを確認しました。1440×900でpage全体の高さは
-900pxのままでした。
+Protocol version 3 replaced canned answers and exact matches with `respond` / `research` decisions from a conversation prompt. Python and frontend contract tests covered optional prefaces, conversation responses without prefaces, the 240-character limit and prevention of a fixed-response shortcut.
 
-Protocol version 3の導入時には、機能質問が`assistant_conversation`として自然な回答になり、
-会話判定は1,454ms、資料比較の`research`判定は992msでした。当時の公開評価12問は、回答不能2問を
-含めてすべて`research`となり、固定案内で横取りしないことを確認しました。今回の15問版では、その
-会話判定だけでなくRAG回答全体を実行し、上記の100%合格を確認しています。
+Under version 3, a live browser at 1280×720 showed “利用できる資料 27件” in the fixed header, a concrete plan, four document candidates, ten relevant passages and successive fixed reasons. A 47-character feature response appeared at 24 and 47 characters. A comparison also showed partial text before completion. The introduction, partial text and final answer all used 17px. At 390×844, header items did not overlap and horizontal overflow was 0px. The server on port 8000 was stopped afterward.
 
-## 変更時の再実行範囲
+For the right-panel redesign on 2026-10-05, a mock stream displayed six operations and one reference without external API calls. At 1440×900, the right column occupied 816px and its timeline scrolled within 390px. At 1024×768, history and chat remained in two columns with the log below the conversation. These tests covered layout only. They did not reassess answer quality or live retrieval.
 
-| 変更 | 追加で必要な確認 |
+The same mock restored a completed answer with 15 citations. Both the answer card and right panel initially showed only counts. Collapsed details left the body and input in place. At 1440×900, the page height stayed at 900px.
+
+When protocol version 3 was introduced, a feature question produced a natural `assistant_conversation` answer. That decision took 1,454 ms, and `research` for a document comparison took 992 ms. All 12 public cases at that point, including two unanswerable ones, chose `research` without being diverted to a canned introduction. The later 15-question run exercised the full RAG path as well as classification and passed all checks under the then-current criteria.
+
+## Additional checks by change
+
+| Change | Checks to add |
 | --- | --- |
-| 依存・ロックファイル | Python・Node監査、全テスト、ビルド |
-| APIスキーマ | Web APIテスト、画面側の実行時検証、型検査、ビルド |
-| 資料・読み込み・索引 | 取得検証、文書一覧・索引テスト、公開評価 |
-| プロンプト・質問振り分け・回答検証 | 関連単体テスト、公開評価、回答差分の確認 |
-| 画面表示・画面画像 | 型検査、ビルド、ブラウザでの表示確認 |
-| GitHub公開対象 | 秘密情報・パス・旧非公開データの検査、fresh clone確認 |
+| Dependencies or lockfiles | Python and Node audits, complete tests, build |
+| API schema | Web API tests, frontend runtime validation, type checking, build |
+| Documents, loaders or indexes | Download verification, catalog and index tests, public evaluation |
+| Prompts, routing or verification | Relevant unit tests, public evaluation, answer diff review |
+| Interface or screenshots | Type checking, build, browser inspection |
+| Files selected for GitHub release | Checks for secrets, paths and earlier private data, plus a fresh clone |
 
-## 2026-11-22 の索引切替え検証
+## Index switch checks on 2026-11-22
 
-[実践手順](data-engineering-practice.md)を追加した。既存の index manager テストへ、旧索引退避後の rename 失敗を注入するケースを追加し、全ファイルの保持、旧版の読取り、新しい版への再試行を確認した。合成文書・fake embeddings・一時 directory を使用した。
+The project added [the recovery procedure](data-engineering-practice.md) and an index manager test injecting a rename failure after the old index moved to backup. It verified preservation of all files, reading the previous version and retrying with the new version. Inputs were synthetic documents, fake embeddings and a temporary directory.
 
-Python テスト213件、Frontend テスト10件、型検査、build、pre-commit が成功した。構造は `KEEP`・`NO_CHANGE` とし、本番コード・依存・外部送信境界は変更していない。実 API による公開評価、電源断、実データ復旧、本人の理解確認は未実施である。
+All 213 Python tests, ten frontend tests, type checking, build and pre-commit passed. The structural decision was `KEEP` and `NO_CHANGE`. Production code, dependencies and external transfers stayed unchanged. The checks excluded live API evaluation, power loss, recovery with real data and individual comprehension.

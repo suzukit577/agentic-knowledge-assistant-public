@@ -1,6 +1,6 @@
 # Local HTTP API
 
-[Technical guide](guide.md) · [Data handling](../getting-started/data.md) · [日本語](rest-api.md)
+[Technical guide](guide.md) · [Data handling](../getting-started/data.md) · [REST API reference](rest-api.md) · [日本語](../ja/architecture/rest-api.md)
 
 The API is intended for one user on loopback. It checks the client and Host and, for changes, any supplied Origin. There is no authentication or document-level authorization. Treat conversation IDs as identifiers only. OpenAPI UI is disabled. Question and history responses use `Cache-Control: no-store`.
 

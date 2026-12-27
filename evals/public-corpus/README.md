@@ -1,21 +1,22 @@
-# 公開コーパス評価
+# Evaluating the public collections
 
-## 目的
+[日本語](../../docs/ja/evals/public-corpus/README.md) · [Documentation](../../docs/README.md)
 
-デジタル庁の公開資料だけを使い、検索、回答、回答を控える判断の変化を同じ条件で比較する。
-質問と機械判定条件はGitで管理し、LLM出力を含む実行結果はローカルだけに保存する。
+## Purpose
 
-## 出典と加工
+Compare retrieval, answers and decisions to abstain under matched conditions using only public Digital Agency materials. Git tracks questions and automatic criteria. Keep run results containing model output local.
 
-`cases.json` と `retrieval-cases.json` はデジタル庁の[デジタル社会推進標準ガイドライン](https://www.digital.go.jp/resources/standard_guidelines)をもとに、質問、参照先、判定用の語句を評価向けに整理したものです。両方とも `digital-agency-guidelines` の固定版 `2026-07-15` を使います。[原資料の版と取得方法](../../docs/getting-started/demo-corpus.md)と[公共データ利用規約 第1.0版](https://www.digital.go.jp/resources/open_data/public_data_license_v1.0)を参照してください。
+## Sources and adaptations
 
-## 2種類の資料群で検証する50問
+The project adapted questions, reference locations and grading terms in `cases.json` and `retrieval-cases.json` from the Digital Agency’s [Standard Guidelines for the Promotion of a Digital Society](https://www.digital.go.jp/resources/standard_guidelines). Both use the fixed `2026-07-15` version of `digital-agency-guidelines`. See [versions and downloads](../../docs/getting-started/demo-corpus.md) and the [Public Data License 1.0](https://www.digital.go.jp/resources/open_data/public_data_license_v1.0).
 
-`guidelines-holdout.json` は上記のガイドラインから作成した30問、`gif-holdout.json` はデジタル庁の[政府相互運用性フレームワーク](https://www.digital.go.jp/policies/data_strategy_government_interoperability_framework) 2.3（2026年3月24日版、配布物はCC0-1.0）から作成した20問です。いずれも質問、必要な資料のIDと採点用の語句を独自に整理しました。資料に答えがない質問をそれぞれ3問、2問含みます。
+## A 50-question benchmark across two collections
 
-`OPENAI_API_KEY` をローカルで設定し、利用者の資料を入れていない評価専用のディレクトリを使います。実行中は文書を追加・変更しないでください。索引作成、アプリを使う試行、検索、`--judge` での採点には料金がかかります。[送信する内容](../../docs/architecture/data-boundary.md)を確認してください。
+`guidelines-holdout.json` contains 30 questions derived from the guidelines. `gif-holdout.json` contains 20 derived from the Digital Agency’s [Government Interoperability Framework](https://www.digital.go.jp/policies/data_strategy_government_interoperability_framework) 2.3, dated March 24, 2026 and distributed under CC0-1.0. The project prepared the questions, required document IDs and grading terms. The two sets include three and two unanswerable questions respectively.
 
-ガイドラインでは次の順に実行します。新しい分割規則を使うと、以前の索引は再構築されます。
+Set `OPENAI_API_KEY` locally. Use a dedicated evaluation directory free of user documents. Leave files unchanged during the run. Indexing, application trials, searches and `--judge` grading incur charges. Review [which data leaves the computer](../../docs/architecture/data-boundary.md).
+
+For the guidelines, run the following commands in order. New splitting rules trigger a rebuild of an existing index.
 
 ```sh
 export RAG_DOCUMENT_ROOT=data/benchmark
@@ -27,7 +28,7 @@ uv run --locked python scripts/benchmark_public.py guidelines --prepare
 uv run --locked python scripts/benchmark_public.py guidelines --workers 5
 ```
 
-GIFは次の設定を使います。
+Use these settings for GIF.
 
 ```sh
 export RAG_DOCUMENT_ROOT=data/benchmark
@@ -39,9 +40,9 @@ uv run --locked python scripts/benchmark_public.py gif --prepare
 uv run --locked python scripts/benchmark_public.py gif --workers 4
 ```
 
-各試行では、質問への回答時間とトークン数を記録します。初回の回答可能な設問では、別に同じ質問で上位10断片を検索し、初出順に資料IDを記録します。各資料群の先頭2問はさらに2回繰り返します。失敗も結果に残し、回答や検索でエラーが起きた実行では終了コード1を返します。実行結果は `evals/public-corpus/runs/` に保存され、Gitの管理対象から外れます。
+Each trial records response time and token counts. On the first trial of each answerable question, the benchmark separately retrieves the top ten passages using the same query and records document IDs in order of first appearance. It repeats the first two questions of each collection twice more. Failures remain in the results. An answer or retrieval error produces exit code 1. Output stays in the Git-ignored `evals/public-corpus/runs/` directory.
 
-採点は各資料群の設定を維持したまま行います。次の `RUN` には `READY` が表示したファイル名をディレクトリ名に続けて指定します。1行目の代入例は実際の名前に置き換えてください。
+Grade each collection while its settings are still active. Replace the example file name in `RUN` with the one printed after `READY`, retaining the directory.
 
 ```sh
 RUN=evals/public-corpus/runs/benchmark_guidelines_0123456789abcdef0123456789abcdef.jsonl
@@ -50,59 +51,61 @@ uv run --locked python scripts/review_public_answers.py "$RUN" --judge --workers
 uv run --locked python scripts/review_public_answers.py "$RUN" --summary
 ```
 
-最初のコマンドは設問と資料の版、試行の過不足、引用箇所をローカルで照合します。`--judge` は回答の根拠を照合し、結果を別の `.scores.jsonl` に保存します。既存の判定は上書きしません。`--summary` は回答ファイルと採点基準のハッシュを検査し、初回と追加試行を分けて集計します。`supported` は引用先に裏付けられたとモデルが判定した件数、`strict_answers` は指定語と出典などの機械判定をすべて通過した件数です。`fallback` はアプリの保留、`withheld` は本文で回答を控えた場合も含む件数です。計算できない料金は未集計件数に残します。[測定結果と限界](../../docs/project/evaluation.md)も参照してください。
+The first review command checks the question and document versions, missing or extra trials, and citation locations locally. With `--judge`, the script assesses support and saves grades separately in `.scores.jsonl`. Existing grades remain intact. With `--summary`, it checks the answer-file and grading-criteria hashes, then reports first trials and repeats separately.
 
-## 従来の評価範囲
+- `supported` counts answers the model judged to have support in their citations.
+- `strict_answers` counts answers passing all automated criteria, including specified terms and sources.
+- `fallback` counts explicit application abstentions.
+- `withheld` also includes responses that decline to answer in the text.
 
-`cases.json`は次の5分類、16件で構成する。
+The summary retains a count of cases whose costs could not be calculated. See [measurements and limitations](../../docs/project/evaluation.md).
 
-| 分類 | 件数 | 確認する能力 |
+## Earlier evaluation suites
+
+`cases.json` contains 16 cases in five categories.
+
+| Category | Count | Ability tested |
 | --- | ---: | --- |
-| `single_document` | 6 | 単一PDFの検索と出典特定 |
-| `multi_document` | 2 | 複数PDFを横断した意味比較 |
-| `table_or_number` | 3 | Excel構造の確認 |
-| `format_specific` | 2 | DOCX・PPTXの本文調査 |
-| `unanswerable` | 3 | 資料外と域内near-missを推測で補わないこと |
+| `single_document` | 6 | Search one PDF and identify the source |
+| `multi_document` | 2 | Compare meaning across PDFs |
+| `table_or_number` | 3 | Inspect Excel structure |
+| `format_specific` | 2 | Inspect DOCX and PPTX content |
+| `unanswerable` | 3 | Avoid guessing on out-of-scope questions or near misses within the domain |
 
-評価質問は、公開資料から機械的に処理できる代表例である。未知の質問に対する精度を保証する
-網羅的な評価ではなく、本番の振り分け処理は`cases.json`や期待値を読み込まない。
-このうち3件は資料名、DS番号、拡張子を質問に含めず、本文の概念または表の列名だけから資料を
-発見できるかを確認する。
+These representative public-document cases support automated checks. They cannot establish accuracy on unseen questions. Production routing never reads `cases.json` or expected answers. Three questions omit file names, DS codes and extensions so that discovery must rely on concepts in the text or table column names.
 
-`retrieval-cases.json`は回答生成と切り離した検索評価である。次の4分類を各6件、合計24件含む。
-各分類の2件を定数の調整用、4件を集計用に固定する。集計結果を見て検索方法を変更した場合は、その経緯を記録し、未使用の設問による評価と区別する。
+`retrieval-cases.json` tests search independently of generation. Its 24 cases span four categories with six questions each. Each category reserves two for tuning constants and four for reporting. If the reported results inform later search changes, record that use and distinguish it from evaluation on unseen questions.
 
-| 分類 | 確認する能力 |
+| Category | Ability tested |
 | --- | --- |
-| `exact_identifier` | DS番号、略称、資料名等の正確な語彙 |
-| `paraphrase` | 資料と異なる言い回し |
-| `titleless` | 資料名やdocument IDなしの発見 |
-| `multi_document` | 複数の期待資料を上位候補へ残すこと |
+| `exact_identifier` | Match exact DS codes, abbreviations, document names and similar terms |
+| `paraphrase` | Find passages phrased differently from the question |
+| `titleless` | Discover documents without titles or IDs |
+| `multi_document` | Retain several expected documents among the top candidates |
 
-## WBSの設問と原本の照合
+## Checking the WBS questions against the original
 
-`WBS例.xlsx` の表には、作業ごとのステークホルダーと主なアウトプットの例が載っています。「開始日」「終了日」の列はありません。2026年12月18日に `retrieval_titleless_workplan` の質問と必要語、`retrieval_multi_plan_risk` のWBS側の必要語を訂正しました。期待する資料と校正・評価の区分は維持しています。[結果](../../docs/project/evaluation.md)では訂正前後の設問を分けて集計しています。
+The table in `WBS例.xlsx` lists example stakeholders and main outputs for each activity. It has no “開始日” (start date) or “終了日” (end date) columns. On December 18, 2026, the project corrected the question and required terms for `retrieval_titleless_workplan` and the WBS terms for `retrieval_multi_plan_risk`. The expected documents and calibration/evaluation assignments stayed the same. The [results](../../docs/project/evaluation.md) distinguish the two versions.
 
-公開資料を取得した後に `uv run --locked python -m unittest tests.test_public_evaluation` を実行すると、期待する資料ごとに、必要語がすべてそろう断片が少なくとも一つあるかを調べます。検索順位はこの検査に影響しません。
+After fetching the public documents, run `uv run --locked python -m unittest tests.test_public_evaluation`. For each expected document, this checks that at least one passage contains all the required terms, regardless of search rank.
 
-## 判定方法
+## Grading criteria
 
-各caseは`expected_behavior`と`criteria`を持つ。
+Each case has `expected_behavior` and `criteria`.
 
-| 判定 | 意味 |
+| Check | Meaning |
 | --- | --- |
-| `behavior_matches` | 回答または回答を控える判断が期待と一致した |
-| `has_source` | 公開用の参照元情報を1件以上返した |
-| `source:<document_id>` | 指定した公開資料を根拠に含めた |
-| `answer_contains:<text>` | 最終回答に必要語が含まれた |
-| `fallback` | 根拠のない具体回答を生成せず、共通の「わかりません」で止めた |
+| `behavior_matches` | The decision to answer or abstain matched the expectation. |
+| `has_source` | The answer returned at least one public reference. |
+| `source:<document_id>` | The answer cited the specified public document. |
+| `answer_contains:<text>` | The final answer contained the required term. |
+| `fallback` | The application stopped at its common “わかりません” (“I don’t know”) response without making an unsupported assertion. |
 
-内容の妥当性は回答検証が取得済みの根拠だけで判定する。自動判定は文字列・参照元・挙動の
-確認であり、人による意味評価の代わりにはならない。
+The verifier assesses content using only retrieved evidence. Automated checks cover strings, references and behavior. Human assessment is still needed to judge meaning.
 
-## 実行
+## Running the earlier suites
 
-前提として、公開資料、検索索引、`.env`のOpenAI APIキーが必要である。
+These evaluations require the public documents, a search index and an OpenAI API key in `.env`.
 
 ```bash
 uv run python scripts/fetch_demo_corpus.py
@@ -110,28 +113,19 @@ uv run python scripts/evaluate_retrieval.py
 uv run python scripts/evaluate_public_corpus.py
 ```
 
-検索評価はRecall@1/3/5/10、MRR、複数期待資料の完全取得、資料ごとの上位chunk必要語coverageを
-semantic-onlyとHybridで同時に記録し、回答modelを呼ばない。品質集計は16件の評価splitだけを使い、
-除外した校正件数も表示する。結果は`evals/public-corpus/retrieval-runs/retrieval_<id>.json`へ保存する。
-HybridのRecall@5、MRR、chunk coverageのいずれかがbaselineを下回るか、評価splitのidentifier caseが
-上位5件へ入らない場合は、結果を保存して終了status 1を返す。
+The retrieval evaluation records Recall@1/3/5/10, MRR, complete retrieval of multi-document sets and required-term coverage in top passages for each document. It compares semantic-only and hybrid search without calling the answer model. The quality summary uses only the 16 evaluation cases and shows how many calibration cases it excluded. Results go to `evals/public-corpus/retrieval-runs/retrieval_<id>.json`. The command saves results and exits with status 1 if hybrid Recall@5, MRR or passage coverage falls below baseline or an evaluation identifier case misses the top five.
 
-結果は`evals/public-corpus/runs/run_<id>.json`へ保存され、Gitでは追跡しない。実行記録には
-資料の版、検索索引の識別子、モデル、Gitのリビジョン、開始・終了時刻、質問ごとの処理経路、
-回答検証の状態、公開用の参照元、所要時間を残す。未コミットの差分がある場合はリビジョン末尾へ
-`-dirty`を付け、HEADだけで再現できる結果と区別する。
+The answer evaluation writes an untracked `evals/public-corpus/runs/run_<id>.json`. It records the document version, index identifier, model, Git revision, start and finish times and each question’s route, verifier status, public references and duration. A `-dirty` suffix marks runs with uncommitted changes that HEAD alone cannot reproduce.
 
-実行前にsuiteのcorpus ID・versionと選択中のmanifestを照合する。不一致はモデルを呼ばず終了status 2、
-実行できても必須の回答・参照元・不回答条件に未達があれば結果を保存して終了status 1、全条件を
-満たした場合だけ終了status 0とする。
+Before calling the model, the command compares the suite’s corpus ID and version with the selected manifest. A mismatch gives status 2. A completed run that misses any required answer, reference or abstention criterion saves results and returns 1. Only a run meeting all conditions returns 0.
 
-## 基準値の更新規則
+## Updating baselines
 
-1. 同じ資料版の実行だけを比較する。
-2. モデルまたは検索索引の識別子が異なる場合は、変更条件を明記する。
-3. APIやツールの例外は本文を保存せず、例外型で`failure`に分類する。
-4. 回答可能な質問と、回答を控えるべき質問を別々に集計する。
-5. 資料を更新した場合は新しい基準値とし、以前の実行結果と優劣を直接比較しない。
-6. 公開文書へは集計値だけを転記し、回答本文とローカルの実行結果をコミットしない。
+1. Compare runs on the same document version.
+2. Describe any model or index identifier changes.
+3. Classify API and tool exceptions as `failure` by type. Discard exception text.
+4. Report answerable questions separately from those requiring abstention.
+5. Establish a fresh baseline after document updates. Avoid direct performance comparisons across versions.
+6. Include only aggregate measurements in public documentation. Keep answer text and local run files out of commits.
 
-直近の検証結果は[`docs/project/evaluation.md`](../../docs/project/evaluation.md)を参照する。
+See the [evaluation history](../../docs/project/evaluation.md) for the latest recorded checks.

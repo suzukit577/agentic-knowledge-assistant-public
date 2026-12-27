@@ -1,4 +1,6 @@
-# Contract: corpus-wide discovery tool
+# Corpus-wide discovery tool contract
+
+[日本語](../../../docs/ja/specs/003-corpus-discovery/contracts/discovery-tool.md) · [Documentation](../../../docs/README.md)
 
 ## Tool name
 
@@ -13,9 +15,9 @@
 }
 ```
 
-- `query`: 1〜500文字
-- `limit`: 1〜10
-- document IDやpathは受け付けない
+- `query` contains 1–500 characters.
+- `limit` is between 1 and 10.
+- The tool accepts neither document IDs nor paths as inputs.
 
 ## Success output
 
@@ -39,16 +41,16 @@
 
 ## Failure behavior
 
-- 空queryやlimit違反はschema validationで拒否する。
-- active snapshotに検索対象文書がない、または有効なchunkがない場合はsafeなtool errorを返す。
-- path、provider例外、index内部表現を返さない。
+- Reject empty queries and out-of-range limits during schema validation.
+- Return a safe tool error if the active snapshot has no searchable documents or valid passages.
+- Omit paths, provider exceptions and index internals.
 
 ## Agent order
 
-1. 内容質問では最初にこのtoolを使う。
-2. 取得chunkだけで十分なら回答へ進む。
-3. 前後文脈または対象限定が必要な場合だけ、返されたIDを既存toolへ渡す。
+1. Start with this tool on content questions.
+2. If the returned passages suffice, proceed to the answer.
+3. Pass returned IDs to existing tools only when more context or a narrower search is needed.
 
 ## Tabular variants
 
-CSV AgentとSpreadsheet Agentは同じ入力上限を持つ形式限定の発見toolを使う。検索対象はactive snapshot内の該当形式だけとし、成功結果のdocument IDだけを後続のinspect・集計toolへ渡す。検索chunkは候補選択に使い、集計結果の根拠にはしない。
+The CSV and Spreadsheet agents use format-specific discovery tools with the same input limits. Search only matching formats in the active snapshot. Pass only the document IDs from successful results to the inspection and aggregation tools. Passages guide candidate selection. Aggregated values require independent verification by the table tools.

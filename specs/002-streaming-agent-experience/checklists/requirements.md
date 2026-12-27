@@ -1,4 +1,6 @@
-# Specification Quality Checklist: 調査過程が見えるストリーミング回答
+# Specification quality checklist for streaming answers with visible research
+
+[日本語](../../../docs/ja/specs/002-streaming-agent-experience/checklists/requirements.md) · [Documentation](../../../docs/README.md)
 
 **Purpose**: Validate specification completeness and quality before proceeding to planning
 **Created**: 2026-10-04
@@ -31,6 +33,6 @@
 
 ## Notes
 
-- 未検証の候補回答を先に表示せず、調査進行を先に通知する方針を仕様上の安全境界とした。
-- ReActは内部の思考過程を公開せず、一行動、観測、次の判断を上限付きで反復する要件として定義した。
-- 技術方式、イベント契約、再試行上限、既存APIからの移行はplanning phaseで決定する。
+- Showing research progress while withholding unverified candidates is a safety boundary in the specification.
+- ReAct means bounded repetition of a single action, an observation and a decision about what to do next. Internal reasoning stays private.
+- The planning phase determines the technology, event contract, retry limits and migration from the existing API.

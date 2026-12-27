@@ -75,7 +75,7 @@ outputs/**
 !outputs/**/
 !outputs/**/.gitkeep
 
-# 一時的な出力物は公開対象にせず、必要な結果は正本の文書へ転記する
+# 一時出力は公開せず、必要な評価結果は条件とともに docs/project/ に記録する
 output/
 results/
 result/

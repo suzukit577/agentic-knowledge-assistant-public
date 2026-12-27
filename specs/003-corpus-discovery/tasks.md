@@ -1,93 +1,93 @@
-# Tasks: 資料横断の発見と公開コーパス切替
+# Tasks for discovery and corpus selection
 
-**Input**: [spec.md](spec.md)、[plan.md](plan.md)、[research.md](research.md)、[data-model.md](data-model.md)、[contracts](contracts/)
+[日本語](../../docs/ja/specs/003-corpus-discovery/tasks.md) · [Documentation](../../docs/README.md)
 
-## Phase 1: 資料横断の発見 (US1 / P1)
+**Inputs** [Specification](spec.md), [plan](plan.md), [research](research.md), [data model](data-model.md) and [contracts](contracts/).
 
-**Goal**: 資料名や文書IDなしで、本文から関連資料を見つけられるようにする。
+## Phase 1. Cross-document discovery (US1 / P1)
 
-**Independent Test**: タイトルに検索語がない複数資料から、本文に答えがある資料をID指定なしで取得する。
+Find relevant documents from body text without names or IDs.
 
-- [x] T001 [US1] `tests/test_retrieval.py`へ全体発見とpath非公開の失敗testを追加する
-- [x] T002 [US1] `rag_app/tools/retrieval_models.py`へbounded discovery inputを追加する
-- [x] T003 [US1] `rag_app/tools/retrieval_core.py`へactive snapshot全体のsemantic discoveryを追加する
-- [x] T004 [US1] `rag_app/tools/retrieval_factory.py`と`rag_app/tools/retrieval.py`へtool contractを公開する
-- [x] T005 [US1] `rag_app/agents/retrieval.py`の調査順序を全体発見優先へ変更し、Agent testを通す
+**Independent test** Retrieve the document whose contents answer the question when none of the titles contains the query term. Provide no ID.
 
-## Phase 2: 公開コーパス切替 (US2 / P2)
+- [x] T001 [US1] Add failing tests for collection-wide discovery and path redaction to `tests/test_retrieval.py`.
+- [x] T002 [US1] Add bounded discovery input to `rag_app/tools/retrieval_models.py`.
+- [x] T003 [US1] Implement semantic discovery over the full active snapshot in `rag_app/tools/retrieval_core.py`.
+- [x] T004 [US1] Expose the tool contract through `rag_app/tools/retrieval_factory.py` and `rag_app/tools/retrieval.py`.
+- [x] T005 [US1] Make discovery the first step in `rag_app/agents/retrieval.py` and pass the agent tests.
 
-**Goal**: 既定資料を保ったまま、GIFを別のactive corpusとして選べるようにする。
+## Phase 2. Public corpus selection (US2 / P2)
 
-**Independent Test**: corpus IDごとに異なるmanifestと保存先を解決し、未知IDをfilesystem/network access前に拒否する。
+Offer GIF as a separate active corpus while keeping the current default.
 
-- [x] T006 [US2] `tests/test_corpus_registry.py`へ既定・GIF・未知ID・manifest不一致の失敗testを追加する
-- [x] T007 [US2] `rag_app/corpus_registry.py`へ固定registrationと安全な解決を実装する
-- [x] T008 [US2] `rag_app/settings.py`と`.env.example`へ`RAG_DEMO_CORPUS`を追加する
-- [x] T009 [US2] `scripts/fetch_demo_corpus.py`へ`--corpus`を追加しregistryを共用する
-- [x] T010 [US2] `rag_app/application_factory.py`を選択中registrationからworkspace構築するよう変更する
-- [x] T011 [US2] `tests/test_settings.py`、fetch CLI test、application factory testを更新する
+**Independent test** Resolve a different manifest and destination for each ID. Reject unknown IDs before filesystem or network access.
 
-## Phase 3: GIFの再現可能な取得 (US3 / P3)
+- [x] T006 [US2] Add tests for default selection, GIF, unknown IDs and manifest mismatch to `tests/test_corpus_registry.py`, covering failures first.
+- [x] T007 [US2] Implement fixed registrations and safe resolution in `rag_app/corpus_registry.py`.
+- [x] T008 [US2] Add `RAG_DEMO_CORPUS` to `rag_app/settings.py` and `.env.example`.
+- [x] T009 [US2] Add `--corpus` to `scripts/fetch_demo_corpus.py` and share the registry.
+- [x] T010 [US2] Update `rag_app/application_factory.py` to build the workspace from the selected registration.
+- [x] T011 [US2] Update `tests/test_settings.py`, fetch CLI tests and application factory tests.
 
-**Goal**: 公式GIF 2.3を安全に取得し、対応文書だけをcatalog/indexへ含める。
+## Phase 3. Reproducible GIF acquisition (US3 / P3)
 
-**Independent Test**: manifest validation、safe archive extraction、receipt verification、workspace format filteringをfixtureで確認する。
+Safely retrieve official GIF 2.3 and include only supported files in the catalog and index.
 
-- [x] T012 [US3] `config/demo-corpus-gif.json`へ公式URL、size、SHA-256、CC0、archive policyを固定する
-- [x] T013 [US3] `tests/test_corpus_manifest.py`と`tests/test_corpus_archive.py`へGIF形式・上限の失敗testを追加する
-- [x] T014 [US3] `rag_app/corpus_manifest.py`と`rag_app/corpus_manifest_validation.py`へreview済みrole・member形式・件数上限を追加する
-- [x] T015 [US3] `tests/test_workspace_discovery.py`へ非対応GIF memberをcatalog/indexから除外するtestを追加する
+**Independent test** Check manifest validation, safe extraction, receipt verification and workspace format filtering with fixtures.
 
-## Phase 4: 文書と品質確認
+- [x] T012 [US3] Pin official URLs, size, SHA-256, CC0 and archive policy in `config/demo-corpus-gif.json`.
+- [x] T013 [US3] Add negative tests for GIF formats and limits in `tests/test_corpus_manifest.py` and `tests/test_corpus_archive.py`.
+- [x] T014 [US3] Add the reviewed role, member formats and count limit to `rag_app/corpus_manifest.py` and `rag_app/corpus_manifest_validation.py`.
+- [x] T015 [US3] Test exclusion of unsupported GIF entries from the catalog and index in `tests/test_workspace_discovery.py`.
 
-- [x] T016 [P] `README.md`、`docs/getting-started/quickstart.md`、`docs/getting-started/demo-corpus.md`へ選択・取得・ライセンスを反映する
-- [x] T017 [P] `docs/architecture/overview.md`、`docs/architecture/data-boundary.md`、`docs/project/roadmap.md`へ全体発見とコーパス分離を反映する
-- [x] T018 `.env.example`、`config/README.md`、`docs/README.md`の索引と設定例を整合させる
-- [x] T019 Python/Frontend/pre-commit/diffの全quality gateを実行し、未確認の実OpenAI/GIF full-index buildを区別して記録する
+## Phase 4. Documentation and quality checks
 
-## Phase 5: 評価前の資料名非依存化 (US1 / P1)
+- [x] T016 [P] Document selection, downloads and licensing in `README.md`, `docs/getting-started/quickstart.md`, `docs/getting-started/demo-corpus.md`.
+- [x] T017 [P] Document collection-wide discovery and isolation in `docs/architecture/overview.md`, `docs/architecture/data-boundary.md`, `docs/project/roadmap.md`.
+- [x] T018 Align the index and configuration examples in `.env.example`, `config/README.md`, `docs/README.md`.
+- [x] T019 Run all Python, frontend, pre-commit and diff gates. Record unverified live OpenAI and full GIF index builds separately.
 
-**Goal**: 資料名がない自然な質問を確認質問へ戻さず、表形式を含む内容検索から専門処理へ進める。
+## Phase 5. Remove name requirements before evaluation (US1 / P1)
 
-**Independent Test**: タイトルに検索語がないPDF、CSV、Excel fixtureを、資料名なしの質問からそれぞれ発見できる。
+Move natural questions without titles from content search, including table discovery, to specialist operations without an unnecessary clarification.
 
-- [x] T020 [US1] `tests/test_route_planner.py`へ資料名がないことだけで確認質問にしないcontract testを追加する
-- [x] T021 [US1] `rag_app/route_planner.py`と`rag_app/routing.py`のPlanner・確認応答を全体検索優先へ変更する
-- [x] T022 [US1] `tests/test_tabular_discovery.py`と`tests/test_rag.py`へCSV・Excel内容発見と索引更新の失敗testを追加する
-- [x] T023 [US1] `rag_app/workspace_file_support.py`と`rag_app/document_loading.py`へCSV・Excelのsafe semantic profileを接続する
-- [x] T024 [US1] `rag_app/tools/tabular_discovery.py`へ形式限定のbounded discoveryを実装する
-- [x] T025 [US1] `rag_app/agents/csv.py`、`rag_app/agents/spreadsheet.py`、対応factory・routingへ発見toolを接続する
-- [x] T025a [US1] `rag_app/document_loading_presentation.py`へ追加依存なしのPowerPoint検索profileを実装する
+**Independent test** Find PDF, CSV and Excel fixtures with no search term in the title, using questions that omit document names.
 
-## Phase 6: 信頼できる評価 (US4 / P1)
+- [x] T020 [US1] Test that a missing name alone cannot trigger clarification in `tests/test_route_planner.py`.
+- [x] T021 [US1] Give discovery priority in planning and clarification responses in `rag_app/route_planner.py` and `rag_app/routing.py`.
+- [x] T022 [US1] Add failing CSV and Excel content discovery and index update tests to `tests/test_tabular_discovery.py` and `tests/test_rag.py`.
+- [x] T023 [US1] Connect safe semantic CSV and Excel profiles in `rag_app/workspace_file_support.py` and `rag_app/document_loading.py`.
+- [x] T024 [US1] Implement bounded format-specific discovery in `rag_app/tools/tabular_discovery.py`.
+- [x] T025 [US1] Connect discovery tools in `rag_app/agents/csv.py`, `rag_app/agents/spreadsheet.py`, their factories and routing.
+- [x] T025a [US1] Implement PowerPoint search profiles without new dependencies in `rag_app/document_loading_presentation.py`.
 
-**Goal**: 今回の利用価値を測る質問だけを正しい資料版で実行し、品質未達を成功扱いしない。
+## Phase 6. Reliable evaluation (US4 / P1)
 
-**Independent Test**: 資料名なしcaseを評価でき、corpus不一致はmodel実行前に終了status 2、品質未達はrun保存後に終了status 1になる。
+Measure the intended workflow on the correct document version and reject missed quality targets.
 
-- [x] T026 [US4] `tests/test_public_evaluation.py`と`tests/test_evaluation_report.py`へcorpus mismatch・quality failure・run metadata testを追加する
-- [x] T027 [US4] `rag_app/evaluation_models.py`と`rag_app/evaluation_report.py`へcorpus metadataとquality failure集計を追加する
-- [x] T028 [US4] `scripts/evaluate_public_corpus.py`へactive manifest照合とfail-closed終了statusを実装する
-- [x] T029 [US4] `evals/public-corpus/cases.json`へ資料名・DS番号なしの代表質問を追加する
+**Independent test** Evaluate unnamed-document questions. A corpus mismatch must give status 2 before model execution. A quality miss must give status 1 after saving the run.
 
-## Phase 7: 文書と品質確認
+- [x] T026 [US4] Test corpus mismatches, quality failures and run metadata in `tests/test_public_evaluation.py` and `tests/test_evaluation_report.py`.
+- [x] T027 [US4] Add corpus metadata and quality-failure counts in `rag_app/evaluation_models.py` and `rag_app/evaluation_report.py`.
+- [x] T028 [US4] Check the active manifest and implement fail-closed exit statuses in `scripts/evaluate_public_corpus.py`.
+- [x] T029 [US4] Add representative questions without titles or DS numbers in `evals/public-corpus/cases.json`.
 
-- [x] T030 [P] `README.md`、`docs/architecture/overview.md`、`docs/project/evaluation.md`、`docs/project/roadmap.md`へ対応範囲と評価条件を反映する
-- [x] T031 Python/Frontend/pre-commit/diffの全quality gateを実行し、このtask完了時点で未実行だった実OpenAI評価を区別して記録する
-- [x] T032 `workspace-loaders-v3-tabular-presentation-profile`の索引をstaging構築し、実OpenAI APIで15問を実行して結果を文書化する
+## Phase 7. Documentation and quality checks
 
-2026-10-05の実行では、回答可能13/13、回答不能2/2、文体15/15、実行エラー0、
-自動チェック100%でした。資料名を含まない3問も合格し、索引fingerprintは
-`435d42ad…4b0`へ更新されました。回答本文を含むrun JSONはGit管理外です。
+- [x] T030 [P] Document scope and evaluation conditions in `README.md`, `docs/architecture/overview.md`, `docs/project/evaluation.md`, `docs/project/roadmap.md`.
+- [x] T031 Run all Python, frontend, pre-commit and diff checks. Record the live OpenAI evaluation as pending at completion of this task.
+- [x] T032 Build the `workspace-loaders-v3-tabular-presentation-profile` index in staging, run 15 questions with the live OpenAI API and document the results.
+
+The 2026-10-05 run passed 13/13 answerable questions, 2/2 unanswerable questions, 15/15 style checks and 100% of automatic checks with zero execution errors. All three questions omitting titles passed. The index fingerprint changed to `435d42ad…4b0`. The run JSON containing answers stays outside Git.
 
 ## Dependencies
 
-- US1は独立して実装・検証できる。
-- US2のT007はT006後、T009〜T011はT007後に行う。
-- US3のT014はT013後に行い、T012とT015はregistry完成後に統合確認する。
-- 文書更新は実装contract確定後、full gateは全task後に行う。
-- Phase 5は既存US1の追加incrementであり、Phase 6はその挙動を評価可能にしてから実装する。
+- US1 can be implemented and tested independently.
+- For US2, run T007 after T006 and T009–T011 after T007.
+- For US3, run T014 after T013. Check integration of T012 and T015 after the registry is ready.
+- Update documentation once implementation contracts stabilize. Run all gates after all tasks.
+- Phase 5 extends US1. Start Phase 6 once its behavior can be evaluated.
 
-## Implementation Strategy
+## Implementation strategy
 
-最初にUS1を完成させ、利用者がIDを知らなくても質問できる価値を確定する。次にcorpus registryを導入し、最後にGIF artifactを追加する。外部downloadやOpenAI embeddingを必要としないfixture testを先に通し、実配布物の取得はmanifest digest検証として分ける。
+Complete US1 first to establish that users can ask without IDs. Add the registry next and the GIF artifact last. Pass fixture tests without external downloads or OpenAI embeddings first. Verify the manifest digest against the real distribution separately.

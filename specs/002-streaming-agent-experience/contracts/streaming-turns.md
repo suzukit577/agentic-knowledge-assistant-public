@@ -1,8 +1,10 @@
-# Contract: Streaming turn creation
+# Streaming turn creation contract
+
+[日本語](../../../docs/ja/specs/002-streaming-agent-experience/contracts/streaming-turns.md) · [Documentation](../../../docs/README.md)
 
 ## Endpoints
 
-既存の二つのturn作成endpointが、requestの`Accept`に応じてJSONまたはstreamを返す。
+The two existing turn creation endpoints return JSON or a stream depending on the request’s `Accept` header.
 
 ```http
 POST /api/v1/conversations
@@ -13,28 +15,28 @@ Content-Type: application/json
 {"question":"DS-100とDS-120の役割の違いを教えて"}
 ```
 
-`Accept`を省略または`application/json`にした既存clientは、従来の`TurnResponse`を受け取る。
+Existing clients that omit `Accept` or send `application/json` receive the usual `TurnResponse`.
 
 ## Upfront HTTP responses
 
-stream開始前に判定できる失敗は既存のJSON error envelopeを返す。
+Failures detected before streaming use the existing JSON error envelope.
 
 | Status | Code | Condition |
 | --- | --- | --- |
-| 400 | `invalid_request` | questionの形式または文字数が不正 |
-| 404 | `conversation_not_found` | 既存会話IDがない |
-| 409 | `busy` | 別runを処理中 |
-| 503 | `service_unavailable` | applicationまたは履歴storeが未準備 |
+| 400 | `invalid_request` | Invalid question format or length |
+| 404 | `conversation_not_found` | No conversation with the supplied ID |
+| 409 | `busy` | Another run is in progress |
+| 503 | `service_unavailable` | Application or history store not ready |
 
-stream開始後はHTTP statusを変更せず、`run.failed`をterminal eventとして返す。
+Once streaming begins, HTTP status remains unchanged. Failures end with `run.failed`.
 
 ## Framing
 
-- Media type: `application/x-ndjson; charset=utf-8`
-- UTF-8 JSON objectを1行に1件、LFで終端する。
-- JSON文字列内の改行はescapeし、実際のline delimiterと混同しない。
-- HTTP chunkとevent lineの境界は一致する保証がない。clientは残りbufferを保持する。
-- unknown `protocol_version`またはunknown `type`は失敗として扱い、部分answerを確定しない。
+- Use media type `application/x-ndjson; charset=utf-8`.
+- Send one UTF-8 JSON object per line, terminated by LF.
+- Escape newlines in JSON strings so they cannot be confused with line delimiters.
+- HTTP chunk boundaries may split event lines. Retain the partial buffer on the client.
+- Treat an unknown `protocol_version` or `type` as a failure. Never finalize a partial answer.
 
 ## Common fields
 
@@ -48,14 +50,13 @@ stream開始後はHTTP statusを変更せず、`run.failed`をterminal eventと�
 }
 ```
 
-`sequence`は1から始まり、同じrequest内で必ず増加する。重複eventは同じ`sequence`として扱い、UIは
-二重反映しない。小さいsequenceが後から届いても画面状態を巻き戻さない。
+`sequence` starts at 1 and increases within a request. Duplicate events share a sequence number. The UI applies an event only once and never rolls back state when a lower sequence number arrives later.
 
 ## Event types
 
 ### `run.accepted`
 
-最初のevent。新規会話では`conversation_id`は`null`。
+This event always comes first. A new conversation has a `null` `conversation_id`.
 
 ```json
 {"type":"run.accepted","conversation_id":null}
@@ -63,16 +64,15 @@ stream開始後はHTTP statusを変更せず、`run.failed`をterminal eventと�
 
 ### `assistant.preface`
 
-最初の調査行動より前に、中央の会話へ表示する一時的な受け答え。
+A temporary response in the central chat before the first research action.
 
 ```json
 {"type":"assistant.preface","message":"2つの資料について、違いが分かるように比較してみます。"}
 ```
 
-`message`は会話判定promptが作る240文字以内の文だけを許す。資料上の事実、未検証回答、
-内部reasoningは含めず、最終回答やSQLite履歴にも含めない。資料調査が不要な会話では送らない。
-Frontendは受信した完全な`message`を段階表示してよい。これは表示上の処理であり、network eventを
-追加したり、表示途中の文字列を回答や履歴として保存したりしない。
+Only the conversation prompt can generate `message`, which is limited to 240 characters. It excludes document facts, unverified answers and internal reasoning. It stays out of the final answer and SQLite history. Omit the event for conversations that need no research.
+
+The frontend may display the complete received `message` in stages. This is a rendering choice only. It adds no network events and stores no partial text as an answer or history.
 
 ### `stage.updated`
 
@@ -86,14 +86,14 @@ Frontendは受信した完全な`message`を段階表示してよい。これは
 }
 ```
 
-- `stage`: `context`, `planning`, `acting`, `observing`, `grading`, `verification`, `answer`
-- `status`: `started`, `completed`, `failed`
-- `label`: server側allowlistから選んだ160文字以内の具体的な操作・結果。結果件数を付ける場合は検証済み整数だけを使う。
-- `reason`: 任意。Planner/ReActの固定reason codeをserver側allowlistで短文へ変換する。モデルの自由文やchain-of-thoughtは使わない。
+- `stage` accepts `context`, `planning`, `acting`, `observing`, `grading`, `verification` or `answer`.
+- `status` accepts `started`, `completed` or `failed`.
+- `label` describes a concrete operation or result selected from a server allowlist in at most 160 characters. Include counts only as validated integers.
+- The optional `reason` maps fixed planner or ReAct reason codes to short allowlisted sentences on the server. Exclude free-form model explanations and internal reasoning.
 
 ### `source.discovered`
 
-Agentが確認した資料。最終回答に採用されるとは限らないため、UIでは「確認中の資料」と表示する。
+A document inspected by the agent may never appear in the final answer. The interface labels it “確認中の資料” (a document under review) during research.
 
 ```json
 {
@@ -110,17 +110,17 @@ Agentが確認した資料。最終回答に採用されるとは限らないた
 
 ### `answer.delta`
 
-Verifier確定後の本文だけを順番に送る。
+Send fragments of the final text in order only after verification.
 
 ```json
 {"type":"answer.delta","delta":"結論からいうと、"}
 ```
 
-全deltaの連結結果は`turn.completed.turn.answer`と完全一致しなければならない。
+The concatenation of all deltas must exactly match `turn.completed.turn.answer`.
 
 ### `turn.completed`
 
-成功時のterminal event。`turn`は既存`TurnResponse`と同じschemaで、既にSQLiteへcommit済み。
+The terminal success event contains a `turn` following the existing `TurnResponse` schema. SQLite has already committed the turn.
 
 ```json
 {
@@ -132,7 +132,7 @@ Verifier確定後の本文だけを順番に送る。
 
 ### `run.failed`
 
-失敗または中止時のterminal event。不完全なturnは保存しない。
+The terminal event for failure or cancellation. Incomplete turns are discarded.
 
 ```json
 {
@@ -143,31 +143,29 @@ Verifier確定後の本文だけを順番に送る。
 }
 ```
 
-`code`: `cancelled`, `timeout`, `provider_error`, `tool_error`, `invalid_stream`, `internal_error`
+Allowed `code` values are `cancelled`, `timeout`, `provider_error`, `tool_error`, `invalid_stream` and `internal_error`.
 
 ## Ordering rules
 
-1. 最初は必ず`run.accepted`。
-2. `assistant.preface`を送る場合は2件目かつ最初の`stage.updated`より前とする。
-3. `answer.delta`はverification completedより後だけ。
-4. terminal eventは`turn.completed`または`run.failed`のどちらか一つ。
-5. terminal event後のlineは無視し、contract violationとして記録する。
-6. `turn.completed`前に通信が切れた場合、clientはpartial answerを破棄する。
+1. Always begin with `run.accepted`.
+2. If present, `assistant.preface` must come second, before the first `stage.updated`.
+3. Send `answer.delta` only after verification completes.
+4. Send exactly one terminal event, either `turn.completed` or `run.failed`.
+5. Ignore lines after termination and record a contract violation.
+6. If the connection closes before `turn.completed`, the client discards the partial answer.
 
 ## Event limits
 
-- `stage.updated`と`source.discovered`は合計64件までとする。
-- 重複除去後の`source.discovered`は20件までとする。
-- `answer.delta`は回答長に応じて分割幅を広げ、最大16件とする。
-- `run.accepted`、`assistant.preface`、`answer.delta`、terminal eventは進行eventの上限へ含めない。
-- 上限到達を理由に回答deltaまたはterminal eventを破棄してはならない。
+- At most 64 `stage.updated` and `source.discovered` events combined.
+- At most 20 distinct `source.discovered` events after deduplication.
+- At most 16 `answer.delta` events. Increase fragment size for longer answers.
+- Exclude `run.accepted`, `assistant.preface`, `answer.delta` and terminal events from the progress count.
+- Never discard a delta or terminal event because progress reached its limit.
 
 ## Cancellation
 
-FrontendはFetchへAbortSignalを渡す。利用者中止または画面破棄でabortし、受信済みdeltaは確定回答として
-残さない。serverはdisconnectを検知し、次の安全な処理境界でrunを中止してDB保存を行わない。
+The frontend passes an AbortSignal to Fetch and aborts on user cancellation or view disposal. It discards received deltas as provisional. The server detects disconnection and stops at the next safe processing boundary without saving the run to the database.
 
 ## Cache and proxy headers
 
-stream responseは`Cache-Control: no-store`を付ける。localhost運用でも、bufferingでeventがまとめて届く
-構成を避ける。共有環境のproxy対応は本featureの対象外。
+Set `Cache-Control: no-store` on streams. Avoid buffering that releases events in batches even on localhost. Shared-environment proxies are outside this feature’s scope.

@@ -1,24 +1,20 @@
-# 初回実行・運用
+# Setup and operation
 
-[English](../../README.md#ask-a-question-about-public-documents)
+[日本語](../ja/getting-started/quickstart.md) · [Documentation](../README.md)
 
-## 対象
+This guide covers downloading public documents, running the web application and managing local data. See the [architecture overview](../architecture/overview.md) for implementation details.
 
-公開資料を取得してWebアプリを起動する人と、ローカルデータを管理する開発者向けの手順です。
-内部の構成は[`../architecture/overview.md`](../architecture/overview.md)を参照してください。
-
-## 前提
+## Prerequisites
 
 - Python `>=3.13,<3.14`
 - [uv](https://docs.astral.sh/uv/)
-- Node.js `>=22.12.0`とnpm
-- OpenAI APIキー
-- デモ資料の取得と初回索引構築に使うインターネット接続
+- Node.js `>=22.12.0` and npm
+- An OpenAI API key
+- An internet connection to download the documents and build the initial index
 
-Node.js本体はPCへ導入したものを使います。画面側の依存パッケージは
-`frontend/node_modules/`へ入るため、グローバルインストールは不要です。
+Use the Node.js installation on your computer. npm installs the frontend dependencies in `frontend/node_modules/`. No global package installation is necessary.
 
-## 初回セットアップ
+## Initial setup
 
 ```bash
 uv sync --locked
@@ -27,35 +23,31 @@ cp .env.example .env
 uv run pre-commit install
 ```
 
-`.env`へ`OPENAI_API_KEY`を設定する。任意設定は次のとおり。
+Set `OPENAI_API_KEY` in the untracked `.env` file. The other settings are optional.
 
-| 変数 | 既定値 | 用途 |
+| Variable | Default | Purpose |
 | --- | --- | --- |
-| `OPENAI_MODEL` | `gpt-5.5` | 質問分析、ツール選択、回答検証、文脈補完 |
-| `OPENAI_CONVERSATION_MODEL` | `gpt-4o-mini` | 挨拶・使い方と資料調査の判定、調査前の短い受け答え |
-| `RAG_DEMO_CORPUS` | `digital-agency-guidelines` | 起動時に使う登録済み公開コーパス |
-| `RAG_DOCUMENT_ROOT` | `data/documents` | 公開資料と追加文書の保存先 |
-| `RAG_INDEX_ROOT` | `cache/vector-index` | NumPy検索索引の保存先 |
-| `RAG_CHAT_DB_PATH` | `data/app/public_chat_history.sqlite3` | 会話履歴DB |
-| `RAG_CHAT_RETENTION_DAYS` | `30` | 起動時に削除する最終更新日数。`0`で無効 |
-| `RAG_ANSWER_TIMEOUT_SECONDS` | `180` | 1質問の処理期限。provider呼び出し後の安全な境界で停止 |
+| `OPENAI_MODEL` | `gpt-5.5` | Query analysis, tool selection, answer verification and follow-up clarification |
+| `OPENAI_CONVERSATION_MODEL` | `gpt-4o-mini` | Distinguish greetings and usage questions from document research, and generate a short introduction before research |
+| `RAG_DEMO_CORPUS` | `digital-agency-guidelines` | Registered public collection selected at startup |
+| `RAG_DOCUMENT_ROOT` | `data/documents` | Public and additional local documents |
+| `RAG_INDEX_ROOT` | `cache/vector-index` | NumPy search index |
+| `RAG_CHAT_DB_PATH` | `data/app/public_chat_history.sqlite3` | Conversation database |
+| `RAG_CHAT_RETENTION_DAYS` | `30` | Remove conversations older than this many days since their last update at startup. Set to `0` to disable cleanup. |
+| `RAG_ANSWER_TIMEOUT_SECONDS` | `180` | Deadline per question. Processing stops at a safe point after a provider call. |
 
-相対パスはリポジトリのルートを基準に解決します。
-同じ変数をshellやCIで設定した場合は、`.env`より明示的な環境変数を優先します。
+The application resolves relative paths from the repository root. Explicit environment variables in your shell or CI take precedence over `.env`.
 
-## デモ資料と追加文書
+## Demo and local documents
 
 ```bash
 uv run python scripts/fetch_demo_corpus.py
 uv run python scripts/fetch_demo_corpus.py --verify-only
 ```
 
-取得仕様と利用条件は[`demo-corpus.md`](demo-corpus.md)を参照する。手元の文書を試す場合は、
-対応形式のファイルを`data/documents/user/`以下へ置き、バックエンドを再起動してください。
-資料が変わると検索索引を作り直します。シンボリックリンク、隠しファイル、Officeの一時ファイル、
-非対応形式は対象になりません。
+See [Public demo collections](demo-corpus.md) for download rules and terms of use. To include local documents, place supported files under `data/documents/user/` and restart the backend. The search index rebuilds when documents change. Discovery excludes symlinks, hidden files, temporary Office files and unsupported formats.
 
-GIFを使う場合は、取得と起動設定を同じIDへ揃えます。
+To use GIF, choose the same ID for the download and startup configuration.
 
 ```bash
 uv run python scripts/fetch_demo_corpus.py \
@@ -66,96 +58,79 @@ uv run python scripts/fetch_demo_corpus.py \
 RAG_DEMO_CORPUS=government-interoperability-framework
 ```
 
-コーパスは実行中に切り替わりません。`.env`を変更した後はバックエンドを再起動してください。
-初回は選択した資料用の索引を作るため、埋め込みAPIを利用します。
+Restart the backend after changing `.env`. The running process keeps its current collection. Building the index for the selected documents for the first time calls the embeddings API.
 
-## 起動
+## Start the application
 
-### まとめて起動する
+### Serve the built frontend and backend together
 
 ```bash
 npm --prefix frontend run build
 uv run uvicorn rag_app.web.api:app --host 127.0.0.1 --port 8000
 ```
 
-`http://127.0.0.1:8000`を開きます。起動状態は次のコマンドでも確認できます。
+Open [the local application](http://127.0.0.1:8000). To check startup status from a terminal, run
 
 ```bash
 curl -fsS http://127.0.0.1:8000/api/health
 ```
 
-質問を送ると、右側の「調査ログ」に現在の処理と方針・調査・判定・回答の4状態が表示されます。
-具体的な資料操作、その操作を選んだ理由、結果件数は高さを制限した時系列logへ追加され、参照資料の
-詳細は必要なときだけ開けます。Headerは固定され、Agentic RAG表記、資料一覧、稼働状態をscroll中も
-確認できます。中央には受付直後に質問に合わせた短い受け答えを段階表示し、右側で調査を続けます。
-事実を含む回答本文は検証完了後だけ段階表示し、処理中の送信ボタンは「中止する」に変わります。
-資料名や画面内の文書IDを質問へ書く必要はありません。文書検索では、質問内容を資料全体へ照合して
-候補を見つけてから、必要な資料だけを追加で調べます。
+After you submit a question, the right panel shows the current step and four stages covering planning, research, assessment and answering. A scrollable timeline lists each document operation, why the application selected it and the result count. Expand the sources for details. The fixed header keeps the Agentic RAG label, document catalog and service status visible.
 
-### 画面を開発しながら起動する
+The center panel gradually displays a short introduction tailored to the question while research continues on the right. The factual answer appears in stages once verification finishes. The submit button lets you cancel while processing is underway. You can ask without a file name or document ID. The search first checks the whole collection for candidates, then investigates only the relevant documents.
 
-ターミナル1:
+### Run the frontend in development mode
+
+Start the backend in one terminal.
 
 ```bash
 uv run uvicorn rag_app.web.api:app --host 127.0.0.1 --port 8000
 ```
 
-ターミナル2:
+Start the development server in a second terminal.
 
 ```bash
 npm --prefix frontend run dev
 ```
 
-Viteが表示したURLを開きます。通常は`http://127.0.0.1:5173`です。
+Open the URL Vite prints, usually `http://127.0.0.1:5173`.
 
-## 初回の検索索引作成
+## Building the initial search index
 
-完成した索引がない場合は、起動時に資料を分割し、その本文を埋め込みAPIへ送ります。
-ベクトル、分割した本文、公開メタデータは`cache/vector-index/`へ保存します。新しい索引は
-一時領域で完成させてから切り替えるため、途中で失敗しても直前の索引を残します。
+If there is no complete index at startup, the application splits the documents and sends the resulting text to the embeddings API. It stores vectors, passages and public metadata under `cache/vector-index/`. It builds the new index in a staging directory before switching over, so a failed build leaves the previous index available.
 
-資料、埋め込みモデル、文書分割方法、読み込み処理のいずれかが変わると索引を作り直します。
-初回起動前にAPIの利用上限と処理時間を確認してください。
+Changes to documents, embedding model, splitting rules or loaders trigger a rebuild. Check API usage limits and allow time for indexing before the first run. Embedding requests incur charges.
 
-## 会話履歴
+## Conversation history
 
-質問、検索用に補った質問、回答、参照元、処理方法、検証状態、資料の版をSQLiteへ保存します。
-内部ログ、検索本文、ツール引数、パス、画像、ベクトルは保存しません。ただし質問と回答は原文を
-含むため、DBを機密情報として扱い、秘密情報を入力しないでください。
+SQLite stores each original question, its expanded search query, the answer, references, route, verification status and document version. It excludes internal logs, retrieved passages, tool arguments, paths, images and vectors. Treat the database as sensitive because it contains the original questions and answers. Keep secrets out of your input.
 
-バックアップはバックエンド停止中、またはSQLiteのオンラインバックアップ機能を使って行います。
-1件の会話は画面の「この会話を削除」から削除できます。全件を消す場合は、バックエンド停止後に
-DBと同名の`-wal`、`-shm`も含めて削除してください。バックアップやディスク領域からの完全消去は
-保証しません。
+To back up the database, stop the backend first or use SQLite’s online backup facility. Use the conversation deletion control in the interface to delete a single conversation. To clear all conversations, stop the backend and delete the database together with its `-wal` and `-shm` sidecars. This procedure cannot guarantee erasure from backups or the underlying storage medium.
 
-資料版を切り替えた後の会話は通常一覧へ出ません。削除が必要な場合は
-`GET /api/v1/conversations?include_inactive=true`でIDを確認し、同じDELETE endpointを使います。
+After a snapshot change, the default list hides conversations from older snapshots. To delete one, look up its ID with `GET /api/v1/conversations?include_inactive=true` and use the same DELETE endpoint.
 
-## 評価
+## Evaluation
 
 ```bash
 uv run python scripts/evaluate_public_corpus.py
 ```
 
-現在の公開評価caseは`digital-agency-guidelines`用です。GIFを選んだ状態の回答品質はまだ評価していません。
-実行条件と判定方法は[`../../evals/public-corpus/README.md`](../../evals/public-corpus/README.md)、
-直近の要約は[`../project/evaluation.md`](../project/evaluation.md)を参照する。
+This command runs the original public answer suite for `digital-agency-guidelines`. GIF was outside that suite. The later 50-question benchmark includes both collections. See the [evaluation instructions](../../evals/public-corpus/README.md) for conditions and criteria and the [evaluation history](../project/evaluation.md) for results.
 
-## 困ったとき
+## Troubleshooting
 
-| 症状 | 確認 |
+| Symptom | What to check |
 | --- | --- |
-| `/api/health`が503 | `.env`、資料の取得記録、索引の書込権限を直してから再起動 |
-| チェックサム不一致 | 自動更新せず、公式ページとマニフェストを確認 |
-| 起動時に埋め込み処理が始まる | 資料または索引設定が変わった。`cache/vector-index/index-state.json`を確認 |
-| 画面が古いAPIへ接続する | `npm run build`後にブラウザのキャッシュを更新 |
-| 409 `busy` | 1問ずつ処理するため、前の回答が終わってから再送 |
-| 中止後もしばらく処理中になる | 同期API・ファイル処理の途中では強制停止せず、次の安全な境界で止まる |
-| 回答が表の記号のまま表示される | Frontendを再ビルドし、ブラウザのキャッシュを更新 |
+| `/api/health` returns 503 | Check `.env`, download receipts and index write permissions. Fix any problems and restart. |
+| Checksum mismatch | Compare the official page with the manifest before making any changes. |
+| Embedding requests at startup | The documents or index settings changed. Check `cache/vector-index/index-state.json`. |
+| The interface connects to an old API | Rebuild with `npm run build` and refresh the browser cache. |
+| 409 `busy` | The backend processes one question at a time. Wait for completion before resubmitting. |
+| Processing continues briefly after cancellation | A synchronous API call or file operation must reach the next safe stopping point. |
+| The answer displays raw table markup | Rebuild the frontend and refresh the browser cache. |
 
-ローカル利用の境界と外部送信内容は
-[`../architecture/data-boundary.md`](../architecture/data-boundary.md)を参照する。
+Review [local use and external transfers](../architecture/data-boundary.md) before processing documents.
 
-## データの再実行と復旧
+## Reruns and recovery
 
-保存結果の更新、部分失敗からの再実行、完了判定は [データ処理の実践手順](../development/data-engineering-practice.md) を参照する。
+See [Storage, reruns and recovery](../development/data-engineering-practice.md) for updating stored results, retrying partial failures and recognizing a complete result.

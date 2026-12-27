@@ -1,4 +1,6 @@
-# Specification Quality Checklist: 検索品質の測定とHybrid Retrieval
+# Specification quality checklist for measuring retrieval and hybrid search
+
+[日本語](../../../docs/ja/specs/004-hybrid-retrieval/checklists/requirements.md) · [Documentation](../../../docs/README.md)
 
 **Purpose**: Validate specification completeness and quality before proceeding to planning
 
@@ -33,5 +35,5 @@
 
 ## Notes
 
-- 既存REST v1を維持し、検索方式の比較とローカル候補生成に範囲を限定した
-- Reranker、OCR、Verifier再生成は測定結果を根拠に別featureで判断する
+- Preserve REST v1 and limit the scope to retrieval comparisons and local candidate generation.
+- Use measurements to decide separately whether to add a reranker, OCR or verifier-driven regeneration.

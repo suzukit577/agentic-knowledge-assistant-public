@@ -30,8 +30,8 @@ def _turn_response(
         conversation_id=stored_turn.conversation_id,
         turn_id=stored_turn.turn_id,
         created_at=stored_turn.created_at,
-        # eventだけは今回のHTTP response限定。その他は永続化したturnを
-        # 正本にし、即時responseと再読込後の表示を一致させる
+        # 再読込後も同じ内容を表示できるよう、保存した stored_turn から回答を組み立てる
+        # 今回の応答だけに含める events は answer から取得する
         request_id=stored_turn.request_id,
         question=stored_turn.question,
         answer=stored_turn.answer,

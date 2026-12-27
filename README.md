@@ -1,6 +1,6 @@
 # Agentic Knowledge Assistant
 
-[日本語](docs/ja/README.md) · [Technical guide](docs/architecture/guide.md) · [Data and licensing](docs/getting-started/data.md) · [API](docs/architecture/api.md)
+[日本語](docs/ja/README.md) · [Documentation](docs/README.md) · [Technical guide](docs/architecture/guide.md) · [Data and licensing](docs/getting-started/data.md) · [API](docs/architecture/api.md)
 
 Which template should you use to write requirements? How do two government guidelines differ? Ask a question without knowing the file name. The application searches local documents, compares passages and calculates totals from tables. Each answer points to its sources. When the evidence falls short, the application can withhold an answer and explain what is missing. Check the cited passages before relying on a result.
 
@@ -60,7 +60,7 @@ I began developing this application as a participant in the [SIGNATE AI Engineer
 
 On December 19, 2026, I compared two versions on 50 Japanese questions about the Digital Agency’s guidelines and interoperability framework. Of the 45 questions the documents could answer, an automated judge found that 43 answers in the previous version and 45 in the final version covered the requested facts and had supporting citations. Both versions met the stricter wording and source checks on 40 questions. Both withheld a specific answer on the five questions the documents could not answer.
 
-Median response time fell from 19.1 to 17.4 seconds, but the 95th percentile rose from 116.6 to 144.1 seconds. An intermediate version timed out on one question. I used that result to change when the application retries a search, then reran the same questions. The judge used the same model as the assistant. These results apply to this test set. See the [benchmark instructions](evals/public-corpus/README.md) and [results and limitations](docs/project/evaluation.md), both in Japanese.
+Median response time fell from 19.1 to 17.4 seconds, but the 95th percentile rose from 116.6 to 144.1 seconds. An intermediate version timed out on one question. I used that result to change when the application retries a search, then reran the same questions. The judge used the same model as the assistant. These results apply to this test set. See the [benchmark instructions](evals/public-corpus/README.md) and [results and limitations](docs/project/evaluation.md).
 
 ## License
 

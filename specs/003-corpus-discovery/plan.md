@@ -1,4 +1,6 @@
-# Implementation Plan: 資料横断の発見と公開コーパス切替
+# Implementation plan for discovery and corpus selection
+
+[日本語](../../docs/ja/specs/003-corpus-discovery/plan.md) · [Documentation](../../docs/README.md)
 
 **Branch**: `003-corpus-discovery` | **Date**: 2026-10-05 | **Spec**: [spec.md](spec.md)
 
@@ -6,47 +8,43 @@
 
 ## Summary
 
-タイトルや文書IDの事前知識に依存する検索を改め、active workspace全体を対象にしたbounded semantic discoveryを検索Agentの最初の操作にする。既存のID限定検索は、発見後の深掘りとして残す。
+Start retrieval with bounded semantic discovery across the active workspace so questions can omit titles and document IDs. Retain ID-scoped search for closer inspection after discovery.
 
-評価前の追加incrementでは、資料名がないことだけを理由にPlannerが確認質問へ戻らないよう境界を明確にする。CSVとExcelはbounded profileを同じ索引へ含め、各表Agentが内容から候補IDを発見してから既存の決定的toolを使う。PowerPointは既存の`python-pptx`からslide profileを作り、任意の非構造化loaderへ依存しない。評価runnerはsuiteとactive corpusを照合し、期待未達を終了statusへ反映する。
+In the increment before evaluation, prevent the planner from requesting clarification solely because a title is missing. Add bounded CSV and Excel profiles to the same index. Table agents discover candidate IDs from content before using existing deterministic tools. Generate PowerPoint slide profiles with the existing `python-pptx` dependency without an optional unstructured loader. Match the evaluation suite to the active corpus and reflect missed expectations in the exit status.
 
-公開デモ資料は、固定allowlistの`CorpusRegistration`でmanifestと保存先を解決する。現行の標準ガイドラインを既定値として維持し、政府相互運用性フレームワーク（GIF 2.3）を別コーパスとして追加する。実行時には一方だけを選び、snapshot IDとindex fingerprintで混在を防ぐ。
+Use a fixed registry of `CorpusRegistration` values to resolve public manifests and storage. Keep the standard guidelines as default and add Government Interoperability Framework (GIF 2.3) as a separate choice. Select only one at runtime and prevent mixing through snapshot IDs and index fingerprints.
 
-## Technical Context
+## Technical context
 
-**Language/Version**: Python 3.13、TypeScript 5.9
+| Area | Plan |
+| --- | --- |
+| Languages | Python 3.13, TypeScript 5.9 |
+| Primary dependencies | FastAPI, LangChain Core/OpenAI, NumPy, React, Vite |
+| Storage | Untracked originals, NumPy vector index and SQLite history |
+| Testing | Python `unittest`, Vitest, TypeScript type checking, Vite build, pre-commit |
+| Target | Loopback web application on macOS or Linux |
+| Project type | Python backend and React frontend |
+| Performance | At most ten general passages or five table passages within agent limits. Complete downloads within fixed size limits. |
+| Constraints | Local-first, one user, read-only tools, no disclosure of originals or paths, no external web evidence and no live switching |
+| Scale | One active demo corpus plus optional user documents. Keep exact vector search at current scale. |
 
-**Primary Dependencies**: FastAPI、LangChain Core/OpenAI、NumPy、React、Vite
+## Constitution check
 
-**Storage**: Git管理外の原本文書、NumPy vector index、SQLite会話履歴
+All checks passed.
 
-**Testing**: Python `unittest`、Vitest、TypeScript typecheck、Vite build、pre-commit
+- **Evidence** Search only the active snapshot’s index. External knowledge cannot serve as evidence.
+- **Secrets** Send internal IDs and required passages to the model without paths.
+- **Specification first** Finalize the specification, research, model and contracts before implementation.
+- **Agent limits** Retain existing action and replan budgets. Cap discovery at ten results.
+- **Reproducibility** Pin URL, size, SHA-256 and archive policy in the manifest.
+- **Publication** Record the current PDL1.0 and GIF distribution’s CC0 attribution separately. Exclude originals from Git.
+- **Documentation** Keep procedures in getting-started, design decisions in architecture and plans in specifications and the roadmap.
 
-**Target Platform**: macOS/Linux上のloopback Web application
+The post-design review found no exceptions. The design adds no arbitrary paths, external search, unbounded agents or unpinned downloads.
 
-**Project Type**: Python backend + React frontend
+## Project structure
 
-**Performance Goals**: 全体発見は最大10 chunk、表資料発見は最大5 chunk、既存のAgent上限内。コーパス取得は固定容量上限内で完了する。
-
-**Constraints**: local-first、単一利用者、read-only tool、原本/path非公開、外部Webを回答根拠にしない、1 process中のhot-swapなし
-
-**Scale/Scope**: 1 active demo corpus + 任意のlocal user documents。現行規模のexact vector searchを維持する。
-
-## Constitution Check
-
-- **根拠境界**: discoveryはactive snapshot内の索引だけを検索し、外部知識を回答根拠にしない。Pass。
-- **秘密情報境界**: LLMへpathを渡さず、内部IDと必要なchunkだけを渡す。Pass。
-- **仕様先行**: 本spec、research、data model、contractsを実装前に確定する。Pass。
-- **Agent上限**: 既存action/replan上限を変更せず、discovery resultを最大10件にする。Pass。
-- **再現性**: URL、size、SHA-256、archive policyをmanifestへ固定する。Pass。
-- **公開可能性**: 現行PDL1.0とGIF配布物内CC0の出典を分離して記録し、原本はGitへ含めない。Pass。
-- **文書責務**: 利用手順はgetting-started、設計判断はarchitecture、計画はspecとroadmapへ反映する。Pass。
-
-設計後の再確認でも例外はない。新しい任意path、外部検索、無制限Agent、未固定downloadは導入しない。
-
-## Project Structure
-
-### Documentation (this feature)
+### Documentation for this feature
 
 ```text
 specs/003-corpus-discovery/
@@ -59,7 +57,7 @@ specs/003-corpus-discovery/
 └── tasks.md
 ```
 
-### Source Code (repository root)
+### Source code from the repository root
 
 ```text
 config/
@@ -94,8 +92,8 @@ docs/getting-started/
 └── demo-corpus.md
 ```
 
-**Structure Decision**: 現行のPython backendとReact frontend構造を維持する。REST wire APIは変更しない。表資料の発見は形式別計算toolへ重複実装せず、共通のread-only discovery moduleへ置く。`corpus_registry.py`は設定解決だけを担当し、取得・manifest検証・workspace discoveryとは分離する。
+Keep the Python backend, React frontend and REST wire API intact. A shared read-only module handles tabular discovery, avoiding duplicate logic in format-specific calculation tools. Limit `corpus_registry.py` to resolving settings. Keep downloads, manifest validation and workspace discovery separate.
 
-## Complexity Tracking
+## Complexity tracking
 
-該当なし。
+No exceptions.

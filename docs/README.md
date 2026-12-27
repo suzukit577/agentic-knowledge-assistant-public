@@ -1,49 +1,50 @@
-# ドキュメント案内
+# Documentation
 
-[English overview](../README.md) · [Technical guide](architecture/guide.md) · [Local API](architecture/api.md) · [Data and storage](getting-started/data.md) · [日本語版README](ja/README.md)
+[日本語](ja/index.md) · [Project overview](../README.md) · [Technical guide](architecture/guide.md) · [Local API](architecture/api.md) · [Data and storage](getting-started/data.md)
 
-## 読者別の入口
+## Where to start
 
-| 目的 | 最初に読む文書 |
+| Goal | Read first |
 | --- | --- |
-| 資料の検索から回答の検証まで、各段階で何を調べるかを確認する | [主題と検証の流れ](project/story.md) |
-| ローカルで試す | [初回実行・運用](getting-started/quickstart.md) |
-| デモ資料の出典と利用条件を確認する | [公開デモ資料](getting-started/demo-corpus.md) |
-| システム構成を理解する | [アーキテクチャ](architecture/overview.md) |
-| APIクライアントを実装する | [REST API v1](architecture/rest-api.md) |
-| 保存・外部送信の境界を確認する | [データ境界](architecture/data-boundary.md) |
-| 変更を加える | [開発規約](development/contributing.md) |
-| SQLiteを変更する | [SQLコーディング規約](development/sql-style.md) |
-| 検証結果を確認する | [品質ゲート](development/quality-gates.md) |
-| 回答品質を確認する | [公開コーパス評価](project/evaluation.md) |
-| 開発の変遷を確認する | [開発履歴](history/project-history.md) |
-| 次の開発候補を確認する | [ロードマップ](project/roadmap.md) |
-| 同梱した第三者成果物の条件を確認する | [Third-party notices](../THIRD_PARTY_NOTICES.md) |
+| Trace how the application finds documents and verifies an answer | [Research questions and tests](project/story.md) |
+| Run the application locally | [Setup and operation](getting-started/quickstart.md) |
+| Check the origins and terms of the demo documents | [Public demo collections](getting-started/demo-corpus.md) and [manifests](../config/README.md) |
+| Understand the system | [Architecture](architecture/overview.md) |
+| Implement an API client | [REST API v1](architecture/rest-api.md) |
+| Check what the application stores and sends | [Data handling](architecture/data-boundary.md) |
+| Make changes | [Contributing](development/contributing.md) |
+| Modify SQLite access | [SQL conventions](development/sql-style.md) |
+| Check test and audit results | [Quality gates](development/quality-gates.md) |
+| Assess answer quality | [Benchmark instructions](../evals/public-corpus/README.md) and [evaluation results](project/evaluation.md) |
+| Follow the development history | [Milestones](history/project-history.md) and [pre-migration checks](history/pre-public-migration-baseline.md) |
+| See what may change next | [Roadmap](project/roadmap.md) |
+| Review the terms for bundled third-party work | [Third-party notices](../THIRD_PARTY_NOTICES.md) |
 
-## 文書の責務
+## Where to document a change
 
-| ディレクトリ | 内容 | 書かない内容 |
+| Directory | Include | Leave out |
 | --- | --- | --- |
-| `getting-started/` | 実行・運用・データ取得 | 内部クラスの逐次説明 |
-| `architecture/` | 現在の設計、API契約、データの流れ | 将来案、実行手順の重複 |
-| `development/` | 変更規約、品質ゲート、セキュリティ | 宣伝文や根拠のない保証表現 |
-| `project/` | 評価結果、制約、今後の計画 | 未検証事項を実績として記載 |
-| `history/` | 現行仕様ではない移行記録 | 現行手順 |
+| `getting-started/` | Setup, operation and data acquisition | Class-by-class implementation notes |
+| `architecture/` | Current design, API contracts and data flow | Proposals and repeated setup instructions |
+| `development/` | Change procedures, quality gates and security | Promotional claims and unsupported guarantees |
+| `project/` | Evaluations, limitations and plans | Claims that unverified work is complete |
+| `history/` | Records of earlier migrations | Current operating instructions |
 
-READMEは入口、各ディレクトリの文書は詳細の正本とする。同じ手順や数値を複数箇所へ長く
-複製せず、正本へリンクする。構成変更時の更新規則は
-[開発規約](development/contributing.md#文書更新のルール)を参照する。
+Use the root README to direct readers to these guides. Link to the page that describes a procedure or reports a measurement. See [Updating documentation](development/contributing.md#updating-documentation) when changing the layout.
 
-## 仕様文書
+The [Japanese index](ja/index.md) links to the Japanese versions. The project README is at [docs/ja/README.md](ja/README.md). Guides follow the same structure under `docs/ja/`, and the configuration, evaluation and specification pages mirror their repository paths under that directory.
 
-実装済み機能の受入条件と設計判断は[`specs/`](../specs/)に残す。公開版の
-公開資料への移行は[`specs/001-public-agentic-rag/`](../specs/001-public-agentic-rag/)、
-ストリーミングとReActは
-[`specs/002-streaming-agent-experience/`](../specs/002-streaming-agent-experience/)、資料名に依存しない検索と
-公開コーパス切替は[`specs/003-corpus-discovery/`](../specs/003-corpus-discovery/)、検索品質評価と
-Hybrid Retrievalは[`specs/004-hybrid-retrieval/`](../specs/004-hybrid-retrieval/)が正本である。
-仕様は利用者向け手順の代わりではないため、実行方法は`getting-started/`を正本とする。
+## Feature specifications
 
-## データ処理の実践
+The [feature directories](../specs/) record acceptance criteria and design decisions. Start with the specification for the relevant feature.
 
-[保存・再実行・復旧の手順](development/data-engineering-practice.md)から、対象の契約と合成入力による検証へ進む。
+- [001. Migration to public sources](../specs/001-public-agentic-rag/spec.md)
+- [002. Streaming and ReAct](../specs/002-streaming-agent-experience/spec.md)
+- [003. Discovery without file names and switching public collections](../specs/003-corpus-discovery/spec.md)
+- [004. Retrieval evaluation and hybrid search](../specs/004-hybrid-retrieval/spec.md)
+
+For current operating instructions, use [Setup and operation](getting-started/quickstart.md).
+
+## Data processing
+
+[Storage, reruns and recovery](development/data-engineering-practice.md) describes the contracts to check and how to test them with synthetic inputs.

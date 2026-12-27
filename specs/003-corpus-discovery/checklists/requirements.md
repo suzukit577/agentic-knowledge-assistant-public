@@ -1,33 +1,36 @@
-# Specification Quality Checklist: 資料横断の発見と公開コーパス切替
+# Specification quality checklist for discovery and corpus selection
 
-**Purpose**: 実装計画へ進む前に、仕様の完全性と品質を確認する。
+[日本語](../../../docs/ja/specs/003-corpus-discovery/checklists/requirements.md) · [Documentation](../../../docs/README.md)
+
+Review completeness and quality before planning.
+
 **Created**: 2026-10-05
 **Feature**: [spec.md](../spec.md)
 
-## Content Quality
+## Content quality
 
-- [x] 実装方法ではなく利用者価値を中心に記述している
-- [x] 非技術読者にも主要な利用場面と期待結果が分かる
-- [x] 必須sectionをすべて記載している
+- [x] The specification focuses on what users need.
+- [x] Nontechnical readers can understand the main scenarios and expected results.
+- [x] All required sections are present.
 
-## Requirement Completeness
+## Requirement completeness
 
-- [x] 未解決の`NEEDS CLARIFICATION`がない
-- [x] Requirementが検証可能で曖昧でない
-- [x] 成功条件が測定可能である
-- [x] 成功条件が特定frameworkの内部実装だけに依存しない
-- [x] Acceptance scenarioが主要flowを覆っている
-- [x] Edge caseを記載している
-- [x] Scope boundaryとassumptionを記載している
-- [x] Dependencyと既存contractの維持条件を記載している
+- [x] No unresolved `NEEDS CLARIFICATION` markers remain.
+- [x] Requirements are testable and unambiguous.
+- [x] Success criteria are measurable.
+- [x] Success criteria are independent of any one framework’s internals.
+- [x] Acceptance scenarios cover major flows.
+- [x] Edge cases are described.
+- [x] Scope and assumptions are clear.
+- [x] Dependencies and conditions for preserving existing contracts are explicit.
 
-## Feature Readiness
+## Feature readiness
 
-- [x] 各functional requirementにacceptance scenarioまたはsuccess criterionが対応する
-- [x] User storyが一次利用flowを覆っている
-- [x] Measurable outcomeを満たす形でtest可能である
-- [x] Spec内に未確定の実装詳細を持ち込んでいない
+- [x] Each functional requirement has an acceptance scenario or success criterion.
+- [x] User stories cover primary usage flows.
+- [x] Tests can establish the measurable outcomes.
+- [x] The specification avoids unresolved implementation details.
 
 ## Notes
 
-- 2026-10-05に評価前incrementを含めて全項目を再確認。Clarificationを要する未確定事項はない。
+All items were rechecked on 2026-10-05, including the increment before evaluation. No questions requiring clarification remained.

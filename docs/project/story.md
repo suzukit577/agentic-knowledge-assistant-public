@@ -1,41 +1,43 @@
-# 主題と検証の流れ
+# Research questions and tests
 
-更新日: 2026-12-19
+[日本語](../ja/project/story.md) · [Documentation](../README.md)
 
-質問に答えるまでに、どの文書を探し、どこを読み、何を根拠にしたかを検証します。処理の仕様は[アーキテクチャ](../architecture/overview.md)と各仕様書、実測値は[公開コーパス評価](evaluation.md)、進捗は[ロードマップ](roadmap.md#主題に沿った検証順と完了条件)で確認できます。
+Updated 2026-12-19
 
-## 中心の問い
+To evaluate an answer, trace which documents the application searched, which passages it read and what supported each claim. The [architecture](../architecture/overview.md) and feature specifications describe the processing steps. The [evaluation history](evaluation.md) gives measurements and the [roadmap](roadmap.md#evaluation-order-and-completion-criteria) tracks progress.
 
-資料名を指定しなくても、質問に答えるための情報を複数の形式の文書から見つけられるか。見つけた根拠で答えられる範囲と、答えを保留すべき範囲をどこまで正確に区別できるか。
+## Central questions
 
-利用者が文書IDや検索方法を知らない場合を想定します。必要な文書と該当箇所を探し、数値や条件を調べ、回答の各主張と出典を照合します。回答するかどうかの判断まで含めて評価します。
+Can the assistant find the information needed to answer a question across multiple document formats when the user gives no file name? How accurately can it distinguish what the evidence supports from what it should leave unanswered?
 
-## 説明の流れ
+Assume that users know neither the document IDs nor how to search. The assistant must find relevant documents and passages, check values and conditions, and match claims to sources. The evaluation also tests the decision to answer.
 
-| 段階 | 確かめること | 現在の方法と限界 | 次に必要な確認 |
+## What to check at each stage
+
+| Stage | Question | Method and limits | Next check |
 | --- | --- | --- | --- |
-| 1. 資料の発見 | 資料名を知らずに必要な文書へ到達できるか | active snapshot全体の検索と、表・スライドを含む文書profile。文書IDが見つかっただけでは根拠取得の成功としません | 該当文書の中から、回答に必要な箇所を取得します |
-| 2. 根拠の取得 | 検索結果に必要な事実と条件が含まれるか | Hybrid Retrievalとchunk coverage。順位・必要語の一致と意味的な支持を区別します | 表の数値、前後の条件、複数資料の対応を確かめます |
-| 3. 確認と追加調査 | 検索だけでは足りない処理を選べるか | 読み取り専用の表分析・計算・比較と、上限付きの再調査。行動数の増加を改善とはみなしません | 取得した根拠で回答の各主張を支えられるか判定します |
-| 4. 回答と保留 | 答えがあるときは答え、根拠不足を明示できるか | claim-source検証、回答保留、参照箇所。参照元の表示だけで本文の正しさを保証しません | 根拠、途中状態、失敗を後から確認できるようにします |
-| 5. 再現と利用者の確認 | どの資料版で何を確認したか追えるか | snapshot、index、実行条件、検証済み回答の表示。進捗表示の検査と回答品質の評価を分けます | 失敗箇所を分類し、次に変える処理を絞ります |
+| 1. Document discovery | Can the assistant reach the right documents without their names? | Search the active snapshot and profiles, including tables and slides. Finding a document ID alone does not establish that the evidence was retrieved. | Find the relevant passages in those documents. |
+| 2. Evidence retrieval | Do the results include the facts and conditions needed? | Measure hybrid search and passage coverage. Ranking and required-term matches are distinct from semantic support. | Check table values, surrounding conditions and relationships across documents. |
+| 3. Checks and follow-up research | Can the assistant select operations beyond search? | Use read-only table analysis, calculation, comparison and bounded follow-up research. More actions alone do not indicate improvement. | Check whether the evidence supports each claim. |
+| 4. Answering and abstaining | Does the assistant answer when possible and flag missing evidence? | Match claims to sources and inspect abstentions and locators. A citation alone cannot guarantee accuracy. | Make evidence, intermediate states and failures available for review. |
+| 5. Reproduction and user review | Can a reader trace what the application checked and which version it used? | Track the snapshot, index, run conditions and display of verified answers. Test progress reporting separately from answer quality. | Classify failures and narrow the next change. |
 
-2026年12月18日にデジタル庁の標準ガイドラインで検索と回答を評価し、翌19日に別の設問と政府相互運用性フレームワークを加えて比較しました。画面や単体テストの結果は[品質ゲート](../development/quality-gates.md)に、資料の取得順位と回答の判定結果は[公開コーパス評価](evaluation.md)に記録しています。
+On December 18, 2026, the project evaluated retrieval and answers against the Digital Agency’s standard guidelines. The comparison on December 19 added new questions and the Government Interoperability Framework. See [quality gates](../development/quality-gates.md) for interface and unit tests and [evaluation results](evaluation.md) for retrieval ranks and answer grades.
 
-## 評価から次の変更を選ぶ
+## Selecting the next change
 
-検索では、重みの調整に使う質問と評価に使う質問を分けます。必要な資料の順位、複数の資料を取得できたか、根拠を含む箇所まで見つかったかを測ります。回答では、必要な事実を含むか、各主張に出典があるか、適切に回答を保留したかを確認します。根拠が見つからなかった場合と、根拠があっても回答を誤った場合を区別します。件数と判定条件は[評価結果](evaluation.md)と[評価用の設問](../../evals/public-corpus/README.md)に記載しています。
+Use separate questions for tuning weights and evaluating retrieval. Measure where required documents rank, whether the search finds all requested documents and whether it reaches the relevant passages. For answers, check required facts, support for each claim and appropriate abstention. Distinguish missing evidence from incorrect answers despite available evidence. See [results](evaluation.md) and [evaluation cases](../../evals/public-corpus/README.md) for counts and criteria.
 
-比較するときは資料の版、質問、モデル、プロンプト、検索設定をそろえ、調べたい処理だけを変えます。失敗の原因に応じて、文書の分割方法、検索結果の並べ替え、関連度の閾値、ツールの選択を見直します。調整に使った質問で結果が改善しても、初めて見る質問で同じ性能が得られるとは限りません。
+Hold the document version, questions, model, prompt and search settings constant except for the operation under study. Depending on the failure, reconsider splitting, reranking, relevance thresholds or tool selection. Better results on tuning questions may not extend to unseen questions.
 
-回答を保留する回数が増えても、安全性が向上したとは限りません。資料に答えがあるのに保留した件数と、答えのない質問に回答した件数を分けて集計しました。処理時間は質問ごとに記録しました。12月19日の評価では、APIが返したトークン数から回答と採点の料金を見積もりました。呼び出し回数と実際の請求額は未確認です。
+More abstentions alone do not establish better safety. The project counted unnecessary abstentions on answerable questions separately from answers to unanswerable questions. It recorded latency per question. The December 19 evaluation estimated answering and grading costs from token counts returned by the API. Call counts and actual invoices remain unverified.
 
-## 技術とデータの役割
+## Roles of the components and data
 
-検索で候補を絞り、専門ツールで原本の確認や計算を行います。情報が足りなければエージェントが追加で調査し、Verifierが回答の各主張と根拠を照合します。画面から調査の進み具合と参照元を確認できます。SQLiteに保存した会話履歴は、追加の質問の文脈を補うために使います。過去の回答を新しい事実の根拠にはしません。
+Search narrows the candidates. Specialist tools inspect the originals or perform calculations. The agent investigates further if necessary, and the verifier compares each claim with the evidence. Users can inspect progress and references in the interface. Conversation history in SQLite helps resolve follow-ups. Previous answers cannot establish new facts.
 
-デモでは[デジタル庁の公式資料](../getting-started/demo-corpus.md)を使い、版と利用条件を明記します。[ロードマップ](roadmap.md#公開資料を使う方針と残存データの整理)に、公開版に含める資料の範囲と旧資料に関する確認事項をまとめています。利用者は1人、接続はループバック、ツールは読み取り専用とし、[外部に送信するデータの範囲](../architecture/data-boundary.md)を守ります。複数人での利用、知識グラフ、任意のコードの実行などは、失敗の分析から必要性が分かった場合に検討します。
+The demo identifies the versions and terms of the [official Digital Agency materials](../getting-started/demo-corpus.md). The [roadmap](roadmap.md#public-documents-and-remaining-data) covers which documents the public version includes and what still needs review from earlier work. The application serves one user over loopback, uses read-only tools and limits [external transfers](../architecture/data-boundary.md). Consider multiple users, a knowledge graph or arbitrary code execution only if failure analysis establishes a need.
 
-## 本編の完成条件
+## Completion criteria
 
-必要な根拠へ到達できる条件、回答と保留を誤る条件、追加処理の効果と費用を、固定した入力と実行条件から説明できることを完成条件にします。全質問への回答や全候補技術の採用は要求しません。固定した設問での比較結果と、未使用の質問や別の資料群で今後確認する点を区別します。
+With fixed inputs and run conditions, explain when the system reaches the evidence, when it answers or abstains incorrectly, and what extra processing contributes and costs. Completion requires neither answering every question nor adopting every candidate technology. Keep results from fixed comparisons separate from pending tests on unseen questions and other collections.

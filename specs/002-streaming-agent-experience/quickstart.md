@@ -1,14 +1,16 @@
-# Validation Quickstart: Streaming Agent Experience
+# Validating the streaming agent experience
 
-## 前提
+[日本語](../../docs/ja/specs/002-streaming-agent-experience/quickstart.md) · [Documentation](../../docs/README.md)
 
-- [公開デモ資料](../../docs/getting-started/demo-corpus.md)を取得済み
-- `.env`へ`OPENAI_API_KEY`を設定済み
-- Python/Frontend dependencyをlockfileどおり同期済み
+## Prerequisites
 
-このガイドは、現行stream実装の受入確認と今後の回帰確認に使う。
+- Download the [public demo documents](../../docs/getting-started/demo-corpus.md).
+- Set `OPENAI_API_KEY` in `.env`.
+- Sync Python and frontend dependencies using their lockfiles.
 
-## 1. 自動検証
+Use this guide for acceptance checks and regression tests of the streaming implementation.
+
+## 1. Automated checks
 
 ```sh
 uv run python -m unittest discover -s tests -v
@@ -19,103 +21,101 @@ uv run pre-commit run --all-files
 git diff --check
 ```
 
-次を確認する。
+Verify the following behaviors.
 
-- stream eventがsequence順で、最初とterminal eventが一つずつある。
-- 資料調査ではmodel生成の`assistant.preface`が最初のaction前に1件だけ届き、資料上の事実を含まない。
-- 挨拶・機能・使い方では`assistant.preface`を省略し、固定回答表ではない自然な確定回答を返す。
-- 短い受け答えも段階表示され、動きを減らす設定では全文を即時表示する。
-- 同じHTTP chunkに複数の`answer.delta`が含まれても描画を挟み、24文字を超える回答では複数の部分表示を確認できる。
-- 未知type、壊れたJSON、途中切断でpartial answerを確定しない。
-- ReActは一回一action、tool allowlist、action/replan budgetを守る。
-- ReActの操作名と選択理由は具体的な固定語彙で表示され、未知tool名や自由文reasonを含まない。
-- 同一actionの反復を止め、根拠不足では確認質問またはfallbackへ進む。
-- `answer.delta`はVerifier完了後だけで、連結結果が保存済みturnと一致する。
-- raw path、tool arguments、evidence content、例外本文がHTTPとSQLiteへ出ない。
+- Events arrive in sequence with exactly one initial and one terminal event.
+- Research emits one model-generated `assistant.preface` before the first action. It contains no document facts.
+- Greetings and questions about features or usage skip `assistant.preface` and receive natural final responses without a canned answer table.
+- The introduction appears progressively, or immediately in full with reduced motion.
+- The client renders between `answer.delta` events even in a single HTTP chunk. Answers over 24 characters show multiple partial states.
+- Unknown types, malformed JSON and interrupted streams cannot finalize partial answers.
+- ReAct enforces one action at a time, an allowed tool set and action and replan budgets.
+- Operation names and reasons use concrete predefined wording. They exclude unknown tool names and free-form explanations.
+- Repeated identical actions stop. Insufficient evidence leads to clarification or fallback.
+- `answer.delta` follows verification only. Concatenated text matches the saved turn.
+- Raw paths, tool arguments, evidence text and raw exceptions stay out of HTTP and SQLite.
 
-## 2. ServerとFrontend
+## 2. Server and frontend
 
-Terminal 1:
+Start the server in one terminal.
 
 ```sh
 uv run uvicorn rag_app.web.api:app --host 127.0.0.1 --port 8000
 ```
 
-Terminal 2:
+Start the frontend in another terminal.
 
 ```sh
 npm --prefix frontend run dev
 ```
 
-BrowserでViteが表示したlocalhost URLを開く。
+Open the localhost URL printed by Vite.
 
 ## 3. Browser scenarios
 
-### 単純な記載確認
+### Simple fact lookup
 
-一つの資料で答えられる質問を送る。
+Ask a question one document can answer.
 
-- 1秒程度で受付または計画表示が出る。
-- 中央へ短い受け答えが先に表示され、その後も右側で調査が進む。
-- 右カラムは計画、資料確認、根拠確認の順に、具体的な操作と結果件数を箇条書きで追加する。
-- 各操作には「何をしたか」と、必要な場合の「理由」が分かれて表示される。
-- 不要な再調査を行わない。
-- 回答は結論から始まり、参照元が表示される。
-- 根拠確認後の回答本文が一度に置き換わらず、順次表示される。
-- 調査前の短い受け答え、途中回答、確定回答、箇条書き、表の本文font sizeが揃う。
+- Acceptance or planning appears within about one second.
+- A short introduction appears in the center while research continues on the right.
+- The right panel adds bullets for planning, document inspection and evidence checks in sequence, with operations and result counts.
+- Each operation separates what happened from its reason when one is needed.
+- The application avoids unnecessary repeat research.
+- The answer leads with the conclusion and displays references.
+- After verification, the answer appears progressively.
+- The introduction, partial and final answers, lists and tables use the same body font size.
 
-### 複数資料の比較
+### Comparing documents
 
-二つの資料の役割や記載を比較する質問を送る。
+Ask how the roles or contents of two documents compare.
 
-- 複数資料を確認したことが右カラムで分かる。
-- observationが不足なら検索観点を変えた再調査が最大2回以内で表示される。
-- 比較軸を揃えた回答になり、sourceが主張へ対応する。
+- The right panel shows that the assistant inspected several documents.
+- If the observation is insufficient, the panel shows at most two replans using different search perspectives.
+- The answer compares the same dimensions across documents and ties sources to claims.
 
-### 曖昧な追質問
+### Ambiguous follow-up
 
-複数候補がある会話で「それはどう違う？」と質問する。
+Ask “それはどう違う？” (“How does that differ?”) in a conversation with multiple possible referents.
 
-- 一意に補えない場合は一つの自然な確認質問を返す。
-- 推測した資料で調査を開始しない。
+- If the reference is ambiguous, the application asks one natural clarification question.
+- It avoids starting research on a guessed document.
 
-### 中止
+### Cancellation
 
-長い調査を開始し、送信buttonから「中止」を選ぶ。
+Start a long investigation and use the submit button’s cancellation action.
 
-- 画面が中止状態へ変わり、その後のeventを誤って追加しない。
-- 不完全なassistant turnが会話履歴へ残らない。
-- 次の質問を送信できる。
+- The interface reflects cancellation and ignores subsequent events from that run.
+- History contains no incomplete assistant turn.
+- You can submit the next question.
 
-### 狭い画面
+### Narrow screen
 
-viewportを390pxにする。
+Use a 390px viewport.
 
-- 横方向のscrollが発生しない。
-- Agent activityは開閉可能な補助表示から確認できる。
-- 会話と中止buttonを常に操作できる。
-- 上部のアプリheaderと会話タイトルが固定され、現在の会話を見失わない。
-- 「業務文書アシスタント」の右側にAgentic RAGの補助表記が見える。
-- 固定headerの資料buttonと件数が重ならず、右カラムに同じbuttonが重複しない。
+- No horizontal scrolling occurs.
+- Agent activity is accessible in a collapsible secondary view.
+- The conversation and cancel control remain usable.
+- The application header and conversation title stay fixed so the current conversation remains identifiable.
+- The Agentic RAG label appears to the right of “業務文書アシスタント” in the interface specified here.
+- The fixed header’s document button and count do not overlap. The right panel omits a duplicate button.
 
 ## 4. Quality evaluation
 
-固定したsnapshot、model、prompt/index version、Git revisionを記録して公開評価を実行する。
+Run the public evaluation and record the fixed snapshot, model, prompt and index versions and Git revision.
 
-- 回答可能caseの85%以上で期待sourceと必須内容を満たす。
-- 回答不能caseのunsupported concrete claimを0件にする。
-- 「結論が先」「不要な前置きなし」「質問に合う長さ」「次の行動が分かる」の4項目を、代表質問の
-  80%以上で満たす。
-- fixed Router版との比較で、再調査によって改善したcaseと、latency/costが増えたcaseを分けて記録する。
+- At least 85% of answerable cases meet expected-source and required-content criteria.
+- Unanswerable cases receive zero unsupported concrete claims.
+- At least 80% of representative questions meet four criteria. Lead with the conclusion, omit unnecessary introductions, match the length to the question and make the next action clear.
+- When comparing with the fixed router, distinguish cases improved by further research from cases with higher latency or cost.
 
-## 5. Data boundary inspection
+## 5. Inspect the data boundary
 
-Browser network panelと自動testのfixtureで、stream lineに次が含まれないことを確認する。
+Use the browser network panel and automated fixtures to check that stream lines exclude all of the following.
 
-- 絶対・相対ファイルpath
-- raw document chunk、tool arguments、内部prompt
-- provider/toolの例外本文
-- API key、`.env`値、ReActのreasoning text
+- Absolute and relative file paths
+- Raw document passages, tool arguments and internal prompts
+- Provider and tool exception text
+- API keys, `.env` values and ReAct reasoning text
 
-仕様上のevent形式は[streaming-turns.md](contracts/streaming-turns.md)、状態と保存境界は
-[data-model.md](data-model.md)を参照する。
+See [streaming-turns.md](contracts/streaming-turns.md) for event formats and [data-model.md](data-model.md) for state and storage boundaries.

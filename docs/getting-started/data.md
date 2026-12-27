@@ -1,6 +1,6 @@
 # Documents, costs and local storage
 
-[English overview](../../README.md) · [資料の取得と利用条件](demo-corpus.md) · [初回実行と運用](quickstart.md) · [送信・保存の詳細](../architecture/data-boundary.md)
+[English overview](../../README.md) · [Sources and terms](demo-corpus.md) · [Setup and operation](quickstart.md) · [Data handling](../architecture/data-boundary.md) · [日本語](../ja/getting-started/demo-corpus.md)
 
 ## Choose one collection
 

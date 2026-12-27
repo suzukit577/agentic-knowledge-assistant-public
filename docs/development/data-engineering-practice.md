@@ -1,34 +1,36 @@
-# 文書索引の更新・再利用・復旧
+# Updating, reusing and recovering document indexes
 
-## 入力と版の契約
+[日本語](../ja/development/data-engineering-practice.md) · [Documentation](../README.md)
 
-取得元・利用条件・再取得は [公開デモ資料](../getting-started/demo-corpus.md)、利用者文書と保存先は [データ境界](../architecture/data-boundary.md)、起動は [初回実行](../getting-started/quickstart.md)を正本とする。利用者文書は Git や検証ログへ含めない。
+## Inputs and versions
 
-`DocumentWorkspaceSnapshot` を文書一覧・解決・索引に共用する。索引の粒度は文書 chunk であり、文書 ID と snapshot に従う。再利用条件は snapshot ID、embedding モデル・次元、chunking 版、loader 版から作る fingerprint である。原文の版と処理設定の版を同時に確認する。
+See [public demo collections](../getting-started/demo-corpus.md) for sources, terms and downloads, [data handling](../architecture/data-boundary.md) for user documents and storage, and [setup and operation](../getting-started/quickstart.md) for startup. Keep user documents out of Git and verification logs.
 
-`index_manager.py` は索引の構築と切り替え、`index_state.py` は版と構築完了を示すマーカー、`vector_index_io.py` は保存形式と読み取り時の検査を担当する。読み取り時には、NumPy 配列の行数・次元・dtype、JSONL の文書数、マニフェストのチェックサムが一致する必要がある。
+The catalog, ID resolver and index share a `DocumentWorkspaceSnapshot`. Each index entry represents a document passage tied to its document ID and snapshot. The reuse fingerprint combines snapshot ID, embedding model and dimensions, chunking version and loader version. Check the source version and processing settings together.
 
-## 更新と失敗の扱い
+`index_manager.py` builds and switches indexes. `index_state.py` records version and completion markers. `vector_index_io.py` owns the storage format and read-time checks. Loading requires agreement on NumPy row count, dimensions and dtype, JSONL document count and manifest checksums.
 
-- 同じ fingerprint かつ検査に通る索引を再利用し、文書を再 embedding しない。別の質問を検索する際の embedding 呼出しとは別である。
-- snapshot または処理版が変わる場合は全件再構築する。差分更新・オンライン切替えを前提とせず、文書変更後は既存の再起動手順を使う。
-- staging に data と state を保存し、最後に完成 marker を書く。既存索引を backup へ退避後、新しい索引を配置する。
-- 新しい索引の配置で通常の例外が起きた場合は backup を元へ戻す。再起動や電源断を含む crash-atomic な切替えではなく、二つの rename の間には配置先がない期間がある。
-- 旧版が残っても、新しい snapshot と一致しなければその旧版での起動を成功扱いにしない。状態が一致していても data が壊れていれば再構築する。
+## Updates and failures
 
-## 復旧手順
+- Reuse an index only if its fingerprint matches and validation passes. Reuse avoids re-embedding documents. New search questions still need query embeddings.
+- A snapshot or processing version change triggers a full rebuild. Restart after document changes. The design assumes neither incremental updates nor online switching.
+- Save data and state in staging. Write the completion marker last. Move the existing index to backup, then install the new index.
+- If installation raises an ordinary exception, restore the backup. The destination is absent between the two renames. The switch cannot guarantee atomic recovery across a crash, restart or power failure.
+- A surviving old version cannot count as a successful startup if it mismatches the new snapshot. Corrupt data triggers a rebuild even if state matches.
 
-1. 書込みを止め、対象 snapshot と設定版、索引 directory の状態を確認する。raw 文書や絶対 path をログへ転記しない。
-2. staging・backup が残っている場合は調査用に保全し、marker だけで完成と判定しない。manifest と data の整合も確認する。
-3. 元資料が利用可能なら、原因を除去して既存の起動手順で再構築する。通常例外からの再試行は自動テストで確認し、電源断後の残骸選択は未検証と区別する。
-4. 文書一覧と検索が同じ snapshot を利用し、新しい文書の索引状態が一致することを確認する。データの保存と無停止提供を同じ保証として扱わない。
+## Recovery
 
-## 外部 API を使わない検証
+1. Stop writes and check the intended snapshot, settings version and index directory. Keep raw documents and absolute paths out of logs.
+2. Preserve any staging or backup directories for investigation. Check manifest and data consistency as well as the marker.
+3. If the originals are available, fix the cause and rebuild through normal startup. Automated tests cover retries after ordinary exceptions. Selection among remnants after a power interruption remains unverified.
+4. Confirm that the catalog and search use the same snapshot and that index state matches the new documents. Preserving data does not guarantee uninterrupted service.
+
+## Verification without external APIs
 
 ```sh
 uv run python -m unittest tests.test_index_manager tests.test_vector_store -v
 ```
 
-合成文書・fake embeddings・一時 directory を使う。既存検査は同一版の再利用、版変更、embedding 失敗、checksum 破損を確認する。切替え途中の rename 失敗では旧索引全体の一致と読取り、再試行後の新しい版を確認する。全体の検査は [品質ゲート](quality-gates.md)に従う。
+These tests use synthetic documents, fake embeddings and temporary directories. They cover reuse of the same version, version changes, embedding failures and checksum corruption. For a rename failure during switching, they verify the entire old index matches and is readable, then check the new version after retry. See [quality gates](quality-gates.md) for the full checks.
 
-理解確認では「同じ入力版とは何か」「marker と checksum の役割」「旧版保護が起動成功を意味しない理由」を説明する。本人の説明、実 API 評価、実運用は unit test の成功と分けて記録する。
+For a comprehension check, explain what counts as the same input version, what the marker and checksum establish, and why protecting an old version does not imply startup success. Record personal explanations, live API evaluations and actual operation separately from unit test results.

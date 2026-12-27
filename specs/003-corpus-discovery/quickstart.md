@@ -1,14 +1,15 @@
-# Quickstart: 資料横断の発見と公開コーパス切替
+# Checking discovery and corpus selection
 
-## 既定コーパス
+[日本語](../../docs/ja/specs/003-corpus-discovery/quickstart.md) · [Documentation](../../docs/README.md)
+
+## Default collection
 
 ```sh
 uv run python scripts/fetch_demo_corpus.py --verify-only
 uv run python -m unittest tests.test_retrieval tests.test_corpus_registry -v
 ```
 
-質問では資料名や文書IDを指定せず、本文にだけ存在する概念から関連資料が見つかることを確認する。
-CSVまたはExcelでは、ファイル名を指定せずsheet名・列名に含まれる概念から対象表を見つけ、既存の決定的toolで回答することを確認する。
+Omit document titles and IDs. Verify that a concept appearing only in the body leads to the relevant document. For CSV and Excel, omit the file name and use concepts from sheet or column names. Confirm that discovery finds the table and the existing deterministic tool supplies the answer.
 
 ## Evaluation preflight
 
@@ -20,9 +21,9 @@ uv run python -m unittest \
 uv run python scripts/evaluate_public_corpus.py
 ```
 
-Suiteとactive corpusが異なる場合は質問実行前に終了status 2、caseが期待を満たさない場合は結果を保存して終了status 1になる。正式baselineはcleanなGit revisionで実行する。
+A mismatch between suite and active corpus produces status 2 before any question runs. An unmet expectation produces status 1 after saving results. Use a clean Git revision for official baselines.
 
-## GIFを選ぶ
+## Select GIF
 
 ```sh
 uv run python scripts/fetch_demo_corpus.py \
@@ -32,7 +33,7 @@ RAG_DEMO_CORPUS=government-interoperability-framework \
   uv run uvicorn rag_app.web.api:app --host 127.0.0.1 --port 8000
 ```
 
-起動後、資料一覧がGIFだけを示し、標準ガイドラインと暗黙に混在しないことを確認する。初回起動では選択中snapshot専用のembedding indexを作るため、OpenAI APIの利用量が発生する。
+Verify that only GIF appears as the public collection and the catalog does not silently include the guidelines. The first startup uses the OpenAI API to build an embedding index for the selected snapshot, incurring usage charges.
 
 ## Full verification
 

@@ -33,7 +33,7 @@ class ManifestArtifact:
 
 @dataclass(frozen=True)
 class CorpusManifest:
-    """Gitでreviewする取得元と利用条件の正本"""
+    """Git でレビューするコーパスの取得元、版、利用条件と対象ファイルを定義する"""
 
     corpus_id: str
     corpus_version: str

@@ -1,20 +1,17 @@
-# アーキテクチャ
+# Architecture
 
-[English](guide.md)
+[日本語](../ja/architecture/overview.md) · [Documentation](../README.md)
 
-## 目的と範囲
+This guide traces a question from submission to answer and describes how the application prepares the underlying documents. See the [roadmap](../project/roadmap.md) for proposals.
 
-質問を受け取ってから回答を返すまでと、資料を準備する流れを説明します。
-今後の構想は[`../project/roadmap.md`](../project/roadmap.md)に分けています。
-
-## 質問へ回答する流れ
+## From question to answer
 
 ```text
 POST conversation/turn
         │
         ▼
- Conversation Planner ──→ 会話だけで回答
-        │ 資料調査
+ Conversation Planner ──→ Answer from conversation alone
+        │ Research documents
         ▼
 Conversation history ──→ Contextualizer
                               │ standalone question
@@ -28,7 +25,7 @@ Conversation history ──→ Contextualizer
  Retrieval   Spreadsheet  Styled document  Notebook   Calculation /
    Agent       Agent          Agent          Agent     Multi-document
       └──────────┴────────────┴──────────────┴─────────────┘
-                単一処理または最大3種類の順次調査
+                One operation or up to three types in sequence
                               │
                               ▼
                     Bounded ReAct loop
@@ -41,43 +38,34 @@ Conversation history ──→ Contextualizer
                     claim ↔ evidence ID
                          │           │
                       accept      reject
-                         │           │ 最大1回の再調査
+                         │           │ At most one new investigation
                          ▼           └────→ Agent
                     public DTO
 ```
 
-質問分析は、意図、必要な処理、対象資料、最大3件の検索語を定められたJSON形式で返します。
-ルーターは登録済みの専門処理だけを選びます。異なる資料処理が必要な場合は最大3種類を順に実行し、
-候補内の情報だけを統合します。各エージェントは1回に1つのツールを呼び、十分性判定が再調査を
-選んだ場合は作成した検索語を次の行動へ渡します。上限は8行動・再計画2回・検索語3件です。
-取得した根拠は質問ごとに重複を除き、件数と文字数を制限します。検証モデルは、採用するときは回答候補から、修正するときは修正文から、主要な主張をそのまま抜き出し、根拠IDを付けます。アプリは表記を正規化して本文と照合し、未知のIDや一つの主張内で重複したIDを拒否します。再調査できる経路では、却下の理由を伝えて最大1回調べ直します。複数の専門調査を組み合わせたときは、初回の調査開始から検証までの所要時間と残り時間を比べます。残り時間が短ければ、再調査を始めずに回答を保留します。期限切れや通信エラーは失敗として扱います。画面に表示する参照元は、最終回答に採用したものに限ります。
+Query analysis returns structured JSON with the intent, required operations, target documents and up to three search terms. The router selects registered specialists only. If the task needs different kinds of document processing, it runs up to three types in sequence and combines only information from their candidates.
 
-## ストリーミング
+Each agent calls one tool at a time. If the evidence assessment requests further research, the next action receives the new search terms. The loop allows eight actions, two replans and three search terms. For each question, the application deduplicates the evidence and limits its count and character length.
 
-画面は既存のturn作成URLへ`Accept: application/x-ndjson`を付けます。サーバーは、受付、必要に応じた
-短い受け答え、計画、行動、観測、十分性判定、検証の順に公開用イベントを返します。最初に会話用promptが
-挨拶・使い方と資料調査を分けます。資料調査では、モデルが質問に合わせて作った短い受け答えだけを
-最初の行動前に表示し、資料上の事実や未検証回答は含めません。通信上では一つのeventとして受け取り、
-画面で短く段階表示します。文書検索、Excel構造確認、表集計等の
-具体的な操作と安全な結果件数を示しますが、内部traceをそのまま送信しません。操作理由はReActの
-固定reason codeを短文へ変換し、モデルの自由文や思考過程は使いません。
+The verifier quotes key claims verbatim from the candidate when accepting it, or from the corrected text when revising it, and assigns evidence IDs. The application normalizes and matches quotations against the selected text. It rejects unknown IDs and duplicates within a claim. On routes that support another investigation, it passes on the rejection reason and allows one more attempt. After several specialist tasks, it compares time remaining with the duration from initial investigation through verification. If less time remains, it abstains without starting again. Expired deadlines and network errors count as failures. Only sources selected for the final answer appear in the interface.
 
-候補回答は画面へ出しません。Verifierが受理または根拠内で修正した本文だけを24文字以下へ分けて表示し、
-同じHTTP chunkに複数の断片がまとまってもFrontendで描画機会を挟みます。動きを減らす設定では待機を
-省きます。最後まで完了したturnだけをSQLiteへ保存し、JSON応答も互換経路として残しています。
+## Streaming
 
-挨拶、謝意、機能、使い方の質問は、文字列の完全一致や固定回答表では処理しません。現在の資料数、
-対応形式、できる処理、制約をpromptへ渡し、その範囲で自然に答えます。文書内容を尋ねる質問はこの経路で
-答えず、必ず後段の検索と根拠検証へ進みます。最初の受け答えを主回答modelで待たせないよう、
-この判定だけは`.env`で指定できる小型modelを30秒timeoutで使い、失敗時は固定文を返さずRAGへ進みます。
+The browser requests `Accept: application/x-ndjson` at the existing turn creation URL. The server emits public events for acceptance, an optional short introduction, planning, action, observation, evidence assessment and verification. A conversation prompt first separates greetings and usage questions from document research. For research, the model prepares a brief response to the question before the first action. It excludes document facts and unverified answers. The client receives one event and displays its text progressively.
 
-## 資料を準備する流れ
+The interface names concrete operations such as document searches, Excel structure checks and table aggregation. It shows safe result counts and converts fixed ReAct reason codes into brief explanations. It excludes raw internal traces, free-form model explanations and internal reasoning.
+
+The client withholds draft answers. It splits only text the verifier accepted or corrected within the evidence into pieces of up to 24 characters. It allows a render between pieces even if several arrive in the same HTTP chunk. Reduced-motion settings skip this delay. Only completed turns reach SQLite. The JSON response remains available for compatibility.
+
+For greetings, thanks, feature and usage questions, a prompt receives the current document count, supported formats, capabilities and limits. It generates a natural response within that scope without exact string matching or a fixed response table. Questions about document content must proceed to retrieval and evidence checks. To avoid waiting for the main answer model for this initial response, only this decision uses a smaller model configurable in `.env` with a 30-second timeout. On failure the application continues with RAG.
+
+## Preparing documents
 
 ```text
-選択したcorpus ID ── allowlisted manifest ── fetch / checksum / safe extract
+Selected corpus ID ── allowlisted manifest ── fetch / checksum / safe extract
         │
         ▼
-1つのpublic corpus + user documents
+One public corpus + user documents
         │ one safe recursive discovery
         ▼
 DocumentWorkspaceSnapshot
@@ -86,86 +74,66 @@ DocumentWorkspaceSnapshot
         └── chunk / embedding / local NumPy index
 ```
 
-資料一覧、検索索引、各ツールが別々にファイルを探すことはしません。1回の質問中に異なる版の
-資料が混ざらないよう、起動時に確定した文書一覧をすべての処理で共有します。
-公開コーパスは標準ガイドラインまたはGIFから一つを選びます。実行中には切り替えず、変更後は
-再起動して別のsnapshotとindexを作ります。
+At startup, a single file discovery supplies the catalog, index and tools. Sharing the list prevents different versions of a document from entering the same turn. Choose either the guidelines or GIF. Switching requires a restart, a separate snapshot and its corresponding index.
 
-## モジュールの分担
+## Module responsibilities
 
-| 役割 | 主なモジュール |
+| Responsibility | Main modules |
 | --- | --- |
-| 資料一覧と取得 | `corpus_registry.py`、`corpus_manifest*.py`、`corpus_download.py`、`corpus_archive.py`、`corpus_fetch.py` |
-| 文書の検出 | `workspace_models.py`、`workspace_discovery.py`、`workspace_file_support.py` |
-| 読み込み・分割・索引 | `document_loading.py`、`document_loading_tabular.py`、`document_loading_presentation.py`、`index_manager.py`、`index_state.py`、`vector_store.py` |
-| 検索順位 | `lexical_retrieval.py`、`hybrid_retrieval.py` |
-| 質問分析・ReAct・回答検証 | `route_planner.py`、`routing.py`、`react_controller.py`、`evidence_grader.py`、`agents/` |
-| 読み取り専用ツール | `tools/` |
-| 画面へ返す情報の絞り込み | `public_activity*.py`、`presentation.py`、`run_event_projection.py`、`source_projection.py`、`document_catalog.py` |
-| 会話の保存 | `conversation_*.py` |
+| Downloads and source registry | `corpus_registry.py`, `corpus_manifest*.py`, `corpus_download.py`, `corpus_archive.py`, `corpus_fetch.py` |
+| Document discovery | `workspace_models.py`, `workspace_discovery.py`, `workspace_file_support.py` |
+| Loading, splitting and indexing | `document_loading.py`, `document_loading_tabular.py`, `document_loading_presentation.py`, `index_manager.py`, `index_state.py`, `vector_store.py` |
+| Ranking | `lexical_retrieval.py`, `hybrid_retrieval.py` |
+| Query analysis, ReAct and verification | `route_planner.py`, `routing.py`, `react_controller.py`, `evidence_grader.py`, `agents/` |
+| Read-only tools | `tools/` |
+| Filtering what reaches the interface | `public_activity*.py`, `presentation.py`, `run_event_projection.py`, `source_projection.py`, `document_catalog.py` |
+| Conversation storage | `conversation_*.py` |
 | HTTP API | `web/` |
-| 画面 | `frontend/src/` |
-| 評価 | `evaluation_*.py`、`retrieval_evaluation*.py`、`scripts/evaluate_*.py`、`evals/public-corpus/` |
+| User interface | `frontend/src/` |
+| Evaluation | `evaluation_*.py`, `retrieval_evaluation*.py`, `scripts/evaluate_*.py`, `evals/public-corpus/` |
 
-公開窓口を小さく保ち、フレームワークとの接続、データモデル、永続化、変換処理を別モジュールへ
-分けます。分割規則は[`../development/contributing.md`](../development/contributing.md)を参照してください。
+Keep public interfaces small. Separate framework adapters, data models, storage and transformations. See the [contribution guide](../development/contributing.md) for module boundaries.
 
-## 画面構成
+## Interface layout
 
-デスクトップでは、左から会話履歴、チャット、調査状況の順に3列で表示します。固定ヘッダーには「Agentic RAG」、資料の件数、一覧を開くボタンを表示します。右列には同じボタンを置きません。
+The desktop layout has conversation history on the left, chat in the center and research progress on the right. A fixed header shows “Agentic RAG”, the document count and the only button for opening the catalog.
 
-右列の上部には、現在の処理と「方針・調査・判定・回答」の4段階を表示します。その下の履歴だけをスクロールできます。読み取り専用の操作ごとに、選んだ理由と結果の件数を時系列で示します。同じ目的の操作はまとめて表示し、開始と完了を別々に並べません。ツールの引数、検索した本文、内部エラー、ファイルパスなどの生ログは表示しません。
+The current operation and four stages of planning, research, assessment and answering stay at the top of the right panel. Only the timeline below scrolls. It lists each read-only operation, the reason for choosing it and the result count in time order. Operations with the same purpose appear together, with start and completion combined. Raw arguments, retrieved text, internal errors and paths stay hidden.
 
-右列の参照資料と回答カードの参照元には、それぞれ件数を表示します。参照箇所が多くても本文を読みやすいよう、初期表示では詳細を折り畳みます。中央の短い応答、途中の回答、確定した回答、箇条書き、表には共通の本文フォント設定を使います。
+The research panel and answer card each show a source count. Details start collapsed so long citation lists leave the answer readable. The short response, partial and final answers, lists and tables all use the same body font settings.
 
-調査イベントはSQLiteへ保存しないため、再読み込みした会話では回答と参照資料だけを復元します。
-回答中も履歴のタイトルと更新日時が読めるように、操作できない間も文字を薄くしません。幅の狭い画面ではチャットの下に調査状況を表示します。スマートフォンでは回答を表示する幅を確保するため、会話履歴を横に並べて選択できるようにします。
+SQLite excludes research events. Reloading a conversation restores answers and references only in place of that live display. History titles and update times remain legible while the controls are disabled during a response. Narrow layouts place research below the chat. On phones a horizontal history selector leaves more room for the answer.
 
-## 検索
+## Retrieval
 
-1断片の上限は2,048文字です。ページ、スライド、シートをまたがず、同じ区間で最大256文字を重ねます。Wordでは末尾にタブとページ番号のある行を目次とみなし、本文に再登場した見出しで区切ります。長いMarkdownやPDFのページでは、行頭の見出し記号や「第○章」も使います。表は行の途中での分割をできるだけ避け、ファイル名とシート名を付けても重複分と本文が収まる場合は各断片にそれらを残します。分割方式の変更後は、初回起動時に埋め込みAPIを使って索引を作り直します。
+Each passage has a 2,048-character limit. A passage stays within one page, slide or sheet. Adjacent passages in the same section can overlap by up to 256 characters. For Word, the loader recognizes table of contents entries by a trailing tab and page number, then splits the body at matching headings. On long Markdown and PDF pages it also recognizes line-initial heading markers and Japanese chapter numbers such as “第○章”. It keeps table rows together where possible and repeats file and sheet names when they fit alongside the overlap and new content. Changing splitting rules requires an embedding API rebuild on the next startup.
 
-Semantic検索では
-`text-embedding-3-large`を使い、ベクトルは`float32`で保存して二乗L2距離の完全探索を行います。
-同じchunkからNFKC正規化した日本語2・3文字N-gramとASCII識別子を抽出し、ローカルのBM25語彙順位も
-作ります。別のfilesystem走査は行わず、検証済みNumPy索引と同じDocument集合だけを使います。
+Semantic search uses `text-embedding-3-large`, stores `float32` vectors and performs an exhaustive search by squared L2 distance. Local BM25 ranking uses NFKC-normalized Japanese character bigrams and trigrams and ASCII identifiers from those same passages. It uses the verified NumPy index’s document set without another filesystem scan.
 
-意味検索と語彙検索の候補は各方式で最大50件です。両方に現れた同じ断片は一つにまとめ、1位から数えた順位 `r` に応じて、意味検索の `1.1 / (5 + r)` と語彙検索の `1 / (5 + r)` を加算します。一方にしか現れない断片には、その方式の点だけを使います。
+Each method supplies at most 50 candidates. Duplicate passages merge. With rank `r` starting at one, the score sums `1.1 / (5 + r)` for semantic search and `1 / (5 + r)` for lexical search. A passage present in one list receives just that contribution.
 
-質問の資料番号が表題と一致する候補があれば、その中で最上位の断片を先頭にします。たとえば `DS-110` は `DS-1100` と一致しません。番号が一致しなければ、質問で名指しされた資料から1件ずつ優先します。章立てを尋ねられたら目次を優先し、資料名が一致しない場合は質問と表題に共通の語がある目次も候補にします。いずれにも該当しなければ意味検索の1位を先頭にします。複数資料を求める質問では、同じ資料の断片が集中しないように候補を選びます。
+When a code in the question matches a title, the highest-ranked matching passage comes first. For example, `DS-110` does not match `DS-1100`. Without a matching code, the search promotes one passage from each named document. For chapter structure, it favors tables of contents and, if no name matches, considers those with words shared by the question and title. Otherwise the top semantic match comes first. Multi-document questions favor a spread of documents.
 
-返却件数を `k`（最大10件）とします。意味検索の上位 `k` 件に含まれていた資料が選外になった場合、同じ資料から複数の断片を選んでいれば、下位の重複分と入れ替えて末尾に加えます。ツールに渡す `distance` はこの処理を終えた後の1始まりの順位です。文書IDの絞り込みには、完全一致と `$in` を使えます。
+Let `k` be the requested result count, at most 10. If a document from the top `k` semantic results is missing and another document has multiple passages in the selection, the search replaces a lower-ranked duplicate with the missing document’s passage at the end. The `distance` sent to tools is the resulting one-based rank. Document ID filters support exact equality and `$in`.
 
-索引はマニフェスト、配列形状、型、件数、チェックサムを検証し、pickleは使いません。語彙索引は
-保存せず、起動時に同じDocument集合から再構築します。
+The index reader checks the manifest, array shape, type, count and checksums. It avoids pickle. At startup, the application rebuilds the in-memory lexical index from the same documents.
 
-現在の規模では、近似検索より実装と結果が分かりやすい完全探索を選びました。関連度thresholdと
-外部Rerankerは、score分布や失敗例を測らずに入れると正しい候補を落とすため、今回追加していません。
-資料が増えて検索時間または順位品質が問題になった時点で、固定検索suiteを使って比較します。
+At this scale, exhaustive search makes the implementation and results easier to understand than approximate search. A relevance threshold or external reranker could discard correct candidates without measurements of score distributions and failures. The project deferred both. If the collection grows enough to affect latency or ranking, compare alternatives with the fixed retrieval suite.
 
-利用者が資料名を知っていることは前提にしません。文書検索Agentは最初にactive snapshotの全chunkを
-対象に意味検索し、関連する資料と内部文書IDを発見します。その結果だけで足りない場合に、発見済みIDへ
-範囲を狭めて追加検索または行範囲の確認を行います。IDとlocal pathはapplication内部の境界であり、
-利用者へ入力を求めません。
+Users need no document name. The retrieval agent begins with a semantic search across passages in the active snapshot, discovering relevant documents and their internal IDs. Only if necessary does it narrow follow-up searches or line checks to those IDs. The application handles IDs and local paths internally.
 
-CSVとExcelは、sheet名、列名、先頭50行から作る上限付きprofileも同じ索引へ入れます。表Agentは
-質問内容から該当する表を発見し、その後に既存の読み取り専用toolでセル、行、集計値を確認します。
-検索結果そのものを数値計算の根拠にはしません。資料名がないことだけでは確認質問を返さず、CSVと
-Excelのどちらを指すか、または条件自体が判別できない場合にだけ不足情報を尋ねます。
+CSV and Excel files also contribute bounded profiles of sheet names, column names and the first 50 rows to the same index. The table agent discovers the relevant table from the question, then checks cells, rows and aggregates with read-only tools. Search results alone cannot justify calculations. The agent asks for missing information only when the target format (CSV or Excel) or conditions remain ambiguous after discovery. Omitting a file name alone does not trigger clarification.
 
-## 追質問の扱い
+## Follow-up questions
 
-同じ資料一式で行った直近6往復から、質問、回答、公開済みの資料名だけを文脈補完へ渡します。
-「その資料」などの参照先を補うためにだけ使い、過去の回答を根拠にはしません。補完後は現在の
-資料を検索し直し、参照先を決められない場合は確認質問を返します。
+The contextualizer receives only the questions, answers and public document titles from the last six exchanges using the same document set. It uses these to resolve references such as “that document”. Previous answers do not count as evidence. After expanding the query, the application searches the current documents again. If a reference remains unresolved, it asks for clarification.
 
-## 失敗時の動作
+## Failure handling
 
-- 質問分析に失敗した場合は、ローカルの文書検索だけに絞って回答を試みる。
-- ツール失敗、回数上限、根拠不足、回答検証の不合格では、確認できなかった旨と次に必要な条件を返す。
-- 重複行動や終了判定後の追加行動は実行せず、安全な観測としてAgentへ返す。上限内で取得済み根拠から最終回答を作れない場合だけfallbackにする。
-- 外部サービスの例外本文、パス、検索本文はHTTPへ返さない。
-- Turn全体は既定180秒で打ち切る。各provider呼び出しへ残り時間以下のtimeoutを渡し、SDK内部の自動retryは行わない。
-- Toolで原本を開く前に起動時snapshotのfile identityを確認し、変更が疑われる場合はSHA-256を再検証する。不一致時は再起動を求め、旧indexと新しい原本を混在させない。
-- 中止や切断は協調的に扱う。同期中のAPI・ファイル処理を強制停止せず、次の安全な境界で終了し、
-  不完全なturnは保存しない。現在は1問ずつ処理する。
+- If query analysis fails, the application tries to answer using only local document search.
+- Tool failure, exhausted limits, insufficient evidence or failed verification can produce an explanation of what remains unverified and what is needed next.
+- The controller returns safe observations for duplicate actions and attempts after a stop decision without executing them. It falls back only if the agent cannot produce a final answer from existing evidence within the limits.
+- HTTP responses exclude raw provider exceptions, paths and retrieved text.
+- A turn has a default deadline of 180 seconds. Each provider call gets at most the remaining time, with automatic SDK retries disabled.
+- Before a tool opens an original file, it checks identity against the startup snapshot. Suspected changes trigger SHA-256 verification. A mismatch requires a restart to avoid combining an old index with a new original.
+- Cancellation and disconnection are cooperative. Synchronous API and file operations finish at the next safe boundary. Incomplete turns are discarded. The application currently processes one question at a time.

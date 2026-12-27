@@ -1,4 +1,6 @@
-# Feature Specification: 検索品質の測定とHybrid Retrieval
+# Specification for retrieval evaluation and hybrid search
+
+[日本語](../../docs/ja/specs/004-hybrid-retrieval/spec.md) · [Documentation](../../docs/README.md)
 
 **Feature Branch**: `main`
 
@@ -6,68 +8,64 @@
 
 **Status**: Implemented
 
-**Input**: Dense Vector検索だけに依存している現行検索を測定可能にし、資料名を知らない質問、正確な識別子、言い換えのいずれでも必要な根拠へ到達しやすいHybrid Retrievalへ改善する
+**Requested change** Make dense-vector search measurable and introduce hybrid retrieval to help users reach evidence with unnamed documents, exact identifiers and paraphrases.
 
-## User Scenarios & Testing
+## User scenarios and testing
 
-### User Story 1 - 回答生成と分けて検索品質を測る (Priority: P1)
+### Story 1. Measure retrieval separately from answer generation (P1)
 
-開発者は、同じ資料版と質問集合を使い、回答生成の揺らぎに影響されずに、正しい資料が検索上位へ入ったかを比較できる
+Developers can compare whether expected documents reach the top results on the same collection and questions without variation from answer generation.
 
-**Why this priority**: 検索の失敗と回答生成の失敗を分けなければ、改善の効果も退行も判断できないため
+**Priority rationale** Identifying improvements and regressions requires distinguishing retrieval failures from generation failures.
 
-**Independent Test**: 固定した検索質問を実行し、各方式の上位1件・3件・5件・10件に必要資料が入った割合、最初に現れた順位、不要候補の混入を同じ結果へ記録できる
+**Independent test** Run fixed queries and record each method’s share of expected documents in the top 1, 3, 5 and 10, the first relevant rank and any unwanted candidates in the same results.
 
-**Acceptance Scenarios**:
+**Acceptance scenarios**
 
-1. **Given** 資料版と期待資料を固定した検索質問集合、**When** 検索評価を実行する、**Then** 質問ごとの順位と集計指標を回答生成なしで確認できる
-2. **Given** 異なる資料版を対象にした質問集合、**When** 検索評価を開始する、**Then** 検索や外部モデル呼び出しの前に不一致として停止する
-3. **Given** 現行方式と改善方式の結果、**When** 比較する、**Then** 同じ資料版、索引、質問だけを比較対象にできる
+1. For fixed document versions and expected documents, an evaluation exposes per-question ranks and aggregate metrics without generating answers.
+2. A suite targeting another document version stops before search or external model calls.
+3. Comparisons between current and proposed methods use only the same document version, index and questions.
 
----
+### Story 2. Find documents despite differences in wording (P1)
 
-### User Story 2 - 表現が異なる質問から必要資料を見つける (Priority: P1)
+Users can search without titles or IDs even when the question paraphrases the text or contains exact abbreviations or identifiers.
 
-利用者は、資料名や文書IDを知らず、資料と異なる言い回しや正確な略称・識別子を含む質問でも、関連資料を検索できる
+**Priority rationale** Semantic search alone may miss exact identifiers, while lexical search alone may miss paraphrases.
 
-**Why this priority**: 意味検索だけでは正確な識別子を、語彙検索だけでは言い換えを取りこぼすため
+**Independent test** Check that required documents reach the top five on exact-identifier, everyday paraphrase, unnamed-document and multi-document comparison questions.
 
-**Independent Test**: 正確な識別子、一般語への言い換え、資料名なし、複数資料比較の質問を実行し、必要資料が上位5件へ入ることを確認できる
+**Acceptance scenarios**
 
-**Acceptance Scenarios**:
+1. For questions with an abbreviation or identifier in the documents, keep lexical matches in the candidate set.
+2. For paraphrases, retain semantically related documents.
+3. If only one method finds the correct document, retain it among the top fused results.
+4. For follow-up search by document ID, return passages from the specified documents only.
 
-1. **Given** 資料中の略称または識別子を含む質問、**When** 検索する、**Then** 語彙一致を持つ資料が候補から失われない
-2. **Given** 資料と異なる表現の質問、**When** 検索する、**Then** 意味的に対応する資料が候補から失われない
-3. **Given** 一方の検索方式だけが正しい資料を見つけた質問、**When** 結果を統合する、**Then** 正しい資料を統合後の上位候補へ残す
-4. **Given** 文書IDで対象を限定した追加検索、**When** 検索する、**Then** 指定していない文書の断片を返さない
+### Story 3. Narrow candidates to usable evidence (P2)
 
----
+Users can receive answers from multiple relevant sources without near-duplicate passages from one document or irrelevant intermediate results crowding them out.
 
-### User Story 3 - 回答に使える候補へ絞る (Priority: P2)
+**Priority rationale** Increasing candidate counts alone increases noise for the agent and verifier and makes checking citations harder.
 
-利用者は、同じ資料の似た断片や探索途中の不要候補で埋まらず、質問へ関連する複数の根拠を使った回答を得られる
+**Independent test** When both methods return the same passage, merge it into one candidate while preserving multiple sources within the configured limit.
 
-**Why this priority**: 候補数を増やすだけではAgentとVerifierへ渡るノイズが増え、参照元の確認も難しくなるため
+**Acceptance scenarios**
 
-**Independent Test**: 同じ断片が両方式から返る場合、同一候補へ統合され、設定した上限内で複数資料の候補が保持されることを確認できる
+1. A passage present in both semantic and lexical results appears only once after fusion.
+2. Similar passages from one document cannot displace all other relevant sources on multi-document questions.
+3. If candidates exceed the cap, give the agent only the permitted number in stable order.
 
-**Acceptance Scenarios**:
+### Edge cases
 
-1. **Given** 同じ断片が意味検索と語彙検索の両方に現れる、**When** 順位を統合する、**Then** 同じ断片を二重に返さない
-2. **Given** 一つの資料に類似断片が集中する、**When** 複数資料を求める質問を検索する、**Then** 他の関連資料をすべて押し出さない
-3. **Given** 上限を超える候補、**When** Agentへ渡す、**Then** 安定した順位で上限件数だけを渡す
-
-### Edge Cases
-
-- 質問を正規化すると空文字になる場合は検索しない
-- 数字、英字、日本語が混在する識別子を表記の違いだけで失わない
-- 語彙一致が0件でも、意味的に関連する候補を一律に捨てない
-- 意味検索が返す候補と語彙検索が返す候補の件数が異なっても順位を統合できる
-- 同じ本文が異なる資料に存在する場合は、文書の同一性を失わず別候補として扱う
-- active snapshotに存在しない索引結果は回答候補にしない
-- 文書ID filterと複数文書filterで、対象外文書を混ぜない
-- 評価質問に必要資料が複数ある場合は、一部だけ取得して完全成功と扱わない
-- 検索結果が0件の場合は、回答生成へ空の根拠を十分な結果として渡さない
+- Skip searches when normalization yields an empty query.
+- Preserve identifiers mixing digits, Latin letters and Japanese across presentation variations.
+- Zero lexical matches cannot cause automatic rejection of every semantic candidate.
+- Fuse rankings even when the two lists differ in length.
+- Keep identical text in different documents distinct by document identity.
+- Discard indexed results absent from the active snapshot.
+- Respect both single-ID and multi-document filters.
+- Partial retrieval of a required set cannot count as complete success.
+- Never treat empty evidence as sufficient for generation after a search with no results.
 
 ## Requirements
 
@@ -89,48 +87,48 @@
 - **FR-014**: Document-scoped follow-up search MUST retain its existing opaque document-ID contract
 - **FR-015**: The existing REST v1 and streaming response contracts MUST remain unchanged
 - **FR-016**: Existing table, calculation, styled-document, notebook, and multi-document tools MUST continue to receive only active-snapshot document identities
-- **FR-017**: The fixed answer-quality suite MUST be rerun after Hybrid Retrieval is connected, and any regression MUST be recorded rather than hidden by updating expectations
+- **FR-017**: The fixed answer-quality suite MUST be rerun after Hybrid Retrieval is connected, and any regression MUST be recorded without changing expectations to hide it
 - **FR-018**: The current semantic-only ranking MUST remain measurable as a baseline after Hybrid Retrieval becomes the default candidate source
 - **FR-019**: Weight calibration queries and quality-reporting queries MUST be assigned to disjoint tracked splits
 - **FR-020**: Every retrieval case MUST define at least one required term for each expected document, and evaluation MUST report whether a matching top-10 chunk was retrieved
 - **FR-021**: Published quality summaries MUST use only the evaluation split and MUST report the number of excluded calibration cases
 - **FR-022**: Retrieval runs MUST persist the suite digest and retrieval version so rank settings and case definitions can be identified
 
-### Out of Scope
+### Out of scope
 
-- LLMまたは外部serviceによるReranker
-- OCRと新しい文書形式の追加
-- 認証、複数利用者、外部Web検索
-- REST endpointまたは画面操作の追加
-- 資料本文や評価実行結果のGit同梱
+- LLM or external service reranking
+- OCR and new file formats
+- Authentication, multiple users and external web search
+- New REST endpoints or interface actions
+- Committing document text or evaluation outputs to Git
 
-### Key Entities
+### Key entities
 
-- **Retrieval Evaluation Suite**: 質問集合、対象corpus、版、期待資料、query種別を固定する評価定義
-- **Retrieval Case Result**: 一つの質問について各方式の順位、取得資料、期待資料の充足を記録する結果
-- **Retrieval Run**: snapshot、index、検索設定、Git revisionへ結び付いた検索評価全体
-- **Lexical Candidate**: 正規化した語彙の一致から得た、active snapshot内の一つの検索候補
-- **Fused Candidate**: 意味順位と語彙順位を決定的に統合した、重複のない検索候補
+- **Retrieval evaluation suite** fixes the questions, corpus, version, expected documents and query categories.
+- **Retrieval case result** records each method’s ranking, retrieved documents and coverage for one query.
+- **Retrieval run** links the full evaluation to a snapshot, index, search settings and Git revision.
+- **Lexical candidate** is a document passage from the active snapshot matching normalized terms.
+- **Fused candidate** is a deduplicated result from deterministic combination of semantic and lexical ranks.
 
-## Success Criteria
+## Success criteria
 
-### Measurable Outcomes
+### Measurable outcomes
 
-- **SC-001**: 固定検索評価は4種類以上、合計24問以上を含み、各質問に期待資料が設定されている
-- **SC-002**: Hybrid RetrievalのRecall@5と平均reciprocal rankは、同じ質問集合のsemantic-only baselineを下回らない
-- **SC-003**: 正確な識別子を対象にした全評価質問で、期待資料が上位5件に入る
-- **SC-004**: 複数資料を必要とする全評価質問で、期待資料の完全取得率を方式ごとに確認できる
-- **SC-005**: 上位10候補に同一文書・同一locator・同一本文の重複が0件である
-- **SC-006**: 検索結果と評価結果にローカルpathが0件である
-- **SC-007**: 既存の固定回答評価で、回答可能、不回答、必須参照元の合格件数が現行基準を下回らない
-- **SC-008**: 既存のPython、Frontend、型検査、build、format、公開境界testがすべて成功する
-- **SC-009**: 校正用queryと評価用queryを分け、評価用queryだけでRecall、MRR、chunk必要語coverageを集計できる
+- **SC-001** The fixed suite covers at least four categories and 24 questions, each with expected documents.
+- **SC-002** Hybrid Recall@5 and mean reciprocal rank meet or exceed the semantic-only baseline for the same questions.
+- **SC-003** Every exact-identifier evaluation question finds the expected documents in the top five.
+- **SC-004** Report each method’s complete-set retrieval rate across all multi-document evaluation questions.
+- **SC-005** The top ten contain zero duplicates with identical document, locator and text.
+- **SC-006** Search and evaluation results expose zero local paths.
+- **SC-007** The existing fixed answer suite retains at least the current pass counts for answerable cases, abstentions and required references.
+- **SC-008** All existing Python, frontend, type, build, formatting and publication-boundary checks pass.
+- **SC-009** Separate calibration and evaluation queries. Report recall, MRR and required-term coverage in passages using evaluation queries alone.
 
 ## Assumptions
 
-- 現行の公開コーパスと利用者文書を同じactive snapshotとして扱う
-- 検索品質の比較は、同じembedding model、chunk、snapshot、queryで行う
-- 語彙検索はローカルで完結し、質問または文書を新しい外部serviceへ送信しない
-- Hybrid Retrievalは現行Agentとtoolの前段を改善し、Agentの行動上限は変更しない
-- 意味検索に使う既存のNumPy索引形式は維持し、語彙索引は同じ文書集合から再現できる
-- 検索結果が改善しても回答内容の正しさを自動的に保証するとは扱わず、回答評価を別に継続する
+- The current public collection and user documents form one active snapshot.
+- Compare retrieval on the same embedding model, passages, snapshot and queries.
+- Lexical search remains local. It sends no documents or questions to new services.
+- Hybrid retrieval improves candidate generation before existing agents and tools, preserving action limits.
+- Keep the existing NumPy semantic index format. Rebuild the lexical index from the same documents.
+- Continue independent answer evaluation because improved retrieval alone cannot establish answer accuracy.

@@ -1,6 +1,6 @@
 # Agentic Knowledge Assistant
 
-[English](../../README.md) · [文書一覧](../README.md)
+[English](../../README.md) · [文書一覧](index.md)
 
 手元のPCで複数の業務資料をまとめて調べられるチャットアプリです。
 質問に応じて文書検索、表の集計、複数資料の比較などを使い分け、回答と一緒に参照元を示します。
@@ -10,7 +10,7 @@
 
 ![要件定義書のテンプレートに関する回答と、参照したデジタル庁の資料](../assets/web-demo-public.png)
 
-資料名が分からない質問で、必要な文書を見つけ、根拠が足りなければ回答を保留できるか。[検証方法](../project/story.md)と[今後の評価手順](../project/roadmap.md#主題に沿った検証順と完了条件)に、検索と回答を分けて調べる方法をまとめています。
+資料名が分からない質問で、必要な文書を見つけ、根拠が足りなければ回答を保留できるか。[検証方法](project/story.md)と[今後の評価手順](project/roadmap.md#主題に沿った検証順と完了条件)に、検索と回答を分けて調べる方法をまとめています。
 
 ## クイックスタート
 
@@ -29,7 +29,7 @@ npm --prefix frontend test
 
 ### 公開資料を使って質問する
 
-上の依存関係をインストールした後、OpenAI APIキーを用意します。初回の索引作成と質問への回答でAPI利用料が発生します。索引作成時に資料の本文などをOpenAI APIへ送信します。起動前に[送信する内容と保存先](../architecture/data-boundary.md)を確認し、個人情報や機密情報を含む資料は対象に入れないでください。
+上の依存関係をインストールした後、OpenAI APIキーを用意します。初回の索引作成と質問への回答でAPI利用料が発生します。索引作成時に資料の本文などをOpenAI APIへ送信します。起動前に[送信する内容と保存先](architecture/data-boundary.md)を確認し、個人情報や機密情報を含む資料は対象に入れないでください。
 
 ```bash
 cp .env.example .env
@@ -51,9 +51,9 @@ uv run uvicorn rag_app.web.api:app --host 127.0.0.1 --port 8000
 
 ブラウザで`http://127.0.0.1:8000`を開きます。初回は埋め込みAPIを呼び出して資料の索引を作るため、起動に時間がかかります。従来の固定長分割を使った版から更新した場合も、索引を作り直すため埋め込み料金が発生します。資料と設定が同じなら、2回目以降は索引を再利用します。
 
-デモにはデジタル庁の公開資料を使います。取得元、版、SHA-256、利用条件、Git管理の範囲は[公開デモ資料](../getting-started/demo-corpus.md)に記載しています。
+デモにはデジタル庁の公開資料を使います。取得元、版、SHA-256、利用条件、Git管理の範囲は[公開デモ資料](getting-started/demo-corpus.md)に記載しています。
 開発起動、環境変数、バックアップ、障害時の確認方法は
-[初回実行・運用](../getting-started/quickstart.md)を参照してください。
+[初回実行・運用](getting-started/quickstart.md)を参照してください。
 
 ## できること
 
@@ -89,7 +89,7 @@ uv run uvicorn rag_app.web.api:app --host 127.0.0.1 --port 8000
 処理回数、検索件数、利用できるツールには上限を設けています。文書のパスはアプリ内部でのみ
 扱い、LLMやWeb APIにはアプリが発行した文書IDと必要な内容だけを渡します。
 
-詳しい構成は[アーキテクチャ](../architecture/overview.md)にまとめています。
+詳しい構成は[アーキテクチャ](architecture/overview.md)にまとめています。
 
 ## デモ資料
 
@@ -107,13 +107,13 @@ GIFで起動するときは`.env`の`RAG_DEMO_CORPUS`も同じIDへ変更しま�
 ファイルサイズ、SHA-256は`config/demo-corpus*.json`に記録しています。
 
 出典：「[デジタル社会推進標準ガイドライン](https://www.digital.go.jp/resources/standard_guidelines)」
-（デジタル庁）をもとに、冒頭の画面に表示した回答と[評価用の設問・判定条件](../../evals/public-corpus/README.md)を作成しました。画面は要件定義のテンプレートに関する回答例であり、デジタル庁の公式回答ではありません。
+（デジタル庁）をもとに、冒頭の画面に表示した回答と[評価用の設問・判定条件](evals/public-corpus/README.md)を作成しました。画面は要件定義のテンプレートに関する回答例であり、デジタル庁の公式回答ではありません。
 [公共データ利用規約 第1.0版](https://www.digital.go.jp/resources/open_data/public_data_license_v1.0)。
 
 GIFは[デジタル庁の公式案内ページ](https://www.digital.go.jp/policies/data_strategy_government_interoperability_framework)から取得し、配布物内の
 [CC0-1.0](https://github.com/digital-go-jp/GIF/blob/201a52fdf6320432bffc5490f2d8fef8cd3d73ce/license)に従います。
 
-取得方法と利用条件は[公開デモ資料](../getting-started/demo-corpus.md)に記載しています。
+取得方法と利用条件は[公開デモ資料](getting-started/demo-corpus.md)に記載しています。
 
 [SIGNATE AI Engineering Challenge ～煩雑な社内ドライブをハックせよ～](https://user.competition.signate.jp/competition/detail/?competition=098a4365f4514c2fa197d4e16548b3bb&section=rule&task=90c19eddfdc746be88534b7e45fe1dd0)への参加をきっかけに、このアプリの開発を始めました。
 
@@ -126,7 +126,7 @@ GIFは[デジタル庁の公式案内ページ](https://www.digital.go.jp/polici
 
 2026年12月19日に、デジタル庁の標準ガイドラインと政府相互運用性フレームワークに関する50問で比較しました。資料に答えがある45問のうち、必要な内容がそろい、引用先に裏付けられていると自動判定された回答は、旧版の43問から最終版の45問に増えました。指定した語句と出典がそろった回答はどちらも40問です。資料に答えがない5問では、両版とも具体的な回答を控えました。
 
-応答時間の中央値は19.1秒から17.4秒に短縮しましたが、95パーセンタイルは116.6秒から144.1秒に延びました。途中の版で1問が時間切れになったため、再調査を始める条件を見直し、同じ50問で測り直しました。回答と採点には同じモデルを使っています。[評価手順](../../evals/public-corpus/README.md)と[結果・限界](../project/evaluation.md)に、判定方法と設問ごとの例を載せています。
+応答時間の中央値は19.1秒から17.4秒に短縮しましたが、95パーセンタイルは116.6秒から144.1秒に延びました。途中の版で1問が時間切れになったため、再調査を始める条件を見直し、同じ50問で測り直しました。回答と採点には同じモデルを使っています。[評価手順](evals/public-corpus/README.md)と[結果・限界](project/evaluation.md)に、判定方法と設問ごとの例を載せています。
 
 ## 技術スタック
 
@@ -215,24 +215,24 @@ GIFは[デジタル庁の公式案内ページ](https://www.digital.go.jp/polici
 `data/`、`cache/`、`.env`、`.venv/`、`frontend/node_modules/`、`frontend/dist/`はGit管理外です。
 取得資料、利用者文書、検索chunk、会話DB、評価出力をソースコードと一緒に公開しません。
 Clone直後には`*`の項目が存在しない場合があります。作成方法は
-[初回実行・運用](../getting-started/quickstart.md)を参照してください。
+[初回実行・運用](getting-started/quickstart.md)を参照してください。
 
 ## ドキュメント
 
 | 内容 | 文書 |
 | --- | --- |
-| 実行と運用 | [初回実行・運用](../getting-started/quickstart.md) |
-| 資料の取得元と利用条件 | [公開デモ資料](../getting-started/demo-corpus.md) |
-| 処理の流れとモジュール構成 | [アーキテクチャ](../architecture/overview.md) |
-| API仕様 | [REST API v1](../architecture/rest-api.md) |
-| 保存・外部送信する情報 | [データ境界](../architecture/data-boundary.md) |
-| 開発ルール | [開発規約](../development/contributing.md) |
-| テストと監査結果 | [品質ゲート](../development/quality-gates.md) |
+| 実行と運用 | [初回実行・運用](getting-started/quickstart.md) |
+| 資料の取得元と利用条件 | [公開デモ資料](getting-started/demo-corpus.md) |
+| 処理の流れとモジュール構成 | [アーキテクチャ](architecture/overview.md) |
+| API仕様 | [REST API v1](architecture/rest-api.md) |
+| 保存・外部送信する情報 | [データ境界](architecture/data-boundary.md) |
+| 開発ルール | [開発規約](development/contributing.md) |
+| テストと監査結果 | [品質ゲート](development/quality-gates.md) |
 | 第三者成果物 | [Third-party notices](../../THIRD_PARTY_NOTICES.md) |
-| 公開前からの開発経緯 | [開発履歴](../history/project-history.md) |
-| 今後の改善候補 | [ロードマップ](../project/roadmap.md) |
+| 公開前からの開発経緯 | [開発履歴](history/project-history.md) |
+| 今後の改善候補 | [ロードマップ](project/roadmap.md) |
 
-文書全体の案内は[`docs/README.md`](../README.md)にあります。
+文書全体の案内は[`docs/ja/index.md`](index.md)にあります。
 
 ## 取り扱い上の注意
 
@@ -240,4 +240,4 @@ Clone直後には`*`の項目が存在しない場合があります。作成方
 - 質問、回答、参照元はローカルのSQLiteへ保存されます。秘密情報を入力しないでください。
 - OpenAI APIには、質問、直近の会話、検索に必要な文書部分、ツールの結果、画像解析時に選んだ画像を送ります。
 - 取得資料、検索索引、会話DB、評価結果の本文はGit管理外です。
-- 直近の依存監査結果は[品質ゲート](../development/quality-gates.md)に記録しています。
+- 直近の依存監査結果は[品質ゲート](development/quality-gates.md)に記録しています。

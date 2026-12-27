@@ -1,35 +1,37 @@
-# 開発履歴
+# Project history
 
-この文書は、公開前の Git 履歴と現行文書から確認できる開発上の節目を要約したものです。細かな commit の代替ではなく、現在の公開コーパス版へ至るまでに、対象資料、Agent、検索、画面、評価の境界をどう変更したかを示します。
+[日本語](../ja/history/project-history.md) · [Documentation](../README.md)
 
-## 文書検索 prototype
+These milestones draw on the Git history before publication and the current documentation. They trace changes to the documents, agents, search, interface and evaluation leading up to the public version. Individual commits contain the finer details.
 
-2026年7月に、文書検索と質問応答の baseline を作成しました。PDF、表計算、presentation、Notebook、画像を共通の文書表現へ変換し、検索結果を使って回答を生成する経路を検証しました。
+## Document search prototype
 
-その後、質問分析、検索、表分析、書式確認、画像確認、計算、複数資料比較を tool として分け、回答に使用した document ID と locator を残す Agentic RAG pipeline へ移行しました。資料から確認できない内容を補わず、根拠不足を回答拒否として扱う評価項目を追加しました。
+In July 2026, the first implementation established a baseline for retrieval and question answering. It converted PDFs, spreadsheets, presentations, notebooks and images to a common document representation and tested generating answers from search results.
 
-## Local Web application
+The project then separated question analysis, search, table analysis, formatting checks, image inspection, calculation and document comparison into tools. The resulting agentic RAG pipeline recorded a document ID and locator for each source used in the answer. The evaluation gained a check for withholding an answer when the documents did not support it.
 
-2026年9月に、FastAPI と React による loopback 限定の Web application を追加しました。質問、回答、参照元を SQLite へ保存し、追質問を検索可能な質問へ補う会話処理を実装しました。
+## Local web application
 
-利用者文書の path は backend 内部へ閉じ、model へは application が発行した document ID と必要な content だけを渡す設計としました。Tool は read-only とし、任意 file read、任意 SQL、外部書き込みを許可しません。
+In September 2026, the project added a loopback-only FastAPI and React application. It stored questions, answers and references in SQLite and used the conversation to turn follow-ups into searchable questions.
 
-## 仕様駆動の再編
+The backend kept user document paths local. The model received application-issued document IDs and the content needed for each operation. Read-only tools prohibited arbitrary file reads, arbitrary SQL and external writes.
 
-2026年10月に、module を framework adapter、domain、retrieval、tool、persistence、serialization の責務で分割し、Ruff、Prettier、pre-commit、仕様文書、受入条件、品質ゲートを整備しました。実装、README、評価、data boundary を同じ変更単位で更新する規則を導入しました。
+## Reorganizing around specifications
 
-## 公開コーパスへの移行
+In October 2026, the project separated framework adapters, domain logic, retrieval, tools, persistence and serialization. It adopted Ruff, Prettier, pre-commit, feature specifications, acceptance criteria and quality gates. A new rule required the implementation, README, evaluation and data handling documentation to change together.
 
-公開前の内部資料を対象から外し、デジタル庁が公開する「デジタル社会推進標準ガイドライン」へ demo corpus を置き換えました。公式 URL、公開日、file size、SHA-256、license を manifest に固定し、資料本体、検索 index、会話 database は Git に含めない構成です。
+## Moving to public documents
 
-公開版では、固定した資料一式に対する代表質問と回答拒否を評価し、質問、期待する evidence、判定方法、model 条件を記録します。少数の評価結果を未知の質問に対する一般性能とはみなしません。
+The demo replaced the earlier internal documents with the Digital Agency’s Standard Guidelines for the Promotion of a Digital Society. The manifest pins the official URLs, release dates, file sizes, SHA-256 hashes and licenses. Git excludes source documents, search indexes and the conversation database.
 
-## 公開準備
+The public version tests representative questions and cases where the assistant should withhold an answer on a fixed document set. It records questions, expected evidence, grading methods and model settings. A small test set gives limited evidence about performance on unfamiliar questions.
 
-Cross-Agent レビュー、SQL 規約、API key と dotenv の境界、画面上の会話 context 表示、公開可能な生成物の確認を追加しました。公開履歴では、この状態を最初の基準点とします。
+## Preparing for publication
 
-## この文書の扱い
+The project added cross-agent review, SQL conventions, rules for API keys and dotenv files, a display of conversation context and checks on which generated files could be released. This state marks the start of the public history.
 
-公開版のGit履歴は、公開対象のファイルだけを集めた初回コミットから始まります。旧リポジトリの履歴とタグは引き継いでいません。
-現行仕様はspecs、処理境界はarchitecture、実行手順はgetting-started、評価結果はprojectを正本とし、
-本書を現行手順の代わりには使用しません。
+## Using this history
+
+The public Git history begins with an initial commit containing only the files selected for release. It excludes the original repository’s history and tags.
+
+For current details, use [feature specifications](../../specs/), [architecture](../architecture/overview.md), [operating instructions](../getting-started/quickstart.md) and [evaluation results](../project/evaluation.md).

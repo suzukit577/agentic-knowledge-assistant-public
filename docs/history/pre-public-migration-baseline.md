@@ -1,34 +1,32 @@
-# 公開コーパス移行前の検証記録
+# Checks before the migration to public documents
 
-## 目的
+[日本語](../ja/history/pre-public-migration-baseline.md) · [Documentation](../README.md)
 
-公開資料へ移行する前の実装が動いていたことを残すための記録です。
-現行版の仕様や品質を示す文書ではありません。
+## Scope
 
-## 検証条件
+This record shows that the earlier implementation ran before the migration. It establishes no claims about the current specification or quality.
 
-| 項目 | 値 |
-|---|---|
-| 記録日 | 2026-10-04 |
-| ブランチ | `main` |
+## Environment
+
+| Item | Value |
+| --- | --- |
+| Date | 2026-10-04 |
+| Branch | `main` |
 | Python | 3.13 |
-| Node.js | 22.12以上 |
-| 対象 | 公開資料へ移行する前の非公開版 |
+| Node.js | 22.12 or later |
+| Version under test | Private version before the migration to public documents |
 
-## 結果
+## Results
 
-| 確認項目 | 結果 |
-|---|---|
-| Pythonテスト | 167件成功 |
-| 画面の型検査 | 成功 |
-| 画面の本番ビルド | 成功、30モジュール変換 |
-| コミット前チェック | Ruff / Prettier成功 |
+| Check | Result |
+| --- | --- |
+| Python tests | 167 passed |
+| Frontend type checking | Passed |
+| Production frontend build | Passed, 30 modules transformed |
+| Pre-commit checks | Ruff and Prettier passed |
 
-通常のコマンドは実行環境からGitHub上の依存を再取得できず停止しました。そのため、同じロック済み
-仮想環境を使って`UV_CACHE_DIR=.uv-cache .venv/bin/pre-commit run --all-files`を実行しました。
-フックの定義は変更しておらず、RuffとPrettierはいずれも成功しています。
+The usual command stopped because the environment could not fetch dependencies from GitHub again. Running `UV_CACHE_DIR=.uv-cache .venv/bin/pre-commit run --all-files` in the same locked virtual environment succeeded. Both Ruff and Prettier passed with the original hook definitions.
 
-## この記録の扱い
+## Interpreting the results
 
-この結果は移行前の比較材料です。公開版では資料、文書一覧、質問の振り分け、APIの参照元形式が
-変わっているため、現在のテスト件数と評価結果は別に記録します。
+Use these measurements for comparisons with the earlier version. The public version changed the documents, catalog, question routing and API reference format. The project records current test counts and evaluation results separately.

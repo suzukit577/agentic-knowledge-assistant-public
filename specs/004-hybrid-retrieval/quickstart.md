@@ -1,13 +1,15 @@
-# Quickstart: Hybrid Retrievalの検証
+# Validating hybrid retrieval
 
-## 前提
+[日本語](../../docs/ja/specs/004-hybrid-retrieval/quickstart.md) · [Documentation](../../docs/README.md)
 
-- [公開デモ資料](../../docs/getting-started/demo-corpus.md)を取得済み
-- `.env`へ`OPENAI_API_KEY`を設定済み
-- active corpusが`digital-agency-guidelines`の2026-07-15版
-- 既存vector indexがない場合、初回だけ文書embeddingの作成が必要
+## Prerequisites
 
-## 1. Unit test
+- Fetch the [public demo documents](../../docs/getting-started/demo-corpus.md).
+- Set `OPENAI_API_KEY` in `.env`.
+- Select `digital-agency-guidelines` version 2026-07-15.
+- Without an existing vector index, the first run must generate document embeddings.
+
+## 1. Unit tests
 
 ```bash
 uv run python -m unittest \
@@ -17,32 +19,32 @@ uv run python -m unittest \
   tests.test_evaluate_retrieval -v
 ```
 
-期待結果: tokenization、filter、RRF、重複排除、metrics、preflight、終了statusがすべて成功する。
+Expect tokenization, filtering, RRF, deduplication, metrics, preflight and exit-status checks to pass.
 
-## 2. 固定検索評価
+## 2. Fixed retrieval evaluation
 
 ```bash
 uv run python scripts/evaluate_retrieval.py
 ```
 
-期待結果:
+Expected results
 
-- 24件以上を回答生成なしで実行する
-- 校正8件を除き、評価16件のRecall@1/3/5/10、MRR、chunk coverageを同じsummaryへ表示する
-- Hybrid Recall@5、MRR、chunk coverageがbaseline以上ならstatus 0を返す
-- 詳細runを`evals/public-corpus/retrieval-runs/`へ保存し、Gitへ追加しない
+- Run at least 24 cases without answer generation.
+- Exclude eight calibration cases. Show Recall@1/3/5/10, MRR and passage coverage for the 16 evaluation cases together.
+- Expect status 0 when hybrid Recall@5, MRR and passage coverage meet or exceed baseline and the [identifier check](contracts/retrieval-evaluation.md) passes.
+- Keep detailed runs under `evals/public-corpus/retrieval-runs/` outside Git.
 
-## 3. 回答回帰
+## 3. Answer regressions
 
-検索評価の後に回答16問を実行する。
+Run 16 answer questions after retrieval evaluation.
 
 ```bash
 uv run python scripts/evaluate_public_corpus.py
 ```
 
-期待結果: 現行の回答可能、不回答、必須参照元を下回らない。差がある場合は期待値を変更せず、case単位で原因を記録する。
+Pass counts for answerable questions, abstention and required sources should meet or exceed the current baseline. Investigate differences per case and leave expectations intact.
 
-## 4. Repository gate
+## 4. Repository gates
 
 ```bash
 uv run python -m unittest discover -s tests -v
@@ -53,4 +55,4 @@ uv run pre-commit run --all-files
 git diff --check
 ```
 
-依存追加は行わない。Lockfileに差分が生じた場合は意図しない変更として確認する。
+This feature adds no dependencies. Investigate any lockfile diff as unintended.

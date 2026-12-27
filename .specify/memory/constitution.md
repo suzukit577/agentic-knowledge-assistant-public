@@ -72,22 +72,22 @@ Rationale: Agentic RAGはmodel・prompt・index・dataの組合せで挙動が�
 - `README.md`はポートフォリオのlanding pageとし、課題、提供価値、主要機能、
   architecture概要、最短の起動手順、技術stack、評価要約、制約、詳細文書への導線だけを
   掲載する。実装履歴や詳細な運用手順を蓄積してはならない。
-- `docs/README.md`を文書catalogの正本とし、読者が「試す」「理解する」「開発する」
-  「履歴を確認する」の目的から必要な文書へ到達できるようにする。
+- 英語の文書一覧を`docs/README.md`、日本語の文書一覧を`docs/ja/index.md`に置く。
+  読者が「試す」「理解する」「開発する」「履歴を確認する」の各目的に合う文書を探せるようにする。
 - 詳細文書は、利用・運用手順を`docs/getting-started/`、安定した設計判断を
-  `docs/architecture/`、開発規約と品質管理を`docs/development/`、product方針と将来計画を
-  `docs/product/`、過去の競技評価と完了記録を`docs/history/`へ配置する。
-  test可能なfeature要件と実装計画の正本は`specs/`に置く。
-- 同じ事実の説明は1文書だけを正本とし、他の文書は複製せず相対linkで参照する。
+  `docs/architecture/`、開発規約と品質管理を`docs/development/`、プロジェクトの方針と計画を
+  `docs/project/`、過去の競技評価と完了記録を`docs/history/`へ配置する。
+  検証可能な機能要件と実装計画を`specs/`に置き、対応する日本語版を`docs/ja/specs/`に置く。
+- 各言語で同じ事実の詳細を記す文書を1つに絞り、他の文書からは相対リンクで参照する。
   現在の仕様と過去の結果を混在させず、評価結果には対象version、日付、条件を付ける。
-- 新しい文書を追加する前に、対象読者、目的、正本となる情報、更新契機を定義する。
-  既存の正本へ追記できる場合は、類似文書を増やしてはならない。
+- 新しい文書を追加する前に、対象読者、目的、その文書で管理する情報、更新の契機を定義する。
+  既存の文書へ追記できる場合は、類似文書を増やしてはならない。
 - 公開対象の文書、画像、slide、PDF、Git履歴、remote branchには、raw data、credential、
   絶対path、秘密情報の導出規則、公開不要な組織名・資料名を含めてはならない。
   公開前にcurrent treeだけでなく履歴とmediaも確認する。
 
 Rationale: ポートフォリオでは、実装量よりも価値、設計判断、再現性へ短時間で到達できる
-ことが重要である。読者と正本を固定し、運用情報や履歴によって現在像が埋もれることを防ぐ。
+ことが重要である。読者と情報ごとの記載先を明確にし、運用情報や履歴によって現在像が埋もれることを防ぐ。
 
 ## Product Scope and Constraints
 
@@ -127,7 +127,7 @@ threat model、data migration、運用責任を定義する。
 2. 不明点がある場合はclarificationを完了し、要件へ反映する。
 3. `plan.md`で既存構造へのmapping、contract、data、security、migrationを設計する。
 4. `tasks.md`をtest可能なincrementへ分け、原則として1つずつ実装する。
-5. 変更内容の正本をVIの配置規則から選び、必要な文書だけを更新する。READMEや複数文書へ
+5. VIの配置規則に従って変更内容の記載先を選び、必要な文書だけを更新する。READMEや複数文書へ
    同じ詳細を複製しない。
 6. code、test、README、architecture、prompt、evaluation noteを同じ変更で整合させる。
 7. 文書変更では、`docs/README.md`の導線、相対link、現行仕様と履歴の区別、公開可能性を
@@ -157,4 +157,4 @@ versionはSemantic Versioningを使い、原則の削除・非互換変更はMAJ
 各feature reviewではConstitution Checkを行い、例外が必要な場合は`plan.md`の
 Complexity Trackingへ理由と却下した単純案を記録する。
 
-**Version**: 1.2.0 | **Ratified**: 2026-10-03 | **Last Amended**: 2026-10-03
+**Version**: 1.2.1 | **Ratified**: 2026-10-03 | **Last Amended**: 2026-12-27

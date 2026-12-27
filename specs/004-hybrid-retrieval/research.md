@@ -1,61 +1,63 @@
-# Research: 検索品質の測定とHybrid Retrieval
+# Research on retrieval evaluation and hybrid search
 
-## Decision 1: 文字N-gramとASCII識別子をローカル語彙順位に使う
+[日本語](../../docs/ja/specs/004-hybrid-retrieval/research.md) · [Documentation](../../docs/README.md)
 
-**Decision**: NFKCとcasefold後の日本語2・3文字N-gram、ASCIIの完全識別子と構成要素をtokenとして、BM25系scoreを計算する。Title tokenは本文と区別して一定のboostを与える。
+## Decision 1. Use character n-grams and ASCII identifiers for local lexical ranking
 
-**Rationale**: 公開資料は日本語中心で空白分かち書きが安定せず、`DS-100`、`PJMO`、列名等のexact termも多い。文字N-gramなら辞書や形態素解析serviceを追加せず、表記揺れとexact termを同じ境界で扱える。
+Compute a BM25-style score after NFKC normalization and case folding. Tokenize Japanese character bigrams and trigrams, complete ASCII identifiers and their component parts. Give title terms a fixed boost separate from body terms.
 
-**Alternatives considered**:
+The public materials are mainly in Japanese with inconsistent word spacing and many exact terms such as `DS-100`, `PJMO` and column names. Character n-grams handle spelling variations and exact terms together without a dictionary or morphological analysis service.
 
-- 形態素解析器: 日本語語境界は改善するが、native dictionaryを含む新規dependencyと配布負荷が今回の規模に対して大きい
-- whitespace tokenだけ: 日本語本文の大半で一文が一tokenになり、部分一致を拾えない
-- 単純substring件数: 文書長と語の希少性を補正できず、長い資料が過度に有利になる
+Alternatives considered
 
-## Decision 2: Reciprocal Rank Fusionでsemanticとlexicalを統合する
+- A morphological analyzer could improve word boundaries, but native dictionaries and extra dependencies add distribution overhead at this scale.
+- Whitespace alone would often treat an entire Japanese sentence as one token and miss partial matches.
+- Simple substring counts ignore length and term rarity, favoring long documents.
 
-**Decision**: 各方式のraw scoreではなく1始まりの順位を使い、semantic 1.1、lexical 1.0の固定重みとRRF定数でscoreを合算する。同点は両方式の最良順位、元chunk順の順で安定化する。
+## Decision 2. Fuse semantic and lexical ranks
 
-**Rationale**: 二乗L2距離とBM25 scoreは尺度も向きも異なる。直接加算せず順位を統合する。同時に、以前の20対1ではlexicalだけが発見した候補がsemantic下位候補にも勝てず、一方の方式を構造的に無効化していた。両方式が順位へ寄与できる近い重みとし、semanticをわずかに優先する。
+Use one-based ranks, fixed weights of 1.1 for semantic and 1.0 for lexical retrieval, and an RRF constant. Break ties by best individual rank, then original passage order.
 
-**Alternatives considered**:
+Squared L2 distance and BM25 differ in scale and direction. Combining ranks avoids adding incompatible scores. With the previous 20-to-1 ratio, a lexical-only match could not beat even a low-ranked semantic result, effectively excluding one method. Closer weights let both affect the order while giving semantic retrieval a slight preference.
 
-- Min-max正規化して加重和: 外れ値と候補poolへ敏感で、weightの根拠となる評価がまだない
-- LLMによる順位付け: 費用、遅延、揺らぎ、追加の本文送信が増える
-- Semantic順位だけ: exact identifierで語彙一致を活かせない
+Alternatives considered
 
-## Decision 3: 語彙索引は起動時に再構築する
+- A min-max normalized weighted sum is sensitive to outliers and the candidate pool. Evidence to support such weights was lacking.
+- LLM ranking adds cost, latency, output variation and further transmission of document text.
+- Semantic ranks alone cannot use exact lexical identifier matches.
 
-**Decision**: 検証済み`NumpyVectorStore`が保持する同じDocument列から、プロセス起動時に語彙indexを作る。新しい永続fileは追加しない。
+## Decision 3. Rebuild the lexical index on startup
 
-**Rationale**: 現行規模は約1,100 chunkであり、token countとdocument frequencyの構築は軽い。別manifest、checksum、atomic install、migrationを増やさず、dense・lexicalのsnapshot混在を構造的に防げる。
+Build the lexical index from the same Document sequence held in the verified `NumpyVectorStore` when the process starts. Add no persistent file.
 
-**Alternatives considered**:
+At about 1,100 passages, computing token counts and document frequencies is inexpensive. A shared document set prevents mismatched snapshots without additional manifests, checksums, atomic installations or migrations.
 
-- 語彙索引も永続化: 起動は速くなるが、二つの索引のtransactionとversion整合が必要になる
-- SQLite全文検索: 日本語tokenizerと既存metadata filterの差を別adapterで管理する必要がある
-- 外部検索server: local-firstと単一PCの範囲に対して運用が過剰になる
+Alternatives considered
 
-## Decision 4: 関連度thresholdとRerankerは今回導入しない
+- A persistent lexical index would speed up startup but require transaction and version consistency across two indexes.
+- SQLite full-text search would need a separate adapter for Japanese tokenization and differences from current metadata filters.
+- A separate search server adds operational overhead beyond a local application on one computer.
 
-**Decision**: 各方式の候補数と最終件数だけを制限し、評価runへ順位を保存する。ThresholdとRerankerはscore分布と失敗caseを確認してから別featureで判断する。
+## Decision 4. Defer thresholds and reranking
 
-**Rationale**: L2距離とBM25 scoreに未校正の閾値を置くと、正しい言い換えを0件として落とす危険がある。今回の目的はbaselineを残したまま候補recallを改善し、次の判断材料を作ることである。
+Bound the candidate pool of each method and final result count. Save ranks with evaluation runs. Review score distributions and failures before deciding on a threshold or reranker as a separate feature.
 
-**Alternatives considered**:
+Uncalibrated cutoffs for L2 distance and BM25 could exclude all valid paraphrase matches. The current objective is to improve candidate recall with a measurable baseline and gather evidence for later choices.
 
-- 固定distance threshold: embedding modelやchunk変更で意味が変わる
-- Cross-encoder Reranker: 日本語model、license、dependency、推論時間の比較が別途必要になる
-- LLM relevance判定: 現行Evidence Graderと判断が重複し、検索単体評価がmodel出力へ依存する
+Alternatives considered
 
-## Decision 5: 検索評価を回答評価から分離する
+- A fixed distance threshold changes meaning with the embedding model or passage boundaries.
+- A cross-encoder requires separate comparison of Japanese models, licenses, dependencies and inference time.
+- An LLM relevance decision would overlap the existing Evidence Grader and introduce model output into retrieval-only evaluation.
 
-**Decision**: 期待document IDと資料ごとのchunk必要語を持つ24件以上のquery suiteを作る。校正用と評価用を分け、評価用だけからRecall@1/3/5/10、MRR、複数期待資料の完全取得、chunk coverageを集計する。
+## Decision 5. Separate retrieval and answer evaluation
 
-**Rationale**: 旧回答評価は大半のcaseで回答本文の意味を検査せず、検索、生成、Verifierのどこで失敗したか分けられなかった。文書単位だけの検索評価も、同じ資料内の無関係chunkを成功と数える。検索評価を独立させ、held-out splitとchunk必要語を持たせれば、回答APIを呼ばずに候補順位の変化を比較できる。
+Create at least 24 queries with expected document IDs and required terms per document. Split calibration and evaluation. Report Recall@1/3/5/10, MRR, complete multi-document retrieval and passage coverage only for the evaluation split.
 
-**Alternatives considered**:
+The earlier answer checks rarely assessed semantic accuracy and could not isolate failures in search, generation or verification. Document-only evaluation can also count irrelevant passages from the right document as success. A separate suite with held-out questions and required terms supports ranking comparisons without calling the answer API.
 
-- 回答評価だけを増やす: 検索が改善しても生成の揺らぎで差を見失う
-- 人手の画面確認だけ: 再現条件とcase単位の退行を保存できない
-- 全文正解をLLM judgeで採点: 検索単体の測定にならず、judgeの追加費用と相関誤差が生じる
+Alternatives considered
+
+- Expanding only the answer suite risks hiding retrieval gains behind variations in generation.
+- Visual inspection alone cannot preserve reproducible conditions or per-case regressions.
+- Grading entire answers against reference text with an LLM adds cost and correlated errors and stops isolating search.

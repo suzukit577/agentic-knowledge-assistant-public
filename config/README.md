@@ -1,10 +1,11 @@
 # Configuration boundary
 
-このdirectoryには、review可能でGit追跡すべき設定だけを置く。
+[日本語](../docs/ja/config/README.md) · [Documentation](../docs/README.md)
 
-- `demo-corpus.json`: 既定の標準ガイドラインの公式artifactと利用条件
-- `demo-corpus-gif.json`: 選択可能なGIF 2.3の公式artifactと利用条件
-- 取得資料、receipt、展開物、index、credential: `data/`または`cache/`へ保存し、ここへ置かない
+Keep only settings that belong in version control and can be reviewed here.
 
-ManifestのURLやdigestは自動追随させず、公式案内ページ、配布物、権利表示を確認した変更だけを
-commitする。起動時に選べるIDは`rag_app/corpus_registry.py`のallowlistへ限定する。
+- [demo-corpus.json](demo-corpus.json) lists the official files and terms for the default Digital Agency guidelines.
+- [demo-corpus-gif.json](demo-corpus-gif.json) lists the official files and terms for the optional GIF 2.3 collection.
+- Keep downloaded documents, receipts, extracted files, indexes and credentials out of this directory. Use local storage under `data/` or `cache/` for runtime data.
+
+Before committing a manifest change, check the official information page, distribution and rights notices. Do not update URLs or digests automatically. At startup, only the IDs listed in [rag_app/corpus_registry.py](../rag_app/corpus_registry.py) are valid.
