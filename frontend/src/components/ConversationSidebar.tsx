@@ -1,4 +1,5 @@
-/** 保存した会話の選択と、現在の稼働状態を扱うサイドバー */
+import { useText } from "../language";
+/** Select saved conversations and show service status. */
 
 import type { RefObject } from "react";
 import type { ConversationSummary, HealthResponse } from "../api/types";
@@ -20,6 +21,7 @@ type Props = {
 };
 
 export function ConversationSidebar(props: Props) {
+  const t = useText();
   const {
     conversations,
     activeConversationId,
@@ -34,8 +36,8 @@ export function ConversationSidebar(props: Props) {
     <aside className="scenario-panel history-panel">
       <div className="panel-heading history-heading">
         <div>
-          <p className="eyebrow">Saved conversations</p>
-          <h2>History</h2>
+          <p className="eyebrow">{t("Saved conversations")}</p>
+          <h2>{t("History")}</h2>
         </div>
         <button
           type="button"
@@ -44,19 +46,19 @@ export function ConversationSidebar(props: Props) {
           onClick={props.onNew}
           disabled={disabled}
         >
-          + New conversation
+          {t("+ New conversation")}
         </button>
       </div>
-      <nav className="history-list" aria-label="Saved conversations">
+      <nav className="history-list" aria-label={t("Saved conversations")}>
         {isHistoryLoading && conversations.length === 0 && (
           <p className="history-status" role="status">
-            Loading history…
+            {t("Loading history…")}
           </p>
         )}
         {!isHistoryLoading && conversations.length === 0 && !historyError && (
-          <p className="history-status">No saved conversations yet.</p>
+          <p className="history-status">{t("No saved conversations yet.")}</p>
         )}
-        {/* 回答待ちの途中で会話を切り替え、結果が別の会話へ混ざることを防ぐ */}
+        {/* Prevent switching conversations while an answer is pending so it stays with the right chat. */}
         {conversations.map((conversation) => (
           <button
             type="button"
@@ -80,39 +82,39 @@ export function ConversationSidebar(props: Props) {
       </nav>
       {historyError && (
         <div className="history-error" role="alert">
-          <p>{historyError}</p>
+          <p>{t(historyError)}</p>
           <button type="button" onClick={props.onReload}>
-            Reload
+            {t("Reload")}
           </button>
         </div>
       )}
       <div className="system-card">
         <div className="system-card-heading">
-          <span>System</span>
+          <span>{t("System")}</span>
           {healthError && (
             <button type="button" onClick={props.onCheckHealth}>
-              Check again
+              {t("Check again")}
             </button>
           )}
         </div>
         <dl>
           <div>
-            <dt>Model</dt>
+            <dt>{t("Model")}</dt>
             <dd>{health?.model ?? "—"}</dd>
           </div>
           <div>
-            <dt>Documents</dt>
+            <dt>{t("Documents")}</dt>
             <dd>{health?.document_count ?? "—"}</dd>
           </div>
           {health && health.stale_document_count > 0 && (
             <div>
-              <dt>Restart required</dt>
+              <dt>{t("Restart required")}</dt>
               <dd>{health.stale_document_count}</dd>
             </div>
           )}
           <div>
-            <dt>Network access</dt>
-            <dd>This computer only</dd>
+            <dt>{t("Network access")}</dt>
+            <dd>{t("This computer only")}</dd>
           </div>
         </dl>
       </div>

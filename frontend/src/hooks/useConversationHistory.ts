@@ -1,4 +1,5 @@
-/** 会話一覧・選択・削除と、現在turnの復元を管理するhook */
+import { useText } from "../language";
+/** Manage the conversation list, selection and deletion and restore the active turns. */
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
@@ -11,6 +12,7 @@ import type { ConversationDetail, ConversationSummary } from "../api/types";
 import { historyErrorMessage, type Turn } from "../conversationUi";
 
 export function useConversationHistory(pendingQuestion: string | null) {
+  const t = useText();
   const [turns, setTurns] = useState<Turn[]>([]);
   const [conversations, setConversations] = useState<ConversationSummary[]>([]);
   const [activeConversationId, setActiveConversationId] = useState<
@@ -21,7 +23,7 @@ export function useConversationHistory(pendingQuestion: string | null) {
   const [isHistoryLoading, setIsHistoryLoading] = useState(true);
   const [isDeleting, setIsDeleting] = useState(false);
   const newConversationButtonRef = useRef<HTMLButtonElement>(null);
-  // 遅れて返った一覧responseで新しいstateを巻き戻さない
+  // A late list response must not overwrite a newer selection.
   const conversationListRequestId = useRef(0);
 
   const showConversation = useCallback((detail: ConversationDetail) => {
@@ -49,7 +51,7 @@ export function useConversationHistory(pendingQuestion: string | null) {
 
   useEffect(() => {
     let cancelled = false;
-    // StrictMode再実行やunmount後に古い履歴をstateへ戻さない
+    // Ignore stale results after a StrictMode rerun or unmount.
     const restore = async () => {
       setIsHistoryLoading(true);
       setHistoryError(null);
@@ -115,7 +117,7 @@ export function useConversationHistory(pendingQuestion: string | null) {
       isHistoryLoading
     )
       return;
-    if (!window.confirm("Delete this conversation and all its answers?"))
+    if (!window.confirm(t("Delete this conversation and all its answers?")))
       return;
     const deletedId = activeConversationId;
     let deleted = false;
@@ -125,7 +127,7 @@ export function useConversationHistory(pendingQuestion: string | null) {
       try {
         await deleteConversation(deletedId);
       } catch (error) {
-        // retentionで既に消えていれば、画面側も削除済みとして揃える
+        // Treat conversations removed by retention cleanup as already deleted.
         if (
           !(error instanceof ApiError) ||
           error.code !== "conversation_not_found"

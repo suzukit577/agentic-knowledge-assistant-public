@@ -1,4 +1,5 @@
-/** 現在の会話で使った資料を、チャットを離れず確認できる右カラム */
+import { useText } from "../language";
+/** Show the documents used in this conversation beside the chat. */
 
 import type { SourceRef } from "../api/types";
 import type { LiveRunState } from "../api/streamTypes";
@@ -18,30 +19,38 @@ export function ConversationContextPanel({
   pendingQuestion,
   liveRun,
 }: Props) {
+  const t = useText();
   const sources = collectRecentSources(turns, liveRun.sources);
   const latestTurn = turns.at(-1);
   const hiddenSourceCount = Math.max(0, sources.length - MAX_VISIBLE_SOURCES);
   const hasRecentLog = Boolean(latestTurn?.result.events.length);
 
   return (
-    <aside className="context-panel" aria-label="Search progress and sources">
+    <aside
+      className="context-panel"
+      aria-label={t("Search progress and sources")}
+    >
       <header className="context-panel-heading">
         <div>
-          <p className="eyebrow">AGENT LOG</p>
-          <h2>Activity</h2>
+          <p className="eyebrow">{t("AGENT LOG")}</p>
+          <h2>{t("Activity")}</h2>
         </div>
         <span className={pendingQuestion ? "context-state-live" : ""}>
-          {pendingQuestion ? "Running" : hasRecentLog ? "Recent" : "Idle"}
+          {pendingQuestion
+            ? t("Running")
+            : hasRecentLog
+              ? t("Recent")
+              : t("Idle")}
         </span>
       </header>
 
-      <section className="context-log-section" aria-label="Live activity">
+      <section className="context-log-section" aria-label={t("Live activity")}>
         {pendingQuestion && liveRun.events.length > 0 ? (
           <ExecutionTimeline events={liveRun.events} live compact />
         ) : pendingQuestion ? (
           <div className="context-log-running" role="status" aria-live="polite">
             <span className="thinking-pulse" aria-hidden="true" />
-            <strong>Reviewing your question</strong>
+            <strong>{t("Reviewing your question")}</strong>
           </div>
         ) : latestTurn && latestTurn.result.events.length > 0 ? (
           <ExecutionTimeline events={latestTurn.result.events} compact />
@@ -51,9 +60,13 @@ export function ConversationContextPanel({
               ? latestTurn.result.route === "assistant_conversation" ||
                 latestTurn.result.route === "assistant_guide" ||
                 latestTurn.result.route === "contextualizer_clarification"
-                ? "This reply did not require document research."
-                : "Saved conversations keep the answer and sources. Live activity is available only during the session."
-              : "Ask a question to see how the assistant searches and checks the evidence."}
+                ? t("This reply did not require document research.")
+                : t(
+                    "Saved conversations keep the answer and sources. Live activity is available only during the session.",
+                  )
+              : t(
+                  "Ask a question to see how the assistant searches and checks the evidence.",
+                )}
           </p>
         )}
       </section>
@@ -62,7 +75,7 @@ export function ConversationContextPanel({
         <details className="context-source-disclosure">
           <summary>
             <span>
-              {pendingQuestion ? "Documents under review" : "Sources"}
+              {pendingQuestion ? t("Documents under review") : t("Sources")}
             </span>
             <strong>{sources.length}</strong>
           </summary>
@@ -70,7 +83,7 @@ export function ConversationContextPanel({
             {sources.slice(0, MAX_VISIBLE_SOURCES).map((source) => (
               <li key={source.document_id}>
                 <span className="context-source-mark" aria-hidden="true">
-                  DOC
+                  {t("DOC")}
                 </span>
                 <div>
                   <strong>{source.title}</strong>
@@ -82,7 +95,7 @@ export function ConversationContextPanel({
                       target="_blank"
                       rel="noreferrer"
                     >
-                      Open official source
+                      {t("Open official source")}
                     </a>
                   )}
                 </div>
@@ -91,7 +104,8 @@ export function ConversationContextPanel({
           </ol>
           {hiddenSourceCount > 0 && (
             <p className="context-source-overflow">
-              See the answers for the remaining {hiddenSourceCount} sources.
+              {t("See the answers for the remaining")} {hiddenSourceCount}{" "}
+              {t("sources.")}
             </p>
           )}
         </details>
@@ -106,12 +120,12 @@ function collectRecentSources(
 ): SourceRef[] {
   const sourcesByDocument = new Map<string, SourceRef>();
 
-  // 実行中は「確認中」の出典を先に見せ、最終採用とは区別して扱う
+  // Keep sources under review distinct from those cited in the final answer.
   for (const source of liveSources) {
     sourcesByDocument.set(source.document_id, source);
   }
 
-  // 新しい回答を先に走査し、同じ文書では直近の参照箇所を代表として見せる
+  // Scan answers in reverse order to show the most recent passage from each document.
   for (const turn of [...turns].reverse()) {
     for (const source of turn.result.sources) {
       if (!sourcesByDocument.has(source.document_id)) {

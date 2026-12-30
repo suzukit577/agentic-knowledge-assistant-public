@@ -1,4 +1,5 @@
-/** 回答を読みやすく表示し、参照資料と調査の詳細を必要なときだけ見せる */
+import { useText } from "../language";
+/** Show the answer first and let readers expand sources and search details. */
 
 import type { TurnResponse } from "../api/types";
 import { AnswerContent } from "./AnswerContent";
@@ -9,8 +10,9 @@ type AnswerCardProps = {
 };
 
 export function AnswerCard({ result }: AnswerCardProps) {
+  const t = useText();
   const isAssistantConversation = result.route === "assistant_conversation";
-  // 旧履歴のrouteは移行せず、従来の案内表示として読み直せるようにする
+  // Preserve the guide label for older routes without migrating saved conversations.
   const isAssistantGuide = result.route === "assistant_guide";
   const isClarification =
     result.route === "contextualizer_clarification" ||
@@ -25,25 +27,25 @@ export function AnswerCard({ result }: AnswerCardProps) {
       <div className="answer-heading">
         <span className="answer-kicker">
           {isAssistantConversation
-            ? "Answer"
+            ? t("Answer")
             : isAssistantGuide
-              ? "Guide"
+              ? t("Guide")
               : isClarification
-                ? "Clarification"
+                ? t("Clarification")
                 : result.outcome === "answered"
-                  ? "Answer"
-                  : "Insufficient evidence"}
+                  ? t("Answer")
+                  : t("Insufficient evidence")}
         </span>
         <span className={`outcome-badge outcome-${result.outcome}`}>
           {isAssistantConversation
-            ? "Answered"
+            ? t("Answered")
             : isAssistantGuide
-              ? "Guide"
+              ? t("Guide")
               : isClarification
-                ? "Awaiting clarification"
+                ? t("Awaiting clarification")
                 : result.outcome === "answered"
-                  ? "Answered"
-                  : "Insufficient evidence"}
+                  ? t("Answered")
+                  : t("Insufficient evidence")}
         </span>
       </div>
       <AnswerContent text={result.answer} />
@@ -51,22 +53,24 @@ export function AnswerCard({ result }: AnswerCardProps) {
       {result.sources.length > 0 && (
         <details className="source-section">
           <summary>
-            <span>Sources</span>
+            <span>{t("Sources")}</span>
             <strong>{result.sources.length}</strong>
           </summary>
-          {/* 根拠は残しつつ、長い参照一覧が回答本文を押し流さないよう明示操作で開く */}
+          {/* Let readers open the full evidence list without pushing the answer out of view. */}
           <ul className="source-list">
             {result.sources.map((source, index) => (
               <li
                 key={`${source.document_id}-${source.locator ?? ""}-${index}`}
               >
                 <span className="file-mark" aria-hidden="true">
-                  DOC
+                  {t("DOC")}
                 </span>
                 <span>
                   <strong>{source.title}</strong>
                   {source.publisher && (
-                    <small>Publisher: {source.publisher}</small>
+                    <small>
+                      {t("Publisher:")} {source.publisher}
+                    </small>
                   )}
                   {source.locator && <small>{source.locator}</small>}
                   {source.source_url && (
@@ -75,7 +79,7 @@ export function AnswerCard({ result }: AnswerCardProps) {
                       target="_blank"
                       rel="noreferrer"
                     >
-                      Open official source
+                      {t("Open official source")}
                     </a>
                   )}
                 </span>
@@ -85,28 +89,30 @@ export function AnswerCard({ result }: AnswerCardProps) {
         </details>
       )}
 
-      {/* 回答を主役にし、内部の処理方法は必要な人だけが開けるようにする */}
+      {/* Keep details of the search available on demand. */}
       {!isConversationMessage && (
         <details className="execution-details">
-          <summary>Search details</summary>
+          <summary>{t("Search details")}</summary>
           <dl className="result-meta">
             <div>
-              <dt>Method</dt>
-              <dd>{routeLabel(result.route)}</dd>
+              <dt>{t("Method")}</dt>
+              <dd>{t(routeLabel(result.route))}</dd>
             </div>
             <div>
-              <dt>Evidence check</dt>
-              <dd>{verifierLabel(result.verifier_status)}</dd>
+              <dt>{t("Evidence check")}</dt>
+              <dd>{t(verifierLabel(result.verifier_status))}</dd>
             </div>
             <div>
-              <dt>Elapsed time</dt>
+              <dt>{t("Elapsed time")}</dt>
               <dd>{formatElapsed(result.elapsed_ms)}</dd>
             </div>
           </dl>
           {result.events.length > 0 && (
             <ExecutionTimeline events={result.events} />
           )}
-          <p className="request-id">Request ID: {result.request_id}</p>
+          <p className="request-id">
+            {t("Request ID:")} {result.request_id}
+          </p>
         </details>
       )}
     </article>
