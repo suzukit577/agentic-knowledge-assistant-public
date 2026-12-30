@@ -48,3 +48,7 @@ For current operating instructions, use [Setup and operation](getting-started/qu
 ## Data processing
 
 [Storage, reruns and recovery](development/data-engineering-practice.md) describes the contracts to check and how to test them with synthetic inputs.
+
+## Implementation and review
+
+See the [implementation policy](../AGENTS.md), [review criteria](../REVIEW.md) and [Claude Code review instructions](../CLAUDE.md).
