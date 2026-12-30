@@ -66,7 +66,7 @@ Where relevant, the completion report should identify the owners and production 
 - Add short docstrings for public classes, functions and input formats when their role is unclear from the surrounding code.
 - For nontrivial implementations, explain nearby why the boundary or constraint is necessary.
 - Document the reasoning behind path and ID handling, read-only access, external transfers, transactions, concurrency, retries, timeouts and persistence in particular.
-- Write docstrings and inline comments in Japanese. Keep API names, identifiers and established technical terms.
+- Write docstrings and inline comments in English. Keep API names, identifiers and established technical terms.
 - Omit the Japanese full stop `。` at the end of each explanatory line in docstrings, JSDoc, inline comments and configuration comments, including multiline comments.
 - When behavior changes, update stale comments. Leave no commented-out code or open-ended TODOs.
 

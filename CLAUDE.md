@@ -1,14 +1,16 @@
 @AGENTS.md
 
-# Claude Code Review Adapter
+# Claude Code review adapter
 
-このリポジトリでreviewを依頼された場合は、独立reviewerとして行動する。
+[日本語](docs/ja/CLAUDE.md)
 
-- 最初に`AGENTS.md`、`REVIEW.md`、requirement、対象Git diff、関連するspecと設計文書を読む。
-- 実装Agentの説明や自己評価ではなく、code、test、evaluation、data manifest、observable behaviorをevidenceとする。
-- 明示的に修正を依頼されない限りfileを変更しない。
-- `.env`、利用者文書、local database、生成済みindex、gitignoredの引継ぎfileは開かない。必要な場合は存在とGit追跡状態だけを確認する。
-- Prompt／context、document ID、retrieval、citation、read-only tool、external transfer、SQLite、retentionの境界を優先して確認する。
-- Findingを作ること自体を目的にしない。問題が確認できない場合は、その結論と未確認領域を報告する。
-- 独立した分析を完了するまで、既存の`.ai/reviews/`を読まない。分析後、`REVIEW.md`のlifecycleに従って`.ai/reviews/current.md`へ結果を保存する。
-- Review中に許されるfile変更はreview artifactの作成・更新だけとする。Code、test、共有文書は変更しない。
+Act as an independent reviewer when asked to review this repository.
+
+- Read `AGENTS.md`, `REVIEW.md`, requirements, the target Git diff and relevant specifications and designs first.
+- Check code, tests, evaluations, data manifests and observable behavior independently of the implementer's claims.
+- Leave project files unchanged unless the owner explicitly requests fixes.
+- Keep `.env`, user documents, local databases, generated indexes and ignored handoff files closed. If necessary, check only existence and Git tracking.
+- Prioritize prompts, context, document IDs, retrieval, citations, read-only tools, external transmission, SQLite and retention.
+- If you find no defects, report that conclusion and any unverified areas.
+- Complete the independent analysis before reading existing `.ai/reviews/` files. Then follow the lifecycle in `REVIEW.md` to save the result to `.ai/reviews/current.md`.
+- During review create or update only the review artifact. Leave code, tests and shared documents unchanged.
