@@ -1,4 +1,5 @@
-/** 1つの会話と質問入力欄を表示する */
+import { useText } from "../language";
+/** Render one conversation and its question editor. */
 
 import { useRef } from "react";
 import type { ApiError } from "../api/client";
@@ -30,9 +31,10 @@ type Props = {
 };
 
 export function ConversationPanel(props: Props) {
+  const t = useText();
   const questionInput = useRef<HTMLTextAreaElement>(null);
   const progressivePreface = useProgressiveText(props.preface);
-  // 同じ会話への二重送信を防ぎ、サーバー側の直列処理と画面の状態を揃える
+  // Block duplicate submissions while the server processes a question.
   const disabled =
     !props.isReady ||
     Boolean(props.pendingQuestion) ||
@@ -42,11 +44,12 @@ export function ConversationPanel(props: Props) {
     <main className="conversation-panel">
       <div className="conversation-heading">
         <div>
-          <p className="eyebrow">Ask about a document</p>
-          <h2>{props.activeConversation?.title ?? "New conversation"}</h2>
+          <p className="eyebrow">{t("Ask about a document")}</p>
+          <h2>{props.activeConversation?.title ?? t("New conversation")}</h2>
           <p>
-            Ask a question to search across your documents and see the
-            supporting passages.
+            {t(
+              "Ask a question to search across your documents and see the supporting passages.",
+            )}
           </p>
         </div>
         {props.activeConversationId && (
@@ -60,7 +63,7 @@ export function ConversationPanel(props: Props) {
             }
             onClick={props.onDelete}
           >
-            {props.isDeleting ? "Deleting…" : "Delete conversation"}
+            {props.isDeleting ? t("Deleting…") : t("Delete conversation")}
           </button>
         )}
       </div>
@@ -73,16 +76,16 @@ export function ConversationPanel(props: Props) {
               <span className="empty-symbol" aria-hidden="true">
                 ?
               </span>
-              <h3>What would you like to find?</h3>
+              <h3>{t("What would you like to find?")}</h3>
               <p>
-                Describe what you want to find or compare, even if you don’t
-                know the file names. Choose an example to edit it before you
-                ask.
+                {t(
+                  "Describe what you want to find or compare, even if you don’t know the file names. Choose an example to edit it before you ask.",
+                )}
               </p>
               <div
                 className="empty-samples"
                 role="group"
-                aria-label="Example questions"
+                aria-label={t("Example questions")}
               >
                 {SAMPLE_QUESTIONS.map((sample) => (
                   <button
@@ -90,12 +93,12 @@ export function ConversationPanel(props: Props) {
                     key={sample.category}
                     aria-controls="question"
                     onClick={() => {
-                      props.onQuestionChange(sample.question);
+                      props.onQuestionChange(t(sample.question));
                       questionInput.current?.focus();
                     }}
                   >
-                    <strong>{sample.category}</strong>
-                    <span>{sample.description}</span>
+                    <strong>{t(sample.category)}</strong>
+                    <span>{t(sample.description)}</span>
                   </button>
                 ))}
               </div>
@@ -103,13 +106,13 @@ export function ConversationPanel(props: Props) {
           )}
         {props.isHistoryLoading && props.turns.length === 0 && (
           <div className="conversation-loading" role="status">
-            Loading conversation…
+            {t("Loading conversation…")}
           </div>
         )}
         {props.turns.map((turn) => (
           <div className="turn" key={turn.result.turn_id}>
             <div className="user-message">
-              <span>You</span>
+              <span>{t("You")}</span>
               <p>{turn.question}</p>
             </div>
             <AnswerCard result={turn.result} />
@@ -118,7 +121,7 @@ export function ConversationPanel(props: Props) {
         {props.pendingQuestion && (
           <div className="turn pending-turn">
             <div className="user-message">
-              <span>You</span>
+              <span>{t("You")}</span>
               <p>{props.pendingQuestion}</p>
             </div>
             {props.preface && (
@@ -142,7 +145,7 @@ export function ConversationPanel(props: Props) {
                   {!props.partialAnswer && (
                     <small>
                       <span className="preface-pulse" aria-hidden="true" />
-                      Still searching
+                      {t("Still searching")}
                     </small>
                   )}
                 </div>
@@ -151,8 +154,8 @@ export function ConversationPanel(props: Props) {
             {props.partialAnswer ? (
               <div className="answer-card streaming-answer" role="status">
                 <div className="answer-heading">
-                  <span className="answer-kicker">Answer</span>
-                  <span className="streaming-badge">Answering</span>
+                  <span className="answer-kicker">{t("Answer")}</span>
+                  <span className="streaming-badge">{t("Answering")}</span>
                 </div>
                 <AnswerContent text={props.partialAnswer} streaming />
               </div>
@@ -160,8 +163,10 @@ export function ConversationPanel(props: Props) {
               <div className="thinking-card" role="status">
                 <span className="thinking-pulse" aria-hidden="true" />
                 <div>
-                  <strong>Reviewing your question</strong>
-                  <p>If a search is needed, you can follow it in Activity.</p>
+                  <strong>{t("Reviewing your question")}</strong>
+                  <p>
+                    {t("If a search is needed, you can follow it in Activity.")}
+                  </p>
                 </div>
               </div>
             ) : null}
@@ -171,20 +176,22 @@ export function ConversationPanel(props: Props) {
 
       {props.healthError && (
         <div className="notice notice-error" role="alert">
-          <strong>Service unavailable</strong>
-          <span>{props.healthError}</span>
+          <strong>{t("Service unavailable")}</strong>
+          <span>{t(props.healthError)}</span>
         </div>
       )}
       {props.requestError && (
         <div className="notice notice-error" role="alert">
           <strong>
             {props.requestError.code === "busy"
-              ? "Another question is in progress"
-              : "Could not retrieve the answer"}
+              ? t("Another question is in progress")
+              : t("Could not retrieve the answer")}
           </strong>
-          <span>{props.requestError.message}</span>
+          <span>{t(props.requestError.message)}</span>
           {props.requestError.requestId && (
-            <small>Request ID: {props.requestError.requestId}</small>
+            <small>
+              {t("Request ID:")} {props.requestError.requestId}
+            </small>
           )}
         </div>
       )}
@@ -196,12 +203,12 @@ export function ConversationPanel(props: Props) {
           isRunning={props.isStreaming}
           submitLabel={
             props.pendingQuestion
-              ? "Stop"
+              ? t("Stop")
               : props.isReady
-                ? "Ask"
+                ? t("Ask")
                 : props.healthError
-                  ? "Unavailable"
-                  : "Preparing…"
+                  ? t("Unavailable")
+                  : t("Preparing…")
           }
           onQuestionChange={props.onQuestionChange}
           onSubmit={props.onSubmit}

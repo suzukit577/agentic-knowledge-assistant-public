@@ -1,0 +1,28 @@
+button.language-choice {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 36px;
+  padding: 0.35rem 0.7rem;
+  border: 1px solid currentColor;
+  border-radius: 0.5rem;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.25;
+  white-space: nowrap;
+  cursor: pointer;
+}
+button.language-choice:hover {
+  text-decoration: underline;
+}
+button.language-choice:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+.topbar-actions {
+  flex-wrap: wrap;
+}

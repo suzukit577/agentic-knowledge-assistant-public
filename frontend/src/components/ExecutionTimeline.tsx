@@ -1,4 +1,5 @@
-/** 利用者へ公開してよい処理だけを、調査の流れとして表示する */
+import { useText } from "../language";
+/** Show the steps of the search that users are allowed to see. */
 
 import { useEffect, useRef } from "react";
 import type { DemoEvent } from "../api/types";
@@ -29,16 +30,17 @@ export function ExecutionTimeline({
   live = false,
   compact = false,
 }: ExecutionTimelineProps) {
+  const t = useText();
   const compactLogRef = useRef<HTMLOListElement>(null);
   const groups = summarizeTimeline(events);
 
   useEffect(() => {
     if (!live || !compact || !compactLogRef.current) return;
-    // 新しい操作を見逃さないよう、右カラム内だけを末尾へ追従させる
+    // Follow new entries inside the activity panel without scrolling the conversation.
     compactLogRef.current.scrollTop = compactLogRef.current.scrollHeight;
   }, [compact, events.length, live]);
 
-  // 処理の詳細は履歴へ保存しないため、再読み込み後は空の枠を出さない
+  // Activity details are transient. Hide the empty panel after a reload.
   if (events.length === 0) {
     return null;
   }
@@ -54,7 +56,7 @@ export function ExecutionTimeline({
     return (
       <section
         className="agent-log"
-        aria-label="Agent activity"
+        aria-label={t("Agent activity")}
         aria-live={live ? "polite" : undefined}
       >
         <div className="agent-log-current" role={live ? "status" : undefined}>
@@ -63,21 +65,21 @@ export function ExecutionTimeline({
             aria-hidden="true"
           />
           <div>
-            <small>{live ? "Current step" : "Latest step"}</small>
-            <strong>{latestItem?.label ?? "Review search activity"}</strong>
+            <small>{live ? t("Current step") : t("Latest step")}</small>
+            <strong>{t(latestItem?.label ?? "Review search activity")}</strong>
           </div>
           <span className="agent-log-current-status">
-            {statusLabel(latestGroup?.status ?? "completed")}
+            {t(statusLabel(latestGroup?.status ?? "completed"))}
           </span>
         </div>
 
-        <ol className="agent-progress" aria-label="Search progress">
+        <ol className="agent-progress" aria-label={t("Search progress")}>
           {progress.map((step) => (
             <li key={step.key} className={`progress-${step.status}`}>
               <span aria-hidden="true" />
-              <small>{step.title}</small>
+              <small>{t(step.title)}</small>
               <span className="sr-only">
-                {progressStatusLabel(step.status)}
+                {t(progressStatusLabel(step.status))}
               </span>
             </li>
           ))}
@@ -89,9 +91,9 @@ export function ExecutionTimeline({
               <time>{logTime(item.timestamp, index)}</time>
               <div>
                 <span className="agent-log-phase">
-                  {compactPhaseLabel(group.key)}
+                  {t(compactPhaseLabel(group.key))}
                 </span>
-                <strong>{item.label}</strong>
+                <strong>{t(item.label)}</strong>
                 {item.reason && <p>{item.reason}</p>}
               </div>
             </li>
@@ -104,7 +106,7 @@ export function ExecutionTimeline({
   return (
     <ol
       className={`timeline ${live ? "timeline-live" : ""}`}
-      aria-label="Search summary"
+      aria-label={t("Search summary")}
       aria-live={live ? "polite" : undefined}
       aria-relevant={live ? "additions text" : undefined}
     >
@@ -117,16 +119,18 @@ export function ExecutionTimeline({
             <span className="timeline-marker" aria-hidden="true">
               {index + 1}
             </span>
-            <strong>{group.title}</strong>
-            <span className="timeline-status">{statusLabel(group.status)}</span>
+            <strong>{t(group.title)}</strong>
+            <span className="timeline-status">
+              {t(statusLabel(group.status))}
+            </span>
           </div>
           <ul className="timeline-items">
             {group.items.map((item, itemIndex) => (
               <li key={`${item.label}-${itemIndex}`}>
-                <span>{item.label}</span>
+                <span>{t(item.label)}</span>
                 {item.reason && (
                   <small>
-                    <b>Reason</b>
+                    <b>{t("Reason")}</b>
                     {item.reason}
                   </small>
                 )}

@@ -1,4 +1,5 @@
-/** 日本語変換中の誤送信を防ぐ質問入力欄 */
+import { useText } from "../language";
+/** Avoid sending a question while the user is composing Japanese text. */
 
 import type { Ref } from "react";
 
@@ -23,6 +24,7 @@ export function QuestionForm({
   onSubmit,
   onCancel,
 }: QuestionFormProps) {
+  const t = useText();
   const canSubmit = !disabled && question.trim().length > 0;
 
   return (
@@ -36,13 +38,12 @@ export function QuestionForm({
       }}
     >
       <label htmlFor="question" className="sr-only">
-        Ask about your documents
+        {t("Ask about your documents")}
       </label>
       <p className="privacy-note" id="question-notice">
-        Questions go to the OpenAI API along with recent messages, excerpts,
-        images and tool results as needed. Charges apply. Questions, answers and
-        source references are saved in SQLite on this computer. Do not enter
-        personal or confidential information.
+        {t(
+          "Questions go to the OpenAI API along with recent messages, excerpts, images and tool results as needed. Charges apply. Questions, answers and source references are saved in SQLite on this computer. Do not enter personal or confidential information.",
+        )}
       </p>
       <textarea
         ref={inputRef}
@@ -52,10 +53,10 @@ export function QuestionForm({
         maxLength={2_000}
         rows={3}
         disabled={disabled}
-        placeholder="Ask a question, e.g. How do DS-110 and DS-120 differ?"
+        placeholder={t("Ask a question, e.g. How do DS-110 and DS-120 differ?")}
         onChange={(event) => onQuestionChange(event.target.value)}
         onKeyDown={(event) => {
-          // 日本語変換確定のEnterを送信と誤認せず、Shift+Enterは改行として残す
+          // Enter can confirm an IME conversion. Shift+Enter still inserts a newline.
           if (
             event.key === "Enter" &&
             !event.shiftKey &&
@@ -70,7 +71,7 @@ export function QuestionForm({
       <div className="form-footer">
         <div className="form-hints">
           <span className="question-shortcut">
-            Enter to send · Shift+Enter for a new line
+            {t("Enter to send · Shift+Enter for a new line")}
           </span>
           <span>{question.length.toLocaleString("en-US")} / 2,000</span>
         </div>

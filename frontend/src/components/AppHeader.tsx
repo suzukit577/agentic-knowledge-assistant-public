@@ -1,4 +1,6 @@
-/** アプリ名、資料一覧、稼働状態をまとめたヘッダー */
+import { useText } from "../language";
+import { LanguageButton } from "../LanguageButton";
+/** Show the app name, document list and service status. */
 
 type Props = {
   documentsOpen: boolean;
@@ -15,6 +17,7 @@ export function AppHeader({
   hasHealthError,
   onOpenDocuments,
 }: Props) {
+  const t = useText();
   return (
     <header className="topbar">
       <div className="brand-block">
@@ -22,13 +25,14 @@ export function AppHeader({
           A
         </span>
         <div>
-          <p className="eyebrow">Search across documents</p>
+          <p className="eyebrow">{t("Search across documents")}</p>
           <h1>
             Agentic Knowledge Assistant <span>Agentic RAG</span>
           </h1>
         </div>
       </div>
       <div className="topbar-actions">
+        <LanguageButton />
         <button
           type="button"
           className="documents-button"
@@ -36,10 +40,10 @@ export function AppHeader({
           aria-expanded={documentsOpen}
           onClick={onOpenDocuments}
         >
-          <span className="documents-button-label">Documents</span>
+          <span className="documents-button-label">{t("Documents")}</span>
           <strong>{documentCount === null ? "…" : `${documentCount}`}</strong>
         </button>
-        {/* 色だけに頼らず、支援技術にも起動状態を伝える */}
+        {/* Announce startup status to assistive technology as well as showing it in color. */}
         <div
           className={`health-badge ${isReady ? "health-ready" : "health-waiting"}`}
           role="status"
@@ -47,10 +51,10 @@ export function AppHeader({
         >
           <span aria-hidden="true" />
           {isReady
-            ? "Ready"
+            ? t("Ready")
             : hasHealthError
-              ? "Connection error"
-              : "Connecting"}
+              ? t("Connection error")
+              : t("Connecting")}
         </div>
       </div>
     </header>

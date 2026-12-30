@@ -1,4 +1,5 @@
-/** 公開してよい項目だけで資料を検索・選択する一覧画面 */
+import { useText } from "../language";
+/** List and filter documents by fields approved for display. */
 
 import type { DocumentItem } from "../api/types";
 import {
@@ -19,7 +20,8 @@ export function DocumentsDrawer({
   onClose,
   onUseDocument,
 }: DocumentsDrawerProps) {
-  // 通信処理はhookへ閉じ、ここでは確認済みの表示項目だけを扱う
+  const t = useText();
+  // The hook handles requests. Render only the fields selected for display.
   const {
     query,
     setQuery,
@@ -46,7 +48,7 @@ export function DocumentsDrawer({
       <button
         type="button"
         className="document-drawer-backdrop"
-        aria-label="Close document list"
+        aria-label={t("Close document list")}
         onClick={onClose}
       />
       <aside
@@ -58,8 +60,8 @@ export function DocumentsDrawer({
       >
         <header className="document-drawer-heading">
           <div>
-            <p className="eyebrow">Searchable documents</p>
-            <h2 id="document-drawer-title">Available documents</h2>
+            <p className="eyebrow">{t("Searchable documents")}</p>
+            <h2 id="document-drawer-title">{t("Available documents")}</h2>
           </div>
           <button
             type="button"
@@ -67,53 +69,55 @@ export function DocumentsDrawer({
             onClick={onClose}
             autoFocus
           >
-            Close
+            {t("Close")}
           </button>
         </header>
 
         <p className="document-drawer-description">
-          Browse downloaded public documents and supported files you added.
+          {t(
+            "Browse downloaded public documents and supported files you added.",
+          )}
         </p>
 
         <div className="document-filters">
           <label>
-            <span>Search documents</span>
+            <span>{t("Search documents")}</span>
             <input
               type="search"
               value={query}
               maxLength={200}
-              placeholder="Title or category"
+              placeholder={t("Title or category")}
               onChange={(event) => setQuery(event.target.value)}
             />
           </label>
           <label>
-            <span>Collection</span>
+            <span>{t("Collection")}</span>
             <select
               value={collection}
               onChange={(event) => setCollection(event.target.value)}
             >
-              <option value="">All collections</option>
+              <option value="">{t("All collections")}</option>
               {collections.map((collectionName) => (
                 <option value={collectionName} key={collectionName}>
-                  {collectionLabel(collectionName)}
+                  {t(collectionLabel(collectionName))}
                 </option>
               ))}
             </select>
           </label>
           <label>
-            <span>Document type</span>
+            <span>{t("Document type")}</span>
             <select
               value={role}
               onChange={(event) => setRole(event.target.value)}
             >
-              <option value="">All types</option>
-              <option value="guideline">Standard guidelines</option>
-              <option value="commentary">Commentary</option>
-              <option value="guidebook">Practical guide</option>
-              <option value="glossary">Glossary</option>
-              <option value="template_bundle">Template</option>
-              <option value="reference_bundle">Reference model</option>
-              <option value="user_document">Added documents</option>
+              <option value="">{t("All types")}</option>
+              <option value="guideline">{t("Standard guidelines")}</option>
+              <option value="commentary">{t("Commentary")}</option>
+              <option value="guidebook">{t("Practical guide")}</option>
+              <option value="glossary">{t("Glossary")}</option>
+              <option value="template_bundle">{t("Template")}</option>
+              <option value="reference_bundle">{t("Reference model")}</option>
+              <option value="user_document">{t("Added documents")}</option>
             </select>
           </label>
         </div>
@@ -123,25 +127,29 @@ export function DocumentsDrawer({
           role="status"
           aria-live="polite"
         >
-          <strong>{loading ? "Searching…" : `${total}`}</strong>
-          {!loading && total > 0 && <span>{items.length} shown</span>}
+          <strong>{loading ? t("Searching…") : `${total}`}</strong>
+          {!loading && total > 0 && (
+            <span>
+              {items.length} {t("shown")}
+            </span>
+          )}
         </div>
 
         {error && (
           <p className="document-error" role="alert">
-            {error}
+            {t(error)}
           </p>
         )}
         {!loading && !error && total === 0 && (
           <p className="document-empty">
-            No supported documents match your filters.
+            {t("No supported documents match your filters.")}
           </p>
         )}
 
         <div className="document-groups">
           {groupedItems.map(([collectionName, documents]) => (
             <section className="document-group" key={collectionName}>
-              <h3>{collectionLabel(collectionName)}</h3>
+              <h3>{t(collectionLabel(collectionName))}</h3>
               <ul>
                 {documents.map((document) => (
                   <li key={document.document_id}>
@@ -151,12 +159,12 @@ export function DocumentsDrawer({
                       </span>
                       <div>
                         <strong>{document.title}</strong>
-                        <span>{roleLabel(document.role)}</span>
+                        <span>{t(roleLabel(document.role))}</span>
                       </div>
                     </div>
                     {document.publisher && (
                       <p className="document-publisher">
-                        Publisher: {document.publisher}
+                        {t("Publisher:")} {document.publisher}
                       </p>
                     )}
                     {document.source_url && (
@@ -166,7 +174,7 @@ export function DocumentsDrawer({
                           target="_blank"
                           rel="noreferrer"
                         >
-                          Official source
+                          {t("Official source")}
                         </a>
                         {document.license_url && (
                           <a
@@ -174,7 +182,7 @@ export function DocumentsDrawer({
                             target="_blank"
                             rel="noreferrer"
                           >
-                            {document.license_name ?? "Terms of use"}
+                            {document.license_name ?? t("Terms of use")}
                           </a>
                         )}
                       </p>
@@ -182,7 +190,7 @@ export function DocumentsDrawer({
                     <div className="document-capabilities">
                       {document.capabilities.map((capability) => (
                         <span key={capability}>
-                          {CAPABILITY_LABELS[capability]}
+                          {t(CAPABILITY_LABELS[capability])}
                         </span>
                       ))}
                     </div>
@@ -190,7 +198,7 @@ export function DocumentsDrawer({
                       type="button"
                       onClick={() => onUseDocument(document)}
                     >
-                      Ask about this document
+                      {t("Ask about this document")}
                     </button>
                   </li>
                 ))}
@@ -206,13 +214,14 @@ export function DocumentsDrawer({
             disabled={loadingMore}
             onClick={() => void loadMore()}
           >
-            {loadingMore ? "Loading…" : "Show more"}
+            {loadingMore ? t("Loading…") : t("Show more")}
           </button>
         )}
 
         <p className="document-catalog-note">
-          This list shows files in supported formats. Encrypted or damaged files
-          may be unreadable. You cannot open or download local originals here.
+          {t(
+            "This list shows files in supported formats. Encrypted or damaged files may be unreadable. You cannot open or download local originals here.",
+          )}
         </p>
       </aside>
     </div>
