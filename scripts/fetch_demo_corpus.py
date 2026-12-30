@@ -1,10 +1,10 @@
-"""確認済みのマニフェストから公開デモ資料を準備するCLI"""
+"""Prepare public demo documents from a reviewed manifest."""
 
 import argparse
 import sys
 from pathlib import Path
 
-# ファイルを直接実行した場合もパッケージを読めるよう、この入口だけでルートを補う
+# Add the root to the import path only at this entry point for direct script execution.
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
@@ -27,25 +27,25 @@ from rag_app.settings import DEMO_CORPUS_ID, DOCUMENTS_DIR
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
-    """取得とlocal検証だけに操作を限定した引数を解釈する"""
+    """Parse arguments for downloading or verifying the local corpus."""
 
-    parser = argparse.ArgumentParser(description="公開demo corpusを準備します。")
+    parser = argparse.ArgumentParser(description="Prepare the public demo corpus.")
     parser.add_argument(
         "--corpus",
         choices=available_corpus_ids(),
         default=DEMO_CORPUS_ID,
-        help="取得する公開corpus ID。省略時はRAG_DEMO_CORPUSまたは既定値を使います。",
+        help="ID of the public corpus to download. Defaults to RAG_DEMO_CORPUS or the built-in default.",
     )
     parser.add_argument(
         "--verify-only",
         action="store_true",
-        help="networkへ接続せず、取得済みcorpusだけを検証します。",
+        help="Verify the downloaded corpus offline.",
     )
     return parser.parse_args(argv)
 
 
 def main(argv: list[str] | None = None) -> int:
-    """安全なreason codeを表示し、contractで定めたexit codeを返す"""
+    """Show a safe reason code and return the documented exit status."""
 
     args = parse_args(argv)
     try:
@@ -76,7 +76,7 @@ def main(argv: list[str] | None = None) -> int:
         _error("network_error", error.reason_code)
         return 3
     except OSError:
-        # Local pathや例外本文は表示せず、運用者が再試行できる分類だけを返す
+        # Report only actionable retry categories and omit local paths and exception messages.
         _error("install_error", "local_io_failed")
         return 5
     print(
@@ -87,7 +87,7 @@ def main(argv: list[str] | None = None) -> int:
 
 
 def _error(category: str, reason: str) -> None:
-    """Absolute pathやprovider responseを含まない固定形式で失敗を示す"""
+    """Report failures in a fixed format without absolute paths or provider responses."""
 
     print(f"error category={category} reason={reason}", file=sys.stderr)
 

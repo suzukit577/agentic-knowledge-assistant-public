@@ -1,4 +1,4 @@
-"""検索評価CLIがpreflight失敗を外部呼び出し前に返すことを検証する"""
+"""Report retrieval preflight failures before external calls."""
 
 import io
 import unittest

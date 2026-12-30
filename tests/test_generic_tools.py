@@ -1,14 +1,16 @@
-"""任意のフォルダにある文書を、各読み取り専用ツールが同じ資料版で扱えるか検証する"""
+"""Ensure read-only tools share a single document snapshot across arbitrary directories."""
 
 import json
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
 from zipfile import ZipFile
 
 from openpyxl import Workbook
 
 from rag_app.tools.csv import create_csv_workspace
+from rag_app.tools.csv_models import AggregateInput, FilterCondition
 from rag_app.tools.document_calculation import DocumentCalculationToolkit
 from rag_app.tools.multi_document import MultiDocumentToolkit
 from rag_app.tools.notebook import NotebookToolkit
@@ -19,7 +21,7 @@ from tests.workspace_fixtures import write_demo_pdf
 
 
 class GenericToolWorkspaceTest(unittest.TestCase):
-    """固定の案件名・分類folderがなくても調査できることを確認する"""
+    """Support research without predefined case names or category directories."""
 
     def setUp(self) -> None:
         self.temporary_directory = TemporaryDirectory()
@@ -33,6 +35,14 @@ class GenericToolWorkspaceTest(unittest.TestCase):
 
     def tearDown(self) -> None:
         self.temporary_directory.cleanup()
+
+    def test_model_schema_is_independent_of_source_documentation(self) -> None:
+        """Preserve the model's input when the FilterCondition docstring changes."""
+        schema = AggregateInput.model_json_schema()
+        with patch.object(
+            FilterCondition, "__doc__", "Updated developer documentation."
+        ):
+            self.assertEqual(AggregateInput.model_json_schema(), schema)
 
     def test_csv_and_spreadsheet_use_document_ids(self) -> None:
         csv_workspace = create_csv_workspace(self.snapshot)
@@ -115,7 +125,7 @@ class GenericToolWorkspaceTest(unittest.TestCase):
 
 
 def _write_docx(path: Path, text: str) -> None:
-    """External office appなしで最小のDOCX fixtureを作る"""
+    """Create a minimal DOCX fixture without external office software."""
 
     content_types = """<?xml version="1.0" encoding="UTF-8"?>
 <Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">

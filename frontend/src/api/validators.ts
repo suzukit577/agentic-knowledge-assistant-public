@@ -1,4 +1,4 @@
-/** Backendから届くunknownを公開DTOへ絞り込むruntime validator */
+/** Narrow unknown response values to the public data contracts at runtime. */
 
 import type {
   ApiErrorResponse,
@@ -49,7 +49,7 @@ export function isHealthResponse(value: unknown): value is HealthResponse {
 }
 
 export function isTurnResponse(value: unknown): value is TurnResponse {
-  // TypeScript型だけではwire dataを保証できないため、配列要素まで検証する
+  // Check every array element because TypeScript types cannot validate network data.
   if (!value || typeof value !== "object") return false;
   const candidate = value as Partial<TurnResponse>;
   return (

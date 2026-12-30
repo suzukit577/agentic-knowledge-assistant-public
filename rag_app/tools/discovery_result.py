@@ -1,8 +1,8 @@
-"""Snapshot全体を走査した資料列挙結果へ、検証可能な網羅性を付与する"""
+"""Attach verifiable coverage to listings that scanned the full snapshot."""
 
 
 def complete_discovery_result(result: dict) -> dict:
-    """0件が上限打切りでない場合だけ、決定的な不存在回答を付ける"""
+    """Confirm an empty result only when the listing ran to completion."""
 
     matched_count = result.get("matched_count")
     truncated = result.get("truncated")

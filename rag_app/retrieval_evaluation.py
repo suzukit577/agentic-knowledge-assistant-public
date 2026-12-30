@@ -1,4 +1,4 @@
-"""検索順位の評価、preflight、atomic保存を提供する"""
+"""Check inputs, evaluate search rankings and save results atomically."""
 
 from __future__ import annotations
 
@@ -22,7 +22,7 @@ _RANKS = (1, 3, 5, 10)
 
 
 def load_retrieval_suite(path: Path) -> tuple[RetrievalSuite, str]:
-    """評価JSONを読み、query集合の比較に使うdigestも返す"""
+    """Load the evaluation JSON and return a digest for comparing query sets."""
 
     content = path.read_bytes()
     return (
@@ -36,7 +36,7 @@ def validate_retrieval_target(
     manifest: CorpusManifest,
     snapshot: DocumentWorkspaceSnapshot,
 ) -> None:
-    """Embedding APIより前にcorpusと期待資料の不一致を拒否する"""
+    """Reject mismatched corpora or expected sources before calling the embedding API."""
 
     if (
         suite.corpus_id != manifest.corpus_id
@@ -57,7 +57,7 @@ def evaluate_case(
     case: RetrievalCase,
     retriever: HybridVectorStore,
 ) -> RetrievalCaseResult:
-    """一度のsemantic query embeddingから両方式の指標を作る"""
+    """Compute both methods' metrics from one semantic embedding per query."""
 
     comparison = retriever.compare_rankings(case.query, k=10)
     semantic_ids = _document_ids(document for document, _score in comparison.semantic)
@@ -85,7 +85,7 @@ def evaluate_case(
 
 
 def rank_metrics(expected: list[str], ranked: list[str]) -> RetrievalMetrics:
-    """Chunk順位をdocument単位のRecall、MRR、完全取得へ変換する"""
+    """Convert chunk rankings into document recall, MRR and complete retrieval."""
 
     expected_set = set(expected)
     values: dict[str, float | bool] = {}
@@ -105,9 +105,9 @@ def rank_metrics(expected: list[str], ranked: list[str]) -> RetrievalMetrics:
 
 
 def summarize_retrieval_run(run: RetrievalRun) -> dict[str, int | float]:
-    """Macro平均とidentifier達成数から品質gateを集計する"""
+    """Evaluate quality criteria from macro averages and identifier match counts."""
 
-    # 重み調整に使うcalibrationを品質値へ混ぜず、未知query側だけで判定する
+    # Score held-out queries separately from the calibration set used for tuning weights.
     evaluation_results = [
         result for result in run.results if result.split == "evaluation"
     ]
@@ -160,7 +160,7 @@ def summarize_retrieval_run(run: RetrievalRun) -> dict[str, int | float]:
 
 
 def write_retrieval_run(path: Path, run: RetrievalRun) -> None:
-    """途中fileを完成runとして扱わないようatomicに保存する"""
+    """Save atomically to exclude partially written runs."""
 
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_suffix(path.suffix + ".tmp")
@@ -183,7 +183,7 @@ def _document_ids(documents) -> list[str]:
 
 
 def _chunk_coverage(case: RetrievalCase, documents: list) -> float:
-    """期待資料ごとに必要語を含む上位chunkがある割合を返す"""
+    """Return the fraction of expected documents with a top chunk containing the required terms."""
 
     matched = 0
     for expected in case.expected_chunks:

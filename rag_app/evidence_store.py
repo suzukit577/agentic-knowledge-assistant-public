@@ -1,4 +1,4 @@
-"""Verifierへ渡す根拠を重複排除し、model入力上限内へ保つ"""
+"""Deduplicate verifier evidence and keep it within the model's input limit."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ MAX_EVIDENCE_ITEMS = 12
 
 @dataclass
 class EvidenceStore:
-    """新しい観測を優先しながら、有限の根拠snapshotを所有する"""
+    """Maintain a bounded evidence snapshot that favors recent observations."""
 
     max_chars: int = MAX_EVIDENCE_STORE_CHARS
     max_items: int = MAX_EVIDENCE_ITEMS
@@ -26,7 +26,7 @@ class EvidenceStore:
         *,
         sources: list[dict] | tuple[dict, ...] | None = None,
     ) -> tuple[dict, ...]:
-        """観測をlocator単位のevidenceへ変換し、追加できた項目を返す"""
+        """Split an observation into evidence by locator and return the items added."""
 
         if _is_evidence_item(result):
             candidates = (result,)
@@ -80,7 +80,7 @@ class EvidenceStore:
         )
 
     def snapshot(self) -> tuple[dict, ...]:
-        """GraderとVerifierへ同じ不変snapshotを渡す"""
+        """Give the grader and verifier the same immutable snapshot."""
 
         return tuple(self._items)
 
@@ -90,7 +90,7 @@ def bounded_evidence(
     *,
     max_chars: int = MAX_EVIDENCE_STORE_CHARS,
 ) -> tuple[dict, ...]:
-    """既存の根拠列を同じ選別規則へ通す"""
+    """Apply the same selection rules to existing evidence."""
 
     store = EvidenceStore(max_chars=max_chars)
     for item in evidence:
@@ -100,7 +100,7 @@ def bounded_evidence(
 
 
 def evidence_observations(evidence: tuple[dict, ...]) -> tuple[dict, ...]:
-    """ID付き根拠と旧形式の根拠からtool観測だけを同じ形で返す"""
+    """Extract tool observations in a common format from identified and legacy evidence."""
 
     return tuple(
         item.get("observation", item)
@@ -114,7 +114,7 @@ def replace_evidence_observation(
     target: dict,
     replacement: dict,
 ) -> tuple[dict, ...]:
-    """確定値の表記補正時もevidence IDとsource identityを維持する"""
+    """Preserve evidence IDs and source identity when adjusting how a confirmed value is displayed."""
 
     updated: list[dict] = []
     for item in evidence:
@@ -180,7 +180,7 @@ def _is_evidence_item(value: dict) -> bool:
 
 
 def _source_refs(value: object) -> tuple[dict, ...]:
-    """既存候補やtest fixtureから最低限の文書参照を復元する"""
+    """Recover minimal document references from prior candidates or test fixtures."""
 
     found: list[dict] = []
     if isinstance(value, dict):
@@ -201,7 +201,7 @@ def _source_refs(value: object) -> tuple[dict, ...]:
 
 
 def _observation_for_source(result: dict, source: dict) -> dict:
-    """同じdocumentとlocatorを持つ最小のtool結果単位を選ぶ"""
+    """Select the smallest unit of a tool result sharing a document and locator."""
 
     document_id = source.get("document_id")
     locator = source.get("locator")

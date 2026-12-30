@@ -1,1 +1,1 @@
-"""業務文書アシスタントのWeb API境界"""
+"""Define the web API boundary for the document assistant."""

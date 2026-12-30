@@ -1,4 +1,4 @@
-"""公開資料と利用者文書から、起動中に変化しない文書一覧を作る"""
+"""Build a fixed startup catalog from public sources and user documents."""
 
 import hashlib
 import json
@@ -15,7 +15,7 @@ from rag_app.workspace_models import DocumentRecord, DocumentWorkspaceSnapshot
 
 @dataclass(frozen=True)
 class _DiscoveredDocument:
-    """Snapshot ID確定前の内部record"""
+    """Internal record before the snapshot ID is assigned."""
 
     local_path: Path
     relative_path: Path
@@ -41,7 +41,7 @@ def discover_workspace(
     demo_root: Path,
     user_root: Path,
 ) -> DocumentWorkspaceSnapshot:
-    """検証済みcorpusとuser rootを一度だけ走査してsnapshotを返す"""
+    """Scan the verified corpus and user root once to build the snapshot."""
 
     receipt = verify_corpus_root(demo_root, manifest)
     demo_documents = _discover_demo_documents(manifest, receipt, demo_root)
@@ -208,7 +208,7 @@ def _file_digest(path: Path) -> str:
 
 
 def _stable_file_state(path: Path):
-    """Hash前後で同じfile identityを確認し、snapshot作成中の更新を拒否する"""
+    """Check file identity before and after hashing to reject changes during snapshot creation."""
 
     before = path.stat()
     digest = _file_digest(path)

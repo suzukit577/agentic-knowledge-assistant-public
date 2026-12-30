@@ -1,8 +1,8 @@
-/** APIの識別子を、画面で読みやすい資料種別・機能名へ変換する */
+/** Map API identifiers to readable document types and capability names. */
 
 import type { DocumentCapability } from "./api/types";
 
-// APIの識別子と表示文言を分け、文言変更が通信仕様へ影響しないようにする
+// Separate labels from identifiers so wording changes leave the API unchanged.
 export const CAPABILITY_LABELS: Record<DocumentCapability, string> = {
   semantic_search: "Semantic search",
   text_inspection: "Read text",
@@ -28,7 +28,7 @@ export function roleLabel(role: string): string {
   return labels[role] ?? role;
 }
 
-/** 内部のcorpus IDを、利用者が出典を判断できる正式名称へ変換する */
+/** Show official source names for internal corpus IDs. */
 export function collectionLabel(collection: string): string {
   const labels: Record<string, string> = {
     "digital-agency-guidelines":

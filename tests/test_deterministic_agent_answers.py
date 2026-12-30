@@ -1,4 +1,4 @@
-"""ID付きevidenceでもtoolの確定回答を優先できることを検証する"""
+"""Prefer definitive tool answers even when evidence carries IDs."""
 
 import unittest
 

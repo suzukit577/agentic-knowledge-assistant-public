@@ -1,4 +1,4 @@
-/** FastAPIが返すデータ構造のTypeScript版。変更時はPython側と同時に直す */
+/** Keep these response types in sync with the FastAPI schemas. */
 
 export type HealthResponse = {
   status: "ready";
@@ -10,7 +10,7 @@ export type HealthResponse = {
   answer_timeout_seconds: number;
 };
 
-// 参照元は公開項目だけを型にし、原本のパスや検索本文を受け取らない
+// Expose public source fields only. Exclude local paths and retrieved passages.
 export type SourceRef = {
   document_id: string;
   title: string;

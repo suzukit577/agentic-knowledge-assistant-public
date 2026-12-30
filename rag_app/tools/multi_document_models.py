@@ -1,4 +1,4 @@
-"""複数文書ツールの入力形式と内部で使う文書情報を定義する"""
+"""Define multi-document inputs and internal document records."""
 
 from dataclasses import dataclass
 from decimal import Decimal
@@ -8,7 +8,7 @@ from pydantic import BaseModel, Field
 
 
 class ListMultiDocumentsInput(BaseModel):
-    """公開metadataで複数文書の候補を絞り込む入力"""
+    """Narrow document candidates using public metadata."""
 
     name_contains: str = Field(description="titleに含まれる文字。全件なら空文字")
     extensions: list[str] = Field(description="対象拡張子。全形式なら空配列")
@@ -18,7 +18,7 @@ class ListMultiDocumentsInput(BaseModel):
 
 
 class CompareDocumentsInput(BaseModel):
-    """同じ形式の2文書をlocator単位で比較する入力"""
+    """Compare two documents of the same format by locator."""
 
     first_document_id: str = Field(description="比較元のdocument ID")
     second_document_id: str = Field(description="比較先のdocument ID")
@@ -26,7 +26,7 @@ class CompareDocumentsInput(BaseModel):
 
 
 class SearchFactsInput(BaseModel):
-    """選択済みの複数資料から数値fact候補を探す入力"""
+    """Find candidate numeric facts in selected documents."""
 
     document_ids: list[str] = Field(description="調査対象のdocument ID。1から20件")
     query_terms: list[str] = Field(description="数値labelを探す検索語")
@@ -34,7 +34,7 @@ class SearchFactsInput(BaseModel):
 
 
 class CalculateDifferenceInput(BaseModel):
-    """発行済みfact ID間の差だけを計算する入力"""
+    """Calculate only the difference between values identified by issued fact IDs."""
 
     minuend_fact_id: str = Field(description="差の終点となるfact ID")
     subtrahend_fact_id: str = Field(description="差の起点となるfact ID")
@@ -44,7 +44,7 @@ class CalculateDifferenceInput(BaseModel):
 
 @dataclass(frozen=True)
 class MultiDocumentRecord:
-    """Opaque IDと実pathをBackend内だけで対応付けるrecord"""
+    """Associate an opaque ID with a file path only within the backend."""
 
     document_id: str
     path: Path
@@ -56,7 +56,7 @@ class MultiDocumentRecord:
 
 @dataclass(frozen=True)
 class NumericFact:
-    """資料から抽出した数値と公開可能なsourceを保持する"""
+    """Numeric value extracted from a document with a public source reference."""
 
     fact_id: str
     document_id: str

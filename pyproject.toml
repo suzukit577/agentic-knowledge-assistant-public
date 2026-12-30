@@ -23,7 +23,7 @@ dependencies = [
 
 [tool.uv]
 package = false
-# 推移依存の既知脆弱性を避ける下限であり、これら自体を直接installする設定ではない
+# These lower bounds exclude known vulnerabilities in transitive dependencies. They do not request direct installation.
 constraint-dependencies = [
     "aiohttp>=3.14.3",
     "cryptography>=50.0.0",
@@ -33,12 +33,12 @@ constraint-dependencies = [
 
 [dependency-groups]
 dev = [
-    # Starlette 1.6以降のTestClientが利用する保守中のhttpx2を明示する
+    # Declare the maintained httpx2 client used by TestClient in Starlette 1.6 and later.
     "httpx2>=2.12.0",
     "pre-commit>=4.6.2",
     "ruff>=0.16.10",
 ]
 
 [tool.ruff.lint]
-# 既存codeで安定して運用でき、実害のある誤りを検出するruleから固定する
+# Start with rules that catch errors and work consistently across the existing code.
 select = ["F", "B", "BLE", "UP"]

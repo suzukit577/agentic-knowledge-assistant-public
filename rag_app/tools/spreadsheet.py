@@ -1,8 +1,4 @@
-"""Excelブックを読み取り専用で調べる決定的なツール
-
-Agentにはローカルpathを渡さず、snapshotで発行したworkbook IDとsheet IDだけを
-受け付ける。filter・Pivot・表集計は同じ入力なら同じ結果を返す
-"""
+"""Inspect Excel workbooks in read-only mode. Accept only workbook and sheet IDs from the snapshot and keep local paths private. Filters, pivots and aggregates are deterministic for identical inputs."""
 
 from __future__ import annotations
 
@@ -40,7 +36,7 @@ class SpreadsheetToolkit(
     SpreadsheetAnalysisMixin,
     SpreadsheetScheduleMixin,
 ):
-    """Snapshot内のExcelだけを開くread-only tool実装"""
+    """Open only Excel files from the snapshot in read-only mode."""
 
     def __init__(self, snapshot: DocumentWorkspaceSnapshot, vector_store=None) -> None:
         self.snapshot = snapshot
@@ -67,7 +63,7 @@ class SpreadsheetToolkit(
         self.records_by_id = {record.workbook_id: record for record in self.records}
 
     def discover_spreadsheets(self, query: str, limit: int) -> dict:
-        """Sheet名・列名を含む索引から関連workbookを探す"""
+        """Find relevant workbooks by indexed sheet and column names."""
 
         if self.vector_store is None:
             raise ValueError("検索indexが設定されていません")
@@ -130,7 +126,7 @@ class SpreadsheetToolkit(
         data_only: bool,
     ) -> Iterator:
         try:
-            # Cell objectを全展開する前にread-only viewでsheet規模を確認する
+            # Check sheet dimensions in read-only mode before creating all cell objects.
             probe = openpyxl.load_workbook(
                 record.path,
                 data_only=data_only,
@@ -150,7 +146,7 @@ class SpreadsheetToolkit(
                 data_only=data_only,
                 read_only=False,
             )
-        # 壊れたzipや復号失敗をtool errorへ変換し、Agent loop全体は継続する
+        # Report broken archives and decoding failures as tool errors so the agent loop can continue.
         except Exception as error:
             raise ValueError("workbookを読み取れません") from error
         try:

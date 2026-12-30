@@ -1,4 +1,4 @@
-/** NDJSON decoderのchunk境界と拒否条件をNode標準testで確認する */
+/** Use Node's test runner to check NDJSON chunk boundaries and rejection cases. */
 
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -9,7 +9,7 @@ import {
 
 const encoder = new TextEncoder();
 
-test("分割UTF-8と複数行をsequence順に復元する", () => {
+test("reassembles split UTF-8 and multiline events in sequence order", () => {
   const decoder = new RunEventDecoder();
   const body = [
     event({ type: "run.accepted", sequence: 1, conversation_id: null }),
@@ -47,7 +47,7 @@ test("分割UTF-8と複数行をsequence順に復元する", () => {
   }
 });
 
-test("壊れたJSON、未知type、sequence重複を拒否する", () => {
+test("rejects malformed JSON, unknown types and duplicate sequence numbers", () => {
   assert.throws(
     () => new RunEventDecoder().push(encoder.encode("{broken}\n"), false),
     StreamProtocolError,
@@ -79,7 +79,7 @@ test("壊れたJSON、未知type、sequence重複を拒否する", () => {
   );
 });
 
-test("会話回答ではprefaceなしのanswer deltaを受理する", () => {
+test("accepts answer deltas without a preface for conversational replies", () => {
   const decoder = new RunEventDecoder();
   const lines = [
     event({ type: "run.accepted", sequence: 1, conversation_id: null }),

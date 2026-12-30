@@ -1,11 +1,11 @@
-/** 英語の質問例と、検索・比較する資料の対応を確認する */
+/** Check the documents targeted by English search and comparison examples. */
 
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { SAMPLE_QUESTIONS } from "../src/conversationUi.ts";
 
-test("5 件の質問例は英語で、資料を指定する質問は識別子を保つ", () => {
+test("provides five English examples and keeps document IDs in targeted questions", () => {
   assert.deepEqual(
     SAMPLE_QUESTIONS.map((sample) => sample.category),
     ["Help", "Search", "Terminology", "Templates", "Comparison"],
@@ -25,7 +25,7 @@ test("5 件の質問例は英語で、資料を指定する質問は識別子を
   assert.match(comparison.question, /DS-110.*DS-120/);
 });
 
-test("公開資料を調べる4例が英語評価の設問と一致する", () => {
+test("matches the four public document examples to the English evaluation questions", () => {
   const path = new URL(
     "../../evals/public-corpus/english-holdout.json",
     import.meta.url,

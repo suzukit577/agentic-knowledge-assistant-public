@@ -1,4 +1,4 @@
-"""PowerPointを追加依存なしで検索可能なslide profileへ変換する"""
+"""Create searchable PowerPoint slide profiles without additional dependencies."""
 
 from langchain_core.documents import Document
 from pptx import Presentation
@@ -10,7 +10,7 @@ MAX_SHAPE_CHARS = 5_000
 
 
 def load_presentation_profiles(record: DocumentRecord) -> list[Document]:
-    """本文と表をslide単位で抽出し、locatorを保った検索profileを返す"""
+    """Extract text and tables per slide and retain locators in search profiles."""
 
     presentation = Presentation(record.local_path)
     documents: list[Document] = []
@@ -22,7 +22,7 @@ def load_presentation_profiles(record: DocumentRecord) -> list[Document]:
                 lines.append(text[:MAX_SHAPE_CHARS])
             if getattr(shape, "has_table", False):
                 for row in shape.table.rows:
-                    # 表は行の関係を残し、検索後の正確な確認は専門toolへ任せる
+                    # Preserve table row relationships and use specialist tools for exact checks after retrieval.
                     values = [" ".join(cell.text.split()) for cell in row.cells]
                     visible = " | ".join(value for value in values if value)
                     if visible:

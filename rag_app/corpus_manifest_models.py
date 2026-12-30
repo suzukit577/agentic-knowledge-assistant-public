@@ -1,11 +1,11 @@
-"""公開資料マニフェストの不変データを、読み込み処理から分けて定義する"""
+"""Define immutable public manifest data independently of the loader."""
 
 from dataclasses import dataclass
 
 
 @dataclass(frozen=True)
 class ArchivePolicy:
-    """ZIP展開量と対象形式の上限"""
+    """Limits on ZIP extraction and permitted formats."""
 
     allowed_extensions: tuple[str, ...]
     max_entries: int
@@ -16,7 +16,7 @@ class ArchivePolicy:
 
 @dataclass(frozen=True)
 class ManifestArtifact:
-    """1つの公式download asset"""
+    """One file available for download from an official source."""
 
     logical_id: str
     title: str
@@ -33,7 +33,7 @@ class ManifestArtifact:
 
 @dataclass(frozen=True)
 class CorpusManifest:
-    """Git でレビューするコーパスの取得元、版、利用条件と対象ファイルを定義する"""
+    """Define the source, version, terms and file selection for a corpus reviewed in Git."""
 
     corpus_id: str
     corpus_version: str

@@ -1,4 +1,4 @@
-/** Serverの回答期限とBrowser側の受信猶予を一つの規則へ揃える */
+/** Coordinate the server's answer deadline with the browser's receive allowance. */
 
 export const DEFAULT_ANSWER_TIMEOUT_SECONDS = 180;
 const TERMINAL_RESPONSE_MARGIN_MS = 15_000;
@@ -9,6 +9,6 @@ export function answerTimeoutMs(answerTimeoutSeconds: number): number {
       "answerTimeoutSeconds must be a positive finite number",
     );
   }
-  // Serverの期限判定後にterminal eventまたは安全なerrorを受信できる猶予を持たせる
+  // Leave time for the final event or a safe error after the server reaches its deadline.
   return Math.ceil(answerTimeoutSeconds * 1_000) + TERMINAL_RESPONSE_MARGIN_MS;
 }

@@ -1,4 +1,4 @@
-"""確定した資料一覧からの読込と、文書分割時の付加情報を検証する"""
+"""Check snapshot loading and metadata retention across chunking."""
 
 import csv
 import hashlib
@@ -18,7 +18,7 @@ from rag_app.workspace_models import (
 
 
 class DocumentLoadingTest(unittest.TestCase):
-    """Indexへ内部pathや別snapshotのmetadataを残さない"""
+    """Exclude internal paths and metadata from other snapshots from the index."""
 
     def test_chunks_only_snapshot_documents_with_public_provenance(self) -> None:
         with TemporaryDirectory() as directory:

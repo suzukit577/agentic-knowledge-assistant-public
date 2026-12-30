@@ -1,14 +1,14 @@
-"""表計算ツールの入力形式と、内部で使うブック情報を定義する"""
+"""Define spreadsheet tool inputs and internal workbook records."""
 
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class ListSpreadsheetsInput(BaseModel):
-    """Snapshot内workbookの候補を表示名で絞り込む入力"""
+    """Filter snapshot workbooks by display name."""
 
     name_contains: str = Field(
         description="workbook名に含まれる文字。指定しない場合は空文字"
@@ -17,27 +17,31 @@ class ListSpreadsheetsInput(BaseModel):
 
 
 class InspectWorkbookInput(BaseModel):
-    """発行済みworkbook IDでsheet構造を確認する入力"""
+    """Inspect worksheets by issued workbook ID."""
 
     workbook_id: str = Field(description="list_spreadsheetsが返したworkbook_id")
 
 
 class SheetInput(BaseModel):
-    """列挙済みworkbookとsheetを指定する共通入力"""
+    """Select a previously listed workbook and sheet."""
 
     workbook_id: str = Field(description="list_spreadsheetsが返したworkbook_id")
     sheet_id: str = Field(description="inspect_workbookが返したsheet_id")
 
 
 class FindPivotExtremeInput(SheetInput):
-    """既存Pivot tableの値fieldから極値を選ぶ入力"""
+    """Find an extreme in the value field of an existing pivot table."""
 
     value_field: str = Field(description="inspect_workbookのPivot情報にある値field名")
     direction: Literal["max", "min"] = Field(description="最大または最小")
 
 
 class SheetFilter(BaseModel):
-    """表集計へAND適用する1つの列filter"""
+    """One column condition applied with AND to a table aggregation."""
+
+    model_config = ConfigDict(
+        json_schema_extra={"description": "表集計へAND適用する1つの列filter"}
+    )
 
     column: str = Field(description="inspect_workbookが返した列名")
     operator: Literal["eq", "ne", "gt", "gte", "lt", "lte"] = Field(
@@ -47,7 +51,7 @@ class SheetFilter(BaseModel):
 
 
 class AggregateSheetInput(SheetInput):
-    """sheet内の表をfilter・group化して集計する入力"""
+    """Filter and group a worksheet table for aggregation."""
 
     header_row: int = Field(description="inspect_workbookが返したheader候補の行番号")
     filters: list[SheetFilter] = Field(description="すべてANDで適用するfilter")
@@ -66,7 +70,7 @@ class AggregateSheetInput(SheetInput):
 
 
 class CalculateScheduleIntervalInput(SheetInput):
-    """計画表の2event間の日数を一意な規則で計算する入力"""
+    """Compute days between two scheduled events using explicit selection rules."""
 
     header_row: int = Field(description="inspect_workbookが返したheader候補の行番号")
     start_event: str = Field(description="検索補助語にある開始イベントの正式名称")
@@ -86,10 +90,10 @@ class CalculateScheduleIntervalInput(SheetInput):
 
 @dataclass(frozen=True)
 class WorkbookRecord:
-    """Opaque document IDと実pathを内部だけで対応付けるrecord"""
+    """Associate an opaque document ID with a path only inside the application."""
 
     workbook_id: str
-    # 実pathはToolkit内部recordに閉じ、Agent schemaに含めない
+    # Keep real paths in internal toolkit records and out of agent schemas.
     path: Path
     title: str
     collection: str

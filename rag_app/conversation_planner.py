@@ -1,4 +1,4 @@
-"""自然な会話と資料調査を、固定質問一覧ではなくpromptで振り分ける"""
+"""Use a prompt to distinguish conversation from document research without a fixed question list."""
 
 from collections import Counter
 from typing import Literal
@@ -39,9 +39,15 @@ _CONVERSATION_PROMPT = """
 
 
 class ConversationDecision(BaseModel):
-    """会話として返すか、Agentic RAGへ渡すかの公開可能な判断"""
+    """Public decision to answer conversationally or continue with agentic retrieval."""
 
-    model_config = ConfigDict(extra="forbid", frozen=True)
+    model_config = ConfigDict(
+        extra="forbid",
+        frozen=True,
+        json_schema_extra={
+            "description": "会話として返すか、Agentic RAGへ渡すかの公開可能な判断"
+        },
+    )
 
     action: Literal["respond", "research"] = Field(
         description=(
@@ -53,7 +59,7 @@ class ConversationDecision(BaseModel):
 
     @model_validator(mode="after")
     def validate_message(self) -> "ConversationDecision":
-        """調査前の自由文だけを短く制限し、未検証回答の混入面を狭める"""
+        """Limit pre-research prose to reduce the chance of an unverified answer appearing there."""
 
         if not self.message.strip():
             raise ValueError("message must not be blank")
@@ -67,7 +73,7 @@ def plan_conversation(
     snapshot: DocumentWorkspaceSnapshot,
     model,
 ) -> ConversationDecision | None:
-    """利用可能な機能だけをpromptへ渡し、strict schemaの判断を返す"""
+    """Pass only available capabilities in the prompt and return a schema-validated decision."""
 
     formats = Counter(document.extension for document in snapshot.documents)
     capabilities = Counter(
@@ -104,7 +110,7 @@ def plan_conversation(
             else ConversationDecision.model_validate(value)
         )
     except Exception as error:  # noqa: BLE001
-        # Providerの例外本文は記録せず、従来のRAGへ進める情報だけを残す
+        # Keep only the details needed to resume standard retrieval and omit provider exception messages.
         emit_trace(
             "conversation_planner_failed",
             error_type=type(error).__name__,

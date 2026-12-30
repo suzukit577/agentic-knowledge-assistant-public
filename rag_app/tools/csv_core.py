@@ -1,4 +1,4 @@
-"""一つのCSVについて、読込、検査、条件による絞り込みを担当する"""
+"""Load, validate and filter one CSV."""
 
 import pandas as pd
 
@@ -11,15 +11,15 @@ MAX_CSV_COLUMNS = 256
 
 
 class CsvCoreMixin:
-    """1 request中に同じsnapshotだけを参照する"""
+    """Refer to the same snapshot throughout a request."""
 
     def __init__(self, record: DocumentRecord):
         if record.extension != ".csv":
             raise ValueError("CSV文書だけを指定してください")
         self.record = record
-        # pathはopaque ID解決後のこの層だけで使い、Agentには返さない
+        # Use paths only in this layer after resolving opaque IDs and keep them out of agent responses.
         self.csv_path = record.local_path
-        # 1 request中は同じsnapshotを使い、複数tool call間で集計母数を変えない
+        # Use one snapshot per request to keep the population consistent across calls.
         frame = pd.read_csv(record.local_path, nrows=MAX_CSV_ROWS + 1)
         if len(frame) > MAX_CSV_ROWS:
             raise ValueError(f"CSVが{MAX_CSV_ROWS}行の上限を超えています")

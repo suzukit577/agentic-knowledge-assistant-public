@@ -1,4 +1,4 @@
-"""ツール結果から診断情報と公開可能な文書参照だけを取り出す"""
+"""Extract diagnostics and public document references from tool results."""
 
 from rag_app.trace_sanitize import sanitize
 
@@ -80,7 +80,7 @@ _SOURCE_COLLECTIONS_BY_TOOL = {
 
 
 def summarize_tool_result(result: object) -> dict:
-    """Tool結果から本文・全行・画像を除いた診断情報を返す"""
+    """Return tool diagnostics without source text, full rows or images."""
 
     if not isinstance(result, dict):
         return {"result_type": type(result).__name__}
@@ -117,7 +117,7 @@ def summarize_tool_result(result: object) -> dict:
 
 
 def summarize_sources(result: object, tool_name: str) -> list[dict]:
-    """Tool固有の格納場所からdocument IDとlocatorだけを抽出する"""
+    """Extract only document IDs and locators from tool-specific result fields."""
 
     if not isinstance(result, dict):
         return []

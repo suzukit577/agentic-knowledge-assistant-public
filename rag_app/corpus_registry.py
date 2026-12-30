@@ -1,4 +1,4 @@
-"""公開デモ資料のIDを、review済みmanifestと保存先へ解決する"""
+"""Resolve public demo corpus IDs to reviewed manifests and storage locations."""
 
 from dataclasses import dataclass
 from pathlib import Path
@@ -14,12 +14,12 @@ _MANIFEST_FILES = {
 
 
 class CorpusSelectionError(ValueError):
-    """Allowlist外または不整合なcorpus設定を表す"""
+    """The corpus configuration is inconsistent or outside the allowlist."""
 
 
 @dataclass(frozen=True)
 class CorpusRegistration:
-    """Corpus IDとproject内の固定配置だけを保持する"""
+    """Corpus ID and fixed locations within the project."""
 
     corpus_id: str
     manifest_path: Path
@@ -27,13 +27,13 @@ class CorpusRegistration:
 
     @property
     def current_root(self) -> Path:
-        """検証済み資料を配置するcurrent directoryを返す"""
+        """Return the directory holding the current verified documents."""
 
         return self.installation_root / "current"
 
 
 def available_corpus_ids() -> tuple[str, ...]:
-    """CLIと文書で共有するstableな選択肢を返す"""
+    """Return stable choices shared by the CLI and documentation."""
 
     return tuple(_MANIFEST_FILES)
 
@@ -44,7 +44,7 @@ def resolve_corpus(
     project_root: Path,
     documents_root: Path,
 ) -> CorpusRegistration:
-    """利用者入力をpathとして扱わず、固定registrationだけを返す"""
+    """Look up fixed registrations without treating user input as a path."""
 
     manifest_file = _MANIFEST_FILES.get(corpus_id)
     if manifest_file is None:
@@ -59,11 +59,11 @@ def resolve_corpus(
 def load_registered_manifest(
     registration: CorpusRegistration,
 ) -> CorpusManifest:
-    """RegistryとmanifestのIDが一致する場合だけ利用を許可する"""
+    """Require matching IDs in the registry and manifest before use."""
 
     manifest = load_manifest(registration.manifest_path)
     if manifest.corpus_id != registration.corpus_id:
-        # Manifestの取り違えを別corpusのsnapshotとして記録しない
+        # Prevent an unrelated manifest from being recorded as this corpus's snapshot.
         raise CorpusSelectionError("demo_corpus_manifest_mismatch")
     return manifest
 

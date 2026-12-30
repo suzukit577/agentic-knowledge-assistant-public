@@ -1,4 +1,4 @@
-"""日本語と識別子を扱うローカル語彙検索を検証する"""
+"""Test local lexical search for Japanese and identifiers."""
 
 import unittest
 

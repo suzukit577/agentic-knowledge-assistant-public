@@ -1,4 +1,4 @@
-"""書式付き文書の構造を確認し、参照位置付きで本文を検索する"""
+"""Inspect document structure and find text with source locations."""
 
 from collections import Counter
 
@@ -27,7 +27,7 @@ MAX_SNIPPET_CHARS = 1_000
 
 
 class StyledDocumentContentMixin:
-    """原本をread-onlyで開き、位置情報を失わずに本文を返す"""
+    """Open source documents in read-only mode and preserve text locations."""
 
     def inspect_document(self, file_id: str) -> dict:
         record = self._record(file_id)
@@ -171,11 +171,7 @@ class StyledDocumentContentMixin:
         }
 
     def text_segments(self, file_id: str) -> list[tuple[str, str]]:
-        """R07などのread-only処理向けに位置付き本文を返す
-
-        Agentへ直接公開するtoolではなく、既存の形式別抽出を再利用するための
-        内部API。Office原本の更新やcode実行は行わない
-        """
+        """Return located text for read-only operations such as R07. This internal API reuses format-specific extraction without exposing another agent tool, modifying Office files or executing code."""
 
         return self._text_segments(self._record(file_id))
 

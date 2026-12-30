@@ -1,4 +1,4 @@
-/** NDJSONの各行を、公開済みstream eventだけへ絞り込む */
+/** Accept only documented stream events from each NDJSON line. */
 
 import type { SourceRef } from "./types";
 import { isTurnResponse } from "./validators.ts";

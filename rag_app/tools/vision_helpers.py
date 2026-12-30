@@ -1,4 +1,4 @@
-"""画像解析に使う画像の圧縮、候補ページの組み立て、JSON解析を担当する"""
+"""Compress images, assemble candidate pages and parse JSON for vision analysis."""
 
 import base64
 import json
@@ -9,7 +9,7 @@ from PIL import Image
 
 MAX_PDF_CANDIDATES = 3
 
-# 画像sizeと候補数を制限し、provider送信量を質問ごとに有界にする
+# Limit image sizes and candidate counts to bound the payload per question.
 
 
 def _image_data_url(
@@ -18,7 +18,7 @@ def _image_data_url(
     quality: int,
     upscale: bool = False,
 ) -> str:
-    """page画像を指定上限へ調整し、API入力用のJPEG data URLにする"""
+    """Resize a page image within the requested limit and return a JPEG data URL."""
 
     resized = image.copy()
     if upscale and max(resized.size) < max_side:
@@ -47,7 +47,7 @@ def _analysis_image_data_url(image: Image.Image) -> str:
 
 
 def _candidate_page_numbers(value: object, page_numbers: set[int]) -> list[int]:
-    """低解像度索引の候補を、既存page・固定上限・重複なしに制限する"""
+    """Keep only distinct, existing page candidates from the low-resolution index up to the fixed cap."""
 
     if not isinstance(value, list) or not value:
         raise ValueError("Visionが根拠page候補を選択できませんでした")
@@ -71,7 +71,7 @@ def _candidate_page_content(
     question: str,
     pages: list[tuple[int, Image.Image]],
 ) -> list[dict]:
-    """低解像度で絞った候補pageを、高解像度の全体画像で比較する"""
+    """Compare full-page images at high resolution after low-resolution selection."""
 
     content = [
         {
@@ -107,7 +107,7 @@ def _selected_page_content(
     page_number: int,
     image: Image.Image,
 ) -> list[dict]:
-    """選択pageを全体と左右の拡大viewで渡し、小さな書式の見落としを抑える"""
+    """Include the whole page and enlarged left and right views to help identify small formatting details."""
 
     width, height = image.size
     overlap = max(1, width // 12)

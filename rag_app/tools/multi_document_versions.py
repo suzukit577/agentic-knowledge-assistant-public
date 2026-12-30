@@ -1,4 +1,4 @@
-"""選択された同じ形式の二つの文書を、参照位置ごとに比較する"""
+"""Compare two selected documents of the same format at each source location."""
 
 from rag_app.tools.multi_document_helpers import (
     _normalized_text,
@@ -9,7 +9,7 @@ MAX_DIFF_RESULTS = 50
 
 
 class MultiDocumentVersionMixin:
-    """Folder名から版を推測せず、指定順の差分を返す"""
+    """Use the specified order without inferring versions from directory names."""
 
     def compare_documents(
         self,
@@ -29,7 +29,7 @@ class MultiDocumentVersionMixin:
         first_segments = {locator: text for locator, text in self._segments(first)}
         second_segments = {locator: text for locator, text in self._segments(second)}
         changes = []
-        # 文書全体の曖昧なdiffではなく、sourceを追えるlocator単位にする
+        # Compare individual locators to keep each change traceable to its source.
         for locator in sorted(set(first_segments) | set(second_segments)):
             before = first_segments.get(locator)
             after = second_segments.get(locator)
@@ -70,7 +70,7 @@ class MultiDocumentVersionMixin:
 
 
 def _answer_part(change: dict) -> str:
-    """1つの変更を入力順の説明に変換する"""
+    """Describe one change in input order."""
 
     field = change["field"]
     prefix = f"{field.rstrip('：:')}：" if field else ""

@@ -1,4 +1,4 @@
-"""Notebookと保存済み画像を、コードを実行せずに調べる"""
+"""Inspect notebooks and saved images without running code."""
 
 from rag_app.agents.runtime import AgentAnswer, run_tool_agent
 from rag_app.answer_style import AnswerFormat
@@ -33,7 +33,7 @@ def answer_notebook_question(
     model,
     answer_format: AnswerFormat | None = None,
 ) -> AgentAnswer | None:
-    """Snapshot内のNotebook・画像をbounded toolで調査する"""
+    """Inspect notebooks and images in the snapshot with bounded tools."""
 
     analyzer = AnalysisImageAnalyzer(model, question)
     toolkit = NotebookToolkit(snapshot, image_analyzer=analyzer.analyze)

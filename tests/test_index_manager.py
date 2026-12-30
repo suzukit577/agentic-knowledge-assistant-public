@@ -1,4 +1,4 @@
-"""資料版の識別子によるベクトル索引の再利用と、安全な切替を検証する"""
+"""Check vector index reuse and safe replacement by document version."""
 
 import json
 import unittest
@@ -14,7 +14,7 @@ from tests.workspace_fixtures import write_demo_pdf
 
 
 class FakeEmbeddings(Embeddings):
-    """外部APIなしでindex lifecycleだけを観測する"""
+    """Observe the index lifecycle without external APIs."""
 
     def __init__(self, *, fail: bool = False) -> None:
         self.fail = fail
@@ -31,7 +31,7 @@ class FakeEmbeddings(Embeddings):
 
 
 class IndexManagerTest(unittest.TestCase):
-    """既存complete indexを壊さず、新snapshotへ切り替える"""
+    """Switch snapshots while protecting the previous complete index."""
 
     def setUp(self) -> None:
         self.temporary_directory = TemporaryDirectory()
@@ -41,8 +41,8 @@ class IndexManagerTest(unittest.TestCase):
         self.user_root.mkdir(parents=True)
         self.manifest = write_demo_pdf(self.demo_root)
         self.index_directory = self.root / "index"
-        # PDF fixtureはcontainer確認用の最小byte列なので、index実体は
-        # parserに依存しないuser textで検証する
+        # The minimal PDF fixture checks the container only. Test the index itself
+        # with user text that does not require a parser.
         (self.user_root / "manual.txt").write_text(
             "public index document",
             encoding="utf-8",
@@ -167,7 +167,7 @@ class IndexManagerTest(unittest.TestCase):
         )
 
     def test_failed_install_restores_old_index_and_allows_retry(self) -> None:
-        """旧版退避後の配置失敗でも全ファイルを復元し、新版を再構築できる"""
+        """Restore all files after installation fails following backup and allow a rebuild."""
         get_vector_store(
             self.snapshot,
             index_directory=self.index_directory,

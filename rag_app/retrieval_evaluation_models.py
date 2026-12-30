@@ -1,4 +1,4 @@
-"""検索単体評価の質問集合と実行結果を厳格に定義する"""
+"""Define strict query and result schemas for retrieval evaluation."""
 
 from typing import Literal
 
@@ -14,7 +14,7 @@ RetrievalSplit = Literal["calibration", "evaluation"]
 
 
 class ExpectedChunk(BaseModel):
-    """期待資料の上位chunkで確認する最小限の記述"""
+    """Minimum content required in a top chunk of an expected document."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -33,7 +33,7 @@ class ExpectedChunk(BaseModel):
 
 
 class RetrievalCase(BaseModel):
-    """一つ以上の期待資料へ結び付いた検索質問"""
+    """Search query linked to one or more expected documents."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -73,7 +73,7 @@ class RetrievalCase(BaseModel):
 
 
 class RetrievalSuite(BaseModel):
-    """同じcorpus versionで比較する固定query集合"""
+    """Fixed queries for comparing results on one corpus version."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -99,7 +99,7 @@ class RetrievalSuite(BaseModel):
 
 
 class RetrievalMetrics(BaseModel):
-    """一つの順位列に対する固定指標"""
+    """Fixed metrics for a single ranking."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -115,7 +115,7 @@ class RetrievalMetrics(BaseModel):
 
 
 class RetrievalCaseResult(BaseModel):
-    """質問ごとのbaselineとhybrid順位"""
+    """Baseline and hybrid rankings for one question."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -132,7 +132,7 @@ class RetrievalCaseResult(BaseModel):
 
 
 class RetrievalRun(BaseModel):
-    """比較条件を欠落させない検索評価run"""
+    """Retrieval run retaining the conditions needed for comparison."""
 
     model_config = ConfigDict(extra="forbid")
 

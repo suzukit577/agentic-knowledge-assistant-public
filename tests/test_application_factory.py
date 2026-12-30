@@ -1,4 +1,4 @@
-"""Application起動が選択中のcorpus registrationを共有することを検証する"""
+"""Check that startup uses the selected corpus registration consistently."""
 
 import unittest
 from types import SimpleNamespace
@@ -8,7 +8,7 @@ from rag_app import application_factory
 
 
 class ApplicationFactoryTest(unittest.TestCase):
-    """Manifestとworkspace rootの取り違えを起動境界で防ぐ"""
+    """Reject mismatched manifests and workspace roots during startup."""
 
     def test_builds_workspace_from_active_corpus_registration(self) -> None:
         manifest = SimpleNamespace(corpus_id=application_factory.DEMO_CORPUS.corpus_id)

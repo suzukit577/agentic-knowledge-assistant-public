@@ -1,4 +1,4 @@
-"""公開stream eventの順序と情報境界を検証する"""
+"""Check the order and disclosure limits of public stream events."""
 
 import unittest
 from datetime import UTC, datetime
@@ -10,7 +10,7 @@ from rag_app.workspace_models import PublicSource
 
 
 class PublicEventBuilderTest(unittest.TestCase):
-    """内部traceを混ぜず、公開契約だけを組み立てる"""
+    """Build only documented public events and omit internal traces."""
 
     def setUp(self) -> None:
         self.builder = PublicEventBuilder(
@@ -52,7 +52,7 @@ class PublicEventBuilderTest(unittest.TestCase):
             self.builder.stage("answer", "completed", "answer_completed")
 
     def test_preface_accepts_only_a_short_model_generated_message(self) -> None:
-        """公開event境界では長大・空のmodel出力を通さない"""
+        """Reject empty or oversized model output at the public event boundary."""
 
         event = self.builder.preface("  関連する箇所を整理して調べます。  ")
 
@@ -145,7 +145,7 @@ class PublicEventBuilderTest(unittest.TestCase):
             self.assertNotIn(private_value, serialized)
 
     def test_projects_concrete_actions_and_fixed_react_reasons(self) -> None:
-        """操作名と判断理由は固定語彙で説明し、生の推論を公開しない"""
+        """Explain actions and decisions with fixed terms and keep raw reasoning private."""
 
         snapshot = SimpleNamespace(resolve=lambda _document_id: None)
         published = []
@@ -194,7 +194,7 @@ class PublicEventBuilderTest(unittest.TestCase):
         )
 
     def test_counts_in_progress_descriptions_use_english_plurals(self) -> None:
-        """検索結果が0件、1件、複数件の場合に操作名と件数を読み分けられる"""
+        """Distinguish action labels and counts for zero, one and multiple search hits."""
 
         for count, noun in ((0, "results"), (1, "result"), (2, "results")):
             event = self.builder.stage(
@@ -209,7 +209,7 @@ class PublicEventBuilderTest(unittest.TestCase):
         self.assertEqual(event.as_dict()["label"], "Retrieved 1 relevant passage")
 
     def test_unknown_tool_name_is_not_exposed(self) -> None:
-        """未知toolは固定の一般名へ落とし、内部識別子を画面へ出さない"""
+        """Use a generic label for unknown tools without exposing internal identifiers."""
 
         published = []
         publisher = TraceEventPublisher(
@@ -229,7 +229,7 @@ class PublicEventBuilderTest(unittest.TestCase):
         self.assertNotIn("private_customer_lookup", str(published))
 
     def test_trace_projection_caps_unique_sources(self) -> None:
-        """一つの検索結果が多くても公開source eventを20件へ制限する"""
+        """Limit public source events to 20 even for large search results."""
 
         def resolve(document_id: str):
             return SimpleNamespace(

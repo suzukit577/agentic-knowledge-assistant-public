@@ -1,4 +1,4 @@
-"""Semanticとlexicalの順位統合と候補制約を検証する"""
+"""Test semantic and lexical rank fusion and candidate constraints."""
 
 import unittest
 
@@ -133,7 +133,7 @@ class HybridVectorStoreTest(unittest.TestCase):
         lexical = [
             (Document(page_content=f"語彙検索 {i}"), float(7 - i)) for i in range(7)
         ]
-        # 両方式で8位の断片だけが重複する
+        # Only the eighth-ranked chunk appears in both rankings.
         lexical.append((semantic[-1][0], 0.5))
 
         fused = _fuse_rankings(semantic, lexical)

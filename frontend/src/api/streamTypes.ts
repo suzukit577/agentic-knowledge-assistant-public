@@ -1,4 +1,4 @@
-/** Agent実行streamで公開する、判別可能なevent契約 */
+/** Define discriminated events for the agent execution stream. */
 
 import type { SourceRef, TurnResponse } from "./types";
 

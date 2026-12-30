@@ -1,4 +1,4 @@
-"""同期RAGとHTTP streamの間でeventと中止要求を安全に受け渡す"""
+"""Coordinate events and cancellation between synchronous retrieval and the HTTP stream."""
 
 from __future__ import annotations
 
@@ -23,15 +23,15 @@ _CURRENT_DEADLINE: ContextVar[float | None] = ContextVar(
 
 
 class RunCancelledError(RuntimeError):
-    """利用者中止または切断を安全な処理境界で通知する"""
+    """Signal cancellation or disconnection at a safe boundary."""
 
 
 class RunDeadlineExceededError(RuntimeError):
-    """Turn全体の処理時間上限に達したことを通知する"""
+    """Signal that the turn has exhausted its time limit."""
 
 
 class CancellationToken:
-    """Threadを強制停止せず、次の境界で処理を終えるためのtoken"""
+    """Request shutdown at the next boundary without forcibly terminating the thread."""
 
     def __init__(self) -> None:
         self._cancelled = Event()
@@ -54,7 +54,7 @@ def cancellation_scope(
     *,
     timeout_seconds: float | None = None,
 ) -> Iterator[None]:
-    """同じrunの中止tokenとwall-clock deadlineを深いtool層へ共有する"""
+    """Share cancellation and the wall-clock deadline with nested tools during the run."""
 
     context_token = _CURRENT_CANCELLATION.set(token)
     deadline_token = _CURRENT_DEADLINE.set(
@@ -68,7 +68,7 @@ def cancellation_scope(
 
 
 def raise_if_cancelled() -> None:
-    """現在のrunに中止要求または期限超過があれば安全な境界で停止する"""
+    """Stop at a safe boundary if the current run was cancelled or its deadline passed."""
 
     token = _CURRENT_CANCELLATION.get()
     if token is not None:
@@ -79,7 +79,7 @@ def raise_if_cancelled() -> None:
 
 
 def has_time_to_repeat(started_at: float) -> bool:
-    """初回の調査と検証に要した時間を、同じ処理をもう一度行う際の目安にする"""
+    """Use the duration of the first investigation and verification to estimate the time for another pass."""
 
     raise_if_cancelled()
     deadline = _CURRENT_DEADLINE.get()
@@ -92,7 +92,7 @@ def has_time_to_repeat(started_at: float) -> bool:
 def provider_timeout_seconds(
     cap_seconds: float, *, safety_margin: float = 0.5
 ) -> float:
-    """現在のTurn残時間内に収まる1回のprovider timeoutを返す"""
+    """Return a provider timeout within the remaining turn time."""
 
     if cap_seconds <= 0 or safety_margin < 0:
         raise ValueError("provider timeout limits must be valid")
@@ -106,7 +106,7 @@ def provider_timeout_seconds(
 
 
 class RunEventChannel:
-    """一つのproducerとconsumerをbounded queueで接続する"""
+    """Connect a single producer and consumer through a bounded queue."""
 
     def __init__(
         self,
@@ -114,7 +114,7 @@ class RunEventChannel:
         token: CancellationToken | None = None,
         max_events: int = MAX_PUBLIC_CHANNEL_ITEMS,
     ) -> None:
-        # Consumer開始前でも公開contract上の最大eventとsentinelを保持できる
+        # Allow room for all permitted events and the sentinel even before the consumer starts.
         self._queue: Queue[object] = Queue(maxsize=max_events)
         self.token = token or CancellationToken()
         self._closed = False

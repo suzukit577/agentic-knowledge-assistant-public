@@ -1,4 +1,4 @@
-"""取得を許可する公開資料のマニフェストを厳格に読み込む"""
+"""Load the manifest of permitted public documents with strict validation."""
 
 import hashlib
 import json
@@ -39,7 +39,7 @@ _ROLES = {
 
 
 def load_manifest(path: Path) -> CorpusManifest:
-    """JSON manifestを読み、未知fieldを含む曖昧な指定を拒否する"""
+    """Read the JSON manifest and reject ambiguous settings including unknown fields."""
 
     try:
         payload = json.loads(path.read_text(encoding="utf-8"))

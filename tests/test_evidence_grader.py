@@ -1,4 +1,4 @@
-"""Observation graderのstrict schemaと境界を検証する"""
+"""Check the observation grader's strict schema and limits."""
 
 import unittest
 

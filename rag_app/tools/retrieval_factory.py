@@ -1,4 +1,4 @@
-"""登録済み文書の検索を、入力形式が固定されたLangChainツールとして公開する"""
+"""Expose registered document search through LangChain tools with fixed inputs."""
 
 from langchain_core.tools import BaseTool, StructuredTool
 
@@ -12,10 +12,10 @@ from rag_app.tools.retrieval_models import (
 
 
 def create_retrieval_tools(toolkit) -> list[BaseTool]:
-    """Pathを引数に持たないread-only検索tool群を返す"""
+    """Return read-only search tools without path arguments."""
 
     def discover_workspace_documents(query: str, limit: int) -> dict:
-        """資料名を前提にせず、workspace全体から関連chunkを探す"""
+        """Find relevant chunks across the workspace without requiring document names."""
 
         return tool_result(lambda: toolkit.discover_documents(query, limit))
 
@@ -26,7 +26,7 @@ def create_retrieval_tools(toolkit) -> list[BaseTool]:
         role: str,
         limit: int,
     ) -> dict:
-        """公開metadataで検索可能文書を列挙する"""
+        """List searchable documents by public metadata."""
 
         return tool_result(
             lambda: toolkit.list_documents(
@@ -43,7 +43,7 @@ def create_retrieval_tools(toolkit) -> list[BaseTool]:
         document_ids: list[str],
         limit: int,
     ) -> dict:
-        """Tool結果で取得したIDだけをscopeに意味検索する"""
+        """Restrict semantic search to IDs returned by tools."""
 
         return tool_result(lambda: toolkit.search_documents(query, document_ids, limit))
 
@@ -52,7 +52,7 @@ def create_retrieval_tools(toolkit) -> list[BaseTool]:
         start_line: int,
         end_line: int,
     ) -> dict:
-        """Plain textの指定行範囲を追加取得する"""
+        """Fetch additional lines from a specified plain-text range."""
 
         return tool_result(
             lambda: toolkit.read_document_section(document_id, start_line, end_line)

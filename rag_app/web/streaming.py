@@ -1,4 +1,4 @@
-"""Turn作成結果を安全なNDJSON eventとして逐次返す"""
+"""Stream created turns as sanitized NDJSON events."""
 
 from __future__ import annotations
 
@@ -32,7 +32,7 @@ STREAM_MEDIA_TYPE = "application/x-ndjson"
 
 
 def wants_stream(request: Request) -> bool:
-    """明示的にNDJSONを要求したclientだけをstreamへ切り替える"""
+    """Stream only when the client explicitly requests NDJSON."""
 
     return STREAM_MEDIA_TYPE in request.headers.get("accept", "").casefold()
 
@@ -42,7 +42,7 @@ def create_turn_stream(
     question: str,
     conversation_id: str | None,
 ) -> StreamingResponse | JSONResponse:
-    """HTTP header送信前の失敗を確定し、workerとstreamを接続する"""
+    """Resolve failures before sending HTTP headers and connect the worker to the stream."""
 
     request_id = new_request_id()
     application = request.app.state.application
@@ -133,7 +133,7 @@ def _run_and_store(
             builder.completed(response.model_dump(mode="json"), resource_url).as_dict()
         )
     except RunCancelledError:
-        # Disconnect後は送信先がないため、terminal eventを無理にqueueへ積まない
+        # Skip queueing a terminal event after the receiver disconnects.
         if not channel.token.cancelled:
             channel.publish(
                 builder.failed("cancelled", "Search stopped.", True).as_dict()
@@ -173,13 +173,13 @@ def _run_and_store(
 
 
 def iter_ndjson(channel: RunEventChannel) -> Iterator[bytes]:
-    """HTTP chunk境界に依存せず、各JSON objectをLFで終端する"""
+    """End each JSON object with LF regardless of HTTP chunk boundaries."""
 
     try:
         for event in channel:
             yield encode_event(event)
     finally:
-        # Browser切断でもworkerは次の安全な境界で保存前に停止する
+        # After disconnection, stop the worker at the next safe boundary before saving.
         channel.cancel()
 
 
@@ -194,11 +194,11 @@ def split_answer(
     max_chars: int = 24,
     max_deltas: int = MAX_PUBLIC_ANSWER_DELTAS,
 ) -> tuple[str, ...]:
-    """検証済み本文を意味の切れ目優先で、連結可能なdeltaへ分ける"""
+    """Split verified text into joinable deltas, preferring meaningful boundaries."""
 
     if max_chars < 1 or max_deltas < 1:
         raise ValueError("answer delta limits must be positive")
-    # 長文でもevent数を固定し、進行logが多いrunで回答本文を失わない
+    # Bound answer events for long responses so progress logs cannot crowd out the answer.
     chunk_size = max(max_chars, (len(answer) + max_deltas - 1) // max_deltas)
     chunks: list[str] = []
     for segment in re.split(r"(?<=[。！？\n])", answer):
@@ -208,7 +208,7 @@ def split_answer(
         if segment:
             chunks.append(segment)
     if len(chunks) > max_deltas:
-        # 文境界が多い場合も上限を守り、順序と本文は変えない
+        # Respect the event limit even with frequent sentence breaks and keep text and order intact.
         joined = "".join(chunks)
         chunk_size = (len(joined) + max_deltas - 1) // max_deltas
         chunks = [

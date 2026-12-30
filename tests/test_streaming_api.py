@@ -1,4 +1,4 @@
-"""Streaming turnのframing、順序、保存境界を検証する"""
+"""Verify stream framing, event order and turn persistence boundaries."""
 
 import hashlib
 import json
@@ -35,7 +35,7 @@ DOCUMENT_ID = f"doc_{'b' * 32}"
 
 
 class FakeReservation:
-    """実providerを使わずstream lifecycleを再現する"""
+    """Simulate the stream lifecycle without a live provider."""
 
     def __init__(self, application, question: str, request_id: str) -> None:
         self.application = application
@@ -74,7 +74,7 @@ class FakeReservation:
 
 
 class FakeStreamApplication:
-    """Streaming adapterに必要な公開seamだけを持つ"""
+    """Expose only the interface required by the streaming adapter."""
 
     model_name = "test-model"
     index_fingerprint = "f" * 64
@@ -117,7 +117,7 @@ class FakeStreamApplication:
 
 
 class StreamingApiTest(unittest.TestCase):
-    """未検証本文や内部情報を公開せず、完了時だけ保存する"""
+    """Persist only on completion and withhold unverified text and internal details."""
 
     def setUp(self) -> None:
         self.temporary_directory = TemporaryDirectory()
@@ -221,7 +221,7 @@ class StreamingApiTest(unittest.TestCase):
         self.assertTrue(self.application.last_reservation.closed)
 
     def test_english_fallback_matches_deltas_and_saved_turn(self) -> None:
-        """保留回答の英訳はdeltaへ分割する前に行い、復元した履歴でも同じ本文を返す"""
+        """Translate abstentions before splitting deltas and return identical text in restored history."""
 
         answer = replace(
             self.application.answer_value("Test", f"req_{'b' * 32}"),
@@ -308,7 +308,7 @@ class StreamingApiTest(unittest.TestCase):
         self.assertTrue(channel.token.cancelled)
 
     def test_answer_is_split_into_short_reconstructable_deltas(self) -> None:
-        """同じHTTP chunkでも複数回描画できる粒度へ回答を分ける"""
+        """Allow several render updates from a single HTTP chunk."""
 
         answer = "あ" * 80
         deltas = split_answer(answer)
@@ -318,7 +318,7 @@ class StreamingApiTest(unittest.TestCase):
         self.assertTrue(all(len(delta) <= 24 for delta in deltas))
 
     def test_long_answer_remains_complete_after_progress_events_reach_cap(self) -> None:
-        """進行logの上限到達後も回答本文とterminalを欠落させない"""
+        """Preserve the answer and terminal event after progress reaches its cap."""
 
         builder = PublicEventBuilder(
             "req_" + "3" * 32,

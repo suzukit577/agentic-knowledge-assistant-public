@@ -1,4 +1,4 @@
-"""起動時に確定した文書一覧を共有し、質問を1件ずつ処理する"""
+"""Share the startup document list and process one question at a time."""
 
 from __future__ import annotations
 
@@ -24,15 +24,15 @@ DEFAULT_MAX_RUN_SECONDS = 180
 
 
 class InvalidQuestionError(ValueError):
-    """Application境界で質問を受理できない場合に送出する"""
+    """The application cannot accept the question."""
 
 
 class ApplicationBusyError(RuntimeError):
-    """別質問の処理中で直列実行lockを取得できない場合に送出する"""
+    """Another question holds the lock for serial execution."""
 
 
 class RagApplication:
-    """同じsnapshot・index・catalogを全requestで共有する"""
+    """Share the same snapshot, index and catalog across requests."""
 
     def __init__(
         self,
@@ -52,7 +52,7 @@ class RagApplication:
         self.catalog = catalog
         self.vector_store = vector_store
         self.model = model
-        # 短い意図判定は高速な小型modelへ分け、最初の応答で主回答modelを待たせない
+        # Use a small, fast model for intent detection so the first response need not wait for the main model.
         self.conversation_model = conversation_model or model
         self.baseline_chain = baseline_chain
         self.model_name = model_name
@@ -61,8 +61,8 @@ class RagApplication:
         if not isfinite(max_run_seconds) or max_run_seconds <= 0:
             raise ValueError("max_run_secondsには正数を指定してください")
         self.max_run_seconds = max_run_seconds
-        # Stateful toolkitをrequest間で共有しない現構成でも、local demoはprovider
-        # 負荷と会話順序を明瞭にするため1回答ずつ実行する
+        # Stateful toolkits are already separate for each request. Process one answer at a time
+        # to keep provider load and conversation order predictable in the local demo.
         self._answer_lock = Lock()
 
     def answer(
@@ -72,7 +72,7 @@ class RagApplication:
         request_id: str | None = None,
         history: Sequence[ContextTurn] = (),
     ) -> DemoAnswer:
-        """会話文脈を検索質問へ直し、安全な公開DTOを返す"""
+        """Resolve conversation context into a search query and return a public response."""
 
         with self.reserve_answer(
             question,
@@ -88,7 +88,7 @@ class RagApplication:
         request_id: str | None = None,
         history: Sequence[ContextTurn] = (),
     ) -> AnswerReservation:
-        """Stream開始前に入力と排他制御を確定する"""
+        """Validate input and acquire exclusive access before starting the stream."""
 
         normalized = question.strip()
         if not normalized or len(normalized) > MAX_QUESTION_CHARS:
@@ -113,7 +113,7 @@ class RagApplication:
         on_trace: Callable[[dict], None] | None = None,
         cancellation: CancellationToken | None = None,
     ) -> DemoAnswer:
-        """取得済みlockの内側で回答し、必要な境界で中止を確認する"""
+        """Answer under the acquired lock and check for cancellation at the required boundaries."""
 
         started_at = monotonic()
         if cancellation is not None:
@@ -137,7 +137,7 @@ class RagApplication:
             )
             raise_if_cancelled()
             if conversation is not None and conversation.action == "respond":
-                # アプリ自身の案内は資料根拠を装わず、会話promptの応答として区別する
+                # Identify application guidance as a conversational reply without implying documentary support.
                 emit_trace("conversation_answered")
                 result = RoutingResult(
                     route="assistant_conversation",
@@ -195,6 +195,6 @@ class RagApplication:
 
 
 def new_request_id() -> str:
-    """利用者へ提示できるopaque request IDを返す"""
+    """Return an opaque request ID suitable for display."""
 
     return f"req_{uuid4().hex}"

@@ -1,4 +1,4 @@
-"""アプリ全体で共有する文書保存先と検索索引の設定"""
+"""Share document and index storage settings throughout the application."""
 
 import os
 from pathlib import Path
@@ -8,15 +8,15 @@ from dotenv import load_dotenv
 from rag_app.corpus_registry import DEFAULT_CORPUS_ID, resolve_corpus
 
 ROOT = Path(__file__).resolve().parent.parent
-# path設定もmodule import時に確定するため、個別factoryより先にprojectの.envを読む
-# override=Falseにより、CIやshellで明示した環境変数をlocal fileより優先する
+# Load the project's .env before individual factories because imports also resolve path settings.
+# Keep override=False to give CI and shell variables precedence over local settings.
 load_dotenv(ROOT / ".env", override=False)
 
-# 相対指定を起動directoryに依存させず、同じ設定から同じworkspaceを参照する
+# Resolve relative settings consistently across working directories.
 
 
 def _configured_path(environment_name: str, default: Path) -> Path:
-    """環境変数の相対pathをproject root基準の絶対pathへ解決する"""
+    """Resolve relative environment paths against the project root."""
 
     configured = os.environ.get(environment_name)
     if not configured:

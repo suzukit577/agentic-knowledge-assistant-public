@@ -1,4 +1,4 @@
-"""通常のシートに対する条件絞り込みとグループ集計を提供する"""
+"""Filter and group rows in ordinary worksheets."""
 
 import pandas as pd
 from openpyxl.utils import get_column_letter
@@ -13,12 +13,12 @@ from rag_app.tools.spreadsheet_table import (
     _validate_columns,
 )
 
-# 行数上限は読み込み前に適用し、Webリクエストから巨大表を展開させない
+# Apply the row limit before loading to keep web requests from expanding oversized tables.
 MAX_TABLE_ROWS = 100_000
 
 
 class SpreadsheetAnalysisMixin:
-    """任意式を受け取らず、許可済み演算だけを適用する"""
+    """Apply only approved operations and reject arbitrary expressions."""
 
     def aggregate_sheet_table(
         self,
@@ -33,7 +33,7 @@ class SpreadsheetAnalysisMixin:
         limit: int,
         round_digits: int,
     ) -> dict:
-        """通常sheetを宣言的なfilterとgroupで集計する"""
+        """Aggregate ordinary sheets using declarative filters and groups."""
 
         if not 1 <= header_row:
             raise ValueError("header_rowは1以上を指定してください")
@@ -67,7 +67,7 @@ class SpreadsheetAnalysisMixin:
             headers = _sheet_headers(sheet, header_row)
             selected = [header for header in headers if header in selected_columns]
             if not selected:
-                # count(*)でも空行を除外できるよう、先頭列を行の存在判定に使う
+                # Use the first column to identify nonempty rows even for count(*).
                 selected = [next(iter(headers))]
             rows = [
                 [sheet.cell(row_index, headers[header]).value for header in selected]

@@ -1,4 +1,4 @@
-"""NumPy検索索引をpickleなしで安全に保存・検証する"""
+"""Store and verify NumPy search indexes without pickle."""
 
 from __future__ import annotations
 
@@ -26,7 +26,7 @@ def save_index(
     documents: Sequence[Document],
     vectors: NDArray[np.float32],
 ) -> None:
-    """data fileを先に原子的保存し、manifestを最後に確定する"""
+    """Write data files atomically before committing the manifest."""
 
     directory.mkdir(parents=True, exist_ok=True)
     vectors_path = directory / VECTORS_FILE
@@ -48,7 +48,7 @@ def save_index(
 
 
 def load_index(directory: Path) -> tuple[list[Document], NDArray[np.float32]]:
-    """checksum・manifest・shapeを検証してから文書とvectorを返す"""
+    """Check the checksum, manifest and shape before returning documents and vectors."""
 
     manifest = _load_manifest(directory / MANIFEST_FILE)
     _validate_manifest(manifest)
@@ -61,7 +61,7 @@ def load_index(directory: Path) -> tuple[list[Document], NDArray[np.float32]]:
     if _sha256(documents_path) != manifest["documents_sha256"]:
         raise ValueError("documents.jsonlの内容がmanifestと一致しません")
     try:
-        # object arrayを禁止し、pickle経由の任意code復元を防ぐ
+        # Reject object arrays to prevent code execution during pickle loading.
         vectors = np.load(vectors_path, allow_pickle=False)
     except (OSError, ValueError, EOFError) as error:
         raise ValueError("vectors.npyを安全に読み込めませんでした") from error

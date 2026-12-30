@@ -1,4 +1,4 @@
-"""公開資料版REST APIの応答形式、履歴、エラー境界を検証する"""
+"""Check public corpus REST response shapes, history and error boundaries."""
 
 import hashlib
 import sqlite3
@@ -31,7 +31,7 @@ LICENSE_URL = "https://www.digital.go.jp/resources/open_data/public_data_license
 
 
 class FakeApplication:
-    """REST adapterから受けた質問と公開回答を記録する"""
+    """Record questions received through REST and public answers."""
 
     model_name = "test-model"
     index_fingerprint = "f" * 64
@@ -76,7 +76,7 @@ class FakeApplication:
 
 
 class WebApiTest(unittest.TestCase):
-    """公開wire contractと同一snapshotの会話処理を確認する"""
+    """Check the public wire contract and conversations within a shared snapshot."""
 
     def setUp(self) -> None:
         self.temporary_directory = TemporaryDirectory()
@@ -200,7 +200,7 @@ class WebApiTest(unittest.TestCase):
         self.assertEqual(turn.json()["turn_id"], second.json()["turn_id"])
 
     def test_fixed_web_replies_are_stored_in_english(self) -> None:
-        """検索漏れと網羅検索での該当なしを区別し、即時表示と再読込を一致させる"""
+        """Distinguish incomplete searches from exhaustive searches with no matches across initial and restored views."""
 
         for key, outcome, status, text, expected in (
             ("a", "fallback", "reject", "根拠不足", "I could not find enough evidence"),
@@ -383,7 +383,7 @@ class WebApiTest(unittest.TestCase):
         self.assertEqual(remote.json()["code"], "forbidden_client")
 
     def test_production_defaults_do_not_trust_test_client_names(self) -> None:
-        """Test専用識別子を明示しないproduction設定では接続を拒否する"""
+        """Reject connections under production settings without an explicit test identifier."""
 
         api = create_app(
             self.application,

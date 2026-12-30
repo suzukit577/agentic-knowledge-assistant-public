@@ -1,4 +1,4 @@
-"""検索結果の行位置と、安全な失敗応答の組み立てを補助する"""
+"""Locate search hits by line and construct safe error responses."""
 
 from pathlib import Path
 
@@ -6,7 +6,7 @@ PLAIN_TEXT_EXTENSIONS = {".json", ".md", ".py", ".txt", ".yaml", ".yml"}
 
 
 def find_line_range(path: Path, content: str) -> tuple[int, int] | None:
-    """検索chunkを原文内で再探索し、1始まりの行範囲を返す"""
+    """Find a retrieved chunk in the original text and return its one-based line range."""
 
     if path.suffix.lower() not in PLAIN_TEXT_EXTENSIONS:
         return None
@@ -25,11 +25,11 @@ def find_line_range(path: Path, content: str) -> tuple[int, int] | None:
 
 
 def tool_result(operation) -> dict:
-    """想定内の入力・読込失敗をLLMが修正できる結果へ変換する"""
+    """Convert expected input and read errors into results the model can act on."""
 
     try:
         return operation()
     except (KeyError, OSError, TypeError, UnicodeError, ValueError) as error:
-        # Runtimeがprovider送信前にerror本文をredactする。ここではtool loopが
-        # 引数を修正できるよう失敗をdictへ固定する
+        # The runtime redacts errors before provider calls. Represent failures here
+        # as dictionaries so the tool loop can correct its arguments.
         return {"ok": False, "error": str(error)}

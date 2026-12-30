@@ -1,27 +1,27 @@
-"""CSVツールが受け付ける入力形式を定義する"""
+"""Define inputs accepted by CSV tools."""
 
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
-# schemaを計算実装から分離し、Agentに許可する演算子を明示する
+# Separate schemas from calculation code to make permitted agent operations explicit.
 
 
 class ListCsvDocumentsInput(BaseModel):
-    """Workspace内のCSVを表示名で絞り込む入力"""
+    """Filter workspace CSV files by display name."""
 
     name_contains: str = Field(description="titleに含まれる文字。全件なら空文字")
     limit: int = Field(description="返す件数。1から20")
 
 
 class CsvDocumentInput(BaseModel):
-    """調査対象のCSVをopaque IDで指定する入力"""
+    """Select a target CSV by opaque ID."""
 
     document_id: str = Field(description="list_csv_documentsが返したdocument ID")
 
 
 class DistinctValuesInput(BaseModel):
-    """CSV列のdistinct値を件数上限付きで取得する入力"""
+    """Fetch a limited number of distinct values from a CSV column."""
 
     document_id: str = Field(description="list_csv_documentsが返したdocument ID")
     column: str = Field(description="inspect_csvが返した列名")
@@ -29,7 +29,11 @@ class DistinctValuesInput(BaseModel):
 
 
 class FilterCondition(BaseModel):
-    """CSV集計へAND適用する1つのfilter条件"""
+    """One filter applied with AND to a CSV aggregation."""
+
+    model_config = ConfigDict(
+        json_schema_extra={"description": "CSV集計へAND適用する1つのfilter条件"}
+    )
 
     column: str = Field(description="filter対象の列名")
     operator: Literal["eq", "ne", "gt", "gte", "lt", "lte", "contains"] = Field(
@@ -39,7 +43,7 @@ class FilterCondition(BaseModel):
 
 
 class AggregateInput(BaseModel):
-    """CSVをfilter・group化して決定的に集計する入力"""
+    """Filter and group CSV rows for deterministic aggregation."""
 
     document_id: str = Field(description="list_csv_documentsが返したdocument ID")
     filters: list[FilterCondition] = Field(
@@ -69,7 +73,7 @@ class AggregateInput(BaseModel):
 
 
 class NearestRowsInput(BaseModel):
-    """数値列で基準値に近い行を選ぶ入力"""
+    """Select rows closest to a reference value in a numeric column."""
 
     document_id: str = Field(description="list_csv_documentsが返したdocument ID")
     filters: list[FilterCondition] = Field(
@@ -81,7 +85,7 @@ class NearestRowsInput(BaseModel):
 
 
 class GroupExtremeInput(BaseModel):
-    """group集計後の最大または最小groupを選ぶ入力"""
+    """Select the maximum or minimum groups after aggregation."""
 
     document_id: str = Field(description="list_csv_documentsが返したdocument ID")
     filters: list[FilterCondition] = Field(

@@ -1,4 +1,4 @@
-"""Sanitize済みtraceを、固定文言の公開stream eventへ投影する"""
+"""Map sanitized trace entries to public stream events with fixed wording."""
 
 from collections.abc import Callable
 
@@ -8,7 +8,7 @@ from rag_app.source_projection import MAX_PUBLIC_SOURCES, public_sources_for_rec
 
 
 class TraceEventPublisher:
-    """自由文の内部traceを公開せず、許可したstageとsourceだけを送る"""
+    """Send only permitted stages and sources and keep free-form traces internal."""
 
     def __init__(
         self, builder: PublicEventBuilder, snapshot, publish: Callable
@@ -51,7 +51,7 @@ class TraceEventPublisher:
                 self._publish(event.as_dict())
 
     def _publish_preface(self, record: dict) -> None:
-        """会話plannerの自由文を一度だけ、専用eventへ閉じて公開する"""
+        """Expose conversational planner text at most once in a dedicated event."""
 
         if self._preface_emitted or record.get("event") != "assistant_preface_ready":
             return

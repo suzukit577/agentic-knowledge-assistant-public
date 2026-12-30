@@ -1,4 +1,4 @@
-"""処理の振り分けが、意味の比較と新旧版の差分を混同しないことを検証する"""
+"""Distinguish semantic comparisons from changes between versions when routing."""
 
 import unittest
 from unittest.mock import patch
@@ -13,7 +13,7 @@ from rag_app.workspace_models import DocumentCapability
 
 
 class RoutingTest(unittest.TestCase):
-    """比較質問を汎用検索または構造diffへ分ける規則を確認する"""
+    """Check the choice between general search and structural comparison."""
 
     def test_detects_only_structural_diff_requests(self) -> None:
         self.assertTrue(requests_structural_diff("旧版と新版の変更点を教えて"))

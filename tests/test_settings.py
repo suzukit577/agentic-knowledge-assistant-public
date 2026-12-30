@@ -1,4 +1,4 @@
-"""文書置き場の既定パスと環境変数による上書きを検証する"""
+"""Check default document paths and environment overrides."""
 
 import importlib
 import unittest
@@ -9,13 +9,13 @@ from rag_app import settings
 
 
 class SettingsTest(unittest.TestCase):
-    """相対設定がcurrent directoryではなくproject rootを基準にすることを固定する"""
+    """Resolve relative settings from the project root regardless of the working directory."""
 
     def tearDown(self) -> None:
         importlib.reload(settings)
 
     def test_loads_project_env_without_overriding_process_environment(self) -> None:
-        """Local設定を読みつつ、CIやshellの明示値を上書きしない"""
+        """Read local settings while preserving explicit CI and shell values."""
 
         with mock.patch("dotenv.load_dotenv") as load_dotenv:
             configured = importlib.reload(settings)

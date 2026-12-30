@@ -1,4 +1,4 @@
-"""SQLite文へ未検証の実行時値を直接補間しない規約を検証する"""
+"""Prevent direct interpolation of unchecked runtime values in SQLite statements."""
 
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ ALLOWED_PRAGMA_FIELDS = {
 
 
 def _allowed_pragma(statement: ast.JoinedStr) -> bool:
-    """SQLiteがbindを受け付けない整数PRAGMAの既知二例だけを許可する"""
+    """Allow only the two known integer PRAGMAs that SQLite cannot bind."""
 
     literal = "".join(
         str(part.value) for part in statement.values if isinstance(part, ast.Constant)
@@ -29,10 +29,10 @@ def _allowed_pragma(statement: ast.JoinedStr) -> bool:
 
 
 class SqlPolicyTest(TestCase):
-    """Application所有のPython sourceにSQL文字列構築の境界を適用する"""
+    """Enforce SQL construction rules in application-owned Python files."""
 
     def test_sql_statements_reject_unapproved_runtime_interpolation(self) -> None:
-        """検査済み整数PRAGMA以外の動的SQL文字列構築を拒否する"""
+        """Reject dynamic SQL construction except for validated integer PRAGMAs."""
 
         problems: list[str] = []
         for path in sorted(ROOT.joinpath("rag_app").rglob("*.py")):

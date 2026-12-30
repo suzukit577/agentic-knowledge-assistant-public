@@ -1,4 +1,4 @@
-"""複数文書ツールで共有する正規化、表示、安全な実行を補助する"""
+"""Share normalization, display and safe execution helpers across multi-document tools."""
 
 import re
 import unicodedata
@@ -9,7 +9,7 @@ NUMBER_PATTERN = re.compile(r"(?<![A-Za-z0-9_.])-?\d[\d,]*(?:\.\d+)?")
 
 
 def _json_segments(value, path: str = "$"):
-    """JSON scalarを安定したlocator付きsegmentに変換する"""
+    """Convert a JSON scalar into a segment with a stable locator."""
 
     if isinstance(value, dict):
         for key, child in value.items():
@@ -23,7 +23,7 @@ def _json_segments(value, path: str = "$"):
 
 
 def _visible_fact(fact: NumericFact) -> dict:
-    """Pathを含まないfact projectionを返す"""
+    """Return a view of the fact without its path."""
 
     return {
         "fact_id": fact.fact_id,
@@ -46,7 +46,7 @@ def _previous_unchanged_label(
     first_segments: dict[str, str],
     second_segments: dict[str, str],
 ) -> str | None:
-    """変更segmentの直前にある同一containerの不変labelを返す"""
+    """Return the preceding unchanged label in the changed segment's container."""
 
     parent = locator.rsplit("/", 1)[0]
     preceding = [
@@ -67,7 +67,7 @@ def _tool_result(operation) -> dict:
     try:
         return operation()
     except Exception as error:  # noqa: BLE001
-        # parserの例外文にlocal pathが含まれてもproviderへ送らない
+        # Keep local paths in parser exceptions out of provider requests.
         return {
             "ok": False,
             "error": "tool execution failed",

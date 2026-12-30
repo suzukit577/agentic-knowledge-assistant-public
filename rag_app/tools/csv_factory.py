@@ -1,4 +1,4 @@
-"""CSVの集計処理を、入力形式が固定されたLangChainツールとして公開する"""
+"""Expose CSV aggregation through LangChain tools with fixed inputs."""
 
 from langchain_core.tools import BaseTool, StructuredTool
 
@@ -13,17 +13,17 @@ from rag_app.tools.csv_models import (
 )
 from rag_app.tools.tabular_discovery import DiscoverTabularInput
 
-# モデルへ見せる操作と計算本体を分け、公開する引数と返り値をこの層だけで確認できるようにする
+# Keep model-facing arguments and return values separate from the calculation engine.
 
 
 def create_csv_tools(workspace_toolkit) -> list[BaseTool]:
-    """Snapshot内のCSVだけを操作するstrict-compatible tool群を返す"""
+    """Return strict-mode tools restricted to CSV files in the snapshot."""
 
     def result(callable_):
         try:
             return callable_()
         except (KeyError, TypeError, ValueError) as error:
-            # 例外文にlocal pathが含まれてもproviderへ送らない
+            # Exclude local paths in exception messages from provider requests.
             return {
                 "ok": False,
                 "error": "tool execution failed",
@@ -34,17 +34,17 @@ def create_csv_tools(workspace_toolkit) -> list[BaseTool]:
         return result(lambda: workspace_toolkit.list_documents(name_contains, limit))
 
     def discover_csv_documents(query: str, limit: int) -> dict:
-        """CSV内容の質問から関連するdocument IDを探す"""
+        """Find related document IDs from a question about CSV content."""
 
         return result(lambda: workspace_toolkit.discover_documents(query, limit))
 
     def inspect_csv(document_id: str) -> dict:
-        """対象CSVの行数、列名、dtype、欠損、distinct数、数値範囲を返す"""
+        """Return row count, columns, data types, missing and distinct counts, and numeric ranges."""
 
         return result(lambda: workspace_toolkit.toolkit(document_id).inspect())
 
     def get_distinct_values(document_id: str, column: str, limit: int) -> dict:
-        """指定列のdistinct値を確認する。filter値の表記確認にだけ使用する"""
+        """Check distinct column values only to confirm how filter values are written."""
 
         return result(
             lambda: workspace_toolkit.toolkit(document_id).distinct_values(
@@ -62,7 +62,7 @@ def create_csv_tools(workspace_toolkit) -> list[BaseTool]:
         limit: int,
         round_digits: int,
     ) -> dict:
-        """filter後の全行に、group集計または全体集計を実行する"""
+        """Aggregate all filtered rows together or by group."""
 
         return result(
             lambda: workspace_toolkit.toolkit(document_id).aggregate(
@@ -83,7 +83,7 @@ def create_csv_tools(workspace_toolkit) -> list[BaseTool]:
         target: float,
         return_columns: list[str],
     ) -> dict:
-        """filter後の数値列でtargetに最も近い全行から、指定列だけを返す"""
+        """Return selected columns from all filtered rows nearest the numeric target."""
 
         return result(
             lambda: workspace_toolkit.toolkit(document_id).nearest_rows(
@@ -102,7 +102,7 @@ def create_csv_tools(workspace_toolkit) -> list[BaseTool]:
         operation: str,
         direction: str,
     ) -> dict:
-        """filter後の全groupを比較し、最大または最小のgroupだけを返す"""
+        """Compare all filtered groups and return only those with the highest or lowest aggregate."""
 
         return result(
             lambda: workspace_toolkit.toolkit(document_id).find_group_extreme(

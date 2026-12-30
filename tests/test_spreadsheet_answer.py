@@ -1,4 +1,4 @@
-"""表構造質問をtool結果から安定して回答できることを検証する"""
+"""Check consistent answers to table structure questions using tool results."""
 
 import unittest
 

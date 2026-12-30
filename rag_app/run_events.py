@@ -1,4 +1,4 @@
-"""内部traceを、画面へ送信できる最小限のstream eventへ変換する"""
+"""Convert internal traces into minimal stream events for the UI."""
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ from rag_app.workspace_models import PublicSource
 PROTOCOL_VERSION = "3"
 MAX_PUBLIC_PROGRESS_EVENTS = 64
 MAX_PUBLIC_ANSWER_DELTAS = 16
-# accepted、preface、answer、terminalは進行eventの打切り対象に含めない
+# Keep accepted, preface, answer and terminal events outside progress limits.
 MAX_PUBLIC_CHANNEL_ITEMS = MAX_PUBLIC_PROGRESS_EVENTS + MAX_PUBLIC_ANSWER_DELTAS + 4
 
 RunEventType = Literal[
@@ -48,7 +48,7 @@ _SAFE_FAILURE_MESSAGES = {
 
 @dataclass(frozen=True)
 class PublicRunEvent:
-    """公開contractに含めるfieldだけを持つ一つのevent"""
+    """Stream event restricted to fields in the public contract."""
 
     request_id: str
     sequence: int
@@ -57,7 +57,7 @@ class PublicRunEvent:
     payload: Mapping[str, object]
 
     def as_dict(self) -> dict[str, object]:
-        """TransportがそのままJSON化できるflatなdictを返す"""
+        """Return a flat mapping ready for JSON serialization by the transport."""
 
         return {
             "protocol_version": PROTOCOL_VERSION,
@@ -70,7 +70,7 @@ class PublicRunEvent:
 
 
 class PublicEventBuilder:
-    """Sequence、件数、terminalを一箇所で管理するevent factory"""
+    """Manage event order, limits and termination in one factory."""
 
     def __init__(
         self,
@@ -90,7 +90,7 @@ class PublicEventBuilder:
         return self._required("run.accepted", {"conversation_id": conversation_id})
 
     def preface(self, message: str) -> PublicRunEvent:
-        """Prompt生成文を、短い一時表示だけに制限して公開する"""
+        """Limit generated prose to a short temporary message."""
 
         normalized = " ".join(message.split()).strip()
         if not normalized or len(normalized) > 240:
@@ -174,7 +174,7 @@ class PublicEventBuilder:
         event_type: RunEventType,
         payload: Mapping[str, object],
     ) -> PublicRunEvent:
-        """Protocol整合に必須のeventを進行表示の上限と分離する"""
+        """Separate required protocol events from the limit on progress updates."""
 
         if self._terminal:
             raise RuntimeError("terminal event has already been emitted")

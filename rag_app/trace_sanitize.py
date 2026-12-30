@@ -1,4 +1,4 @@
-"""Traceへ保存する値から秘密情報・本文・絶対pathを除去する"""
+"""Remove secrets, text and absolute paths from trace values."""
 
 from __future__ import annotations
 
@@ -19,7 +19,7 @@ _OMITTED_VALUE_KEYS = {
 
 
 def make_record(question_index: object, event: str, payload: dict) -> dict:
-    """file traceとmemory traceで共通の安全なrecordを生成する"""
+    """Create a sanitized record shared by file and memory traces."""
 
     return {
         "timestamp": datetime.now(UTC).isoformat(),
@@ -30,7 +30,7 @@ def make_record(question_index: object, event: str, payload: dict) -> dict:
 
 
 def sanitize(value):
-    """再帰的なallowlist変換前に、機密になり得る値を伏せる"""
+    """Redact potentially sensitive values before applying the recursive allowlist."""
 
     if isinstance(value, dict):
         sanitized = {}
@@ -50,7 +50,7 @@ def sanitize(value):
         if value.startswith("data:image/"):
             return "[redacted-image-data]"
         sanitized = value
-        # 実行環境のrootをtraceへ残さず、共有されたログから端末構成を隠す
+        # Omit runtime roots from traces to keep local directory layouts out of shared logs.
         for root in (str(Path.cwd()), str(Path.home())):
             if root:
                 sanitized = sanitized.replace(root, "[redacted-path]")

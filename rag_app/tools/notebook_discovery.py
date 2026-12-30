@@ -1,4 +1,4 @@
-"""確定した資料一覧からNotebookと画像を見つけ、NotebookのJSONを読み込む"""
+"""Find notebooks and images in the fixed catalog and load notebook JSON."""
 
 import json
 from collections.abc import Callable
@@ -15,7 +15,7 @@ MAX_ARTIFACTS = 50
 
 
 class NotebookDiscoveryMixin:
-    """Codeを実行せず、snapshotのdocument IDでartifactを管理する"""
+    """Manage artifacts by snapshot document ID without executing code."""
 
     def __init__(
         self,
@@ -58,7 +58,7 @@ class NotebookDiscoveryMixin:
         extensions: list[str],
         limit: int,
     ) -> dict:
-        """Titleと形式でNotebook・画像候補を絞る"""
+        """Filter notebook and image candidates by title and format."""
 
         if not 1 <= limit <= MAX_ARTIFACTS:
             raise ValueError(f"limitは1から{MAX_ARTIFACTS}の範囲で指定してください")

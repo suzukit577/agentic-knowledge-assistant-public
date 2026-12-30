@@ -1,4 +1,4 @@
-"""Semantic順位とlexical順位を同じsnapshot内で決定的に統合する"""
+"""Combine semantic and lexical rankings deterministically within one snapshot."""
 
 from __future__ import annotations
 
@@ -21,10 +21,10 @@ from rag_app.vector_filters import reject_unknown_kwargs
 from rag_app.vector_store import NumpyVectorStore
 
 RETRIEVAL_VERSION = "hybrid-char-ngram-weighted-rrf-v8"
-# 校正8問で比較し、両方で下位の候補より片方で上位の候補を残しやすい値を選んだ
+# On eight calibration questions this value favored strong matches in either ranking over weak matches in both.
 RRF_CONSTANT = 5
-# 語彙検索だけが見つけた識別子候補も上位へ到達できる比率にする
-# Semanticをわずかに優先しつつ、一方式を構造的に無効化しない
+# Give identifiers found only by lexical search a chance to rank near the top.
+# Favor semantic results slightly while keeping both methods influential.
 SEMANTIC_RRF_WEIGHT = 1.1
 LEXICAL_RRF_WEIGHT = 1.0
 MAX_INTERNAL_CANDIDATES = 50
@@ -41,7 +41,7 @@ _MULTI_DOCUMENT_TERMS = ("比較", "違い", "共通", "それぞれ", "複数",
 
 @dataclass(frozen=True)
 class RankedCandidate:
-    """評価へ必要な順位だけを保持し、pathや本文digestは公開しない"""
+    """Keep only ranks needed for evaluation and omit paths and text digests."""
 
     document: Document
     semantic_rank: int | None
@@ -52,7 +52,7 @@ class RankedCandidate:
 
 @dataclass(frozen=True)
 class RetrievalComparison:
-    """一度のquery embeddingから得たbaselineと統合順位"""
+    """Baseline and combined rankings from a single query embedding."""
 
     semantic: tuple[tuple[Document, float], ...]
     lexical: tuple[tuple[Document, float], ...]
@@ -61,11 +61,11 @@ class RetrievalComparison:
 
 
 class HybridVectorStore(VectorStore):
-    """既存VectorStore contractを保ったHybrid Retrieval adapter"""
+    """Adapt hybrid retrieval to the existing VectorStore contract."""
 
     def __init__(self, semantic_store: NumpyVectorStore) -> None:
         self._semantic_store = semantic_store
-        # 語彙索引を同じDocument列から作り、別snapshot混入を構造的に防ぐ
+        # Build both indexes from the same document sequence to avoid mixing snapshots.
         self._lexical_index = LexicalIndex(semantic_store.documents)
 
     @property
@@ -80,7 +80,7 @@ class HybridVectorStore(VectorStore):
         metadatas: list[dict[str, Any]] | None = None,
         **kwargs: Any,
     ) -> HybridVectorStore:
-        """LangChain contract用にdense indexを作ってadapterへ包む"""
+        """Build a dense index and wrap it for the LangChain interface."""
 
         return cls(
             NumpyVectorStore.from_texts(
@@ -117,11 +117,11 @@ class HybridVectorStore(VectorStore):
         filter: dict[str, Any] | None = None,
         **kwargs: Any,
     ) -> list[tuple[Document, float]]:
-        """統合順位を小さいほど良いrank distanceへ射影する"""
+        """Map fused ranks to distances where lower values rank higher."""
 
         reject_unknown_kwargs(kwargs)
         comparison = self.compare_rankings(query, k=k, filter=filter)
-        # 資料番号の優先と同一資料の件数制限を適用した後の順位を返す
+        # Return ranks after prioritizing document numbers and limiting matches per document.
         return [
             (candidate.document, float(rank))
             for rank, candidate in enumerate(comparison.fused, start=1)
@@ -134,7 +134,7 @@ class HybridVectorStore(VectorStore):
         k: int = 10,
         filter: dict[str, Any] | None = None,
     ) -> RetrievalComparison:
-        """Semanticとlexicalを同じ候補上限で比較し、上位k件を統合する"""
+        """Use matching candidate limits for semantic and lexical search and combine the top k results."""
 
         if not isinstance(k, int) or isinstance(k, bool) or not 0 <= k <= 10:
             raise ValueError("kには0以上10以下の整数を指定してください")
@@ -189,14 +189,14 @@ def _fuse_rankings(
                 entries[key] = entry
                 order += 1
             rank_field = f"{source}_rank"
-            # 同一chunkが索引に重複していても、最良順位だけを統合へ使う
+            # Use only the best rank for a chunk that occurs more than once in the index.
             if entry[rank_field] is None:
                 entry[rank_field] = rank
     candidates = []
     for entry in entries.values():
         semantic_rank = entry["semantic_rank"]
         lexical_rank = entry["lexical_rank"]
-        # 意味検索をbaselineとして保ち、語彙順位はexact termの補助信号に限定する
+        # Keep semantic search as the baseline and use lexical ranks to supplement exact matches.
         fused_score = 0.0
         if semantic_rank is not None:
             fused_score += SEMANTIC_RRF_WEIGHT / (RRF_CONSTANT + semantic_rank)
@@ -222,7 +222,7 @@ def _fuse_rankings(
 
 
 def _document_codes(normalized: str) -> set[str]:
-    """英字と数字を含む資料番号を取り出し、番号の部分一致を防ぐ"""
+    """Extract alphanumeric document numbers and avoid matching partial identifiers."""
 
     return {
         token
@@ -235,7 +235,7 @@ def _document_codes(normalized: str) -> set[str]:
 def _prioritize_first_hit(
     candidates: list[RankedCandidate], normalized_query: str
 ) -> bool:
-    """資料番号の一致を優先し、一致がなければ意味検索の先頭を移してFalseを返す"""
+    """Prioritize matching document numbers or promote the top semantic result and return False."""
 
     codes = _document_codes(normalized_query)
     first_semantic = None
@@ -253,7 +253,7 @@ def _prioritize_first_hit(
 
 
 def _rerank_named_documents(candidates: list[RankedCandidate], query: str) -> None:
-    """指定された資料ごとに代表を1件選び、目次を求める場合は目次の断片を優先する"""
+    """Select a representative per requested document and favor contents pages when requested."""
 
     wants_outline = re.search(r"目次|章立て|章構成|見出し|第\d+章", query)
     named: dict[str, int] = {}
@@ -325,7 +325,7 @@ def _select_candidates(
 def _restore_semantic_documents(
     selected: list[RankedCandidate], candidates: list[RankedCandidate], k: int
 ) -> None:
-    """同じ資料の下位断片と引き換えに、意味検索の上位k件にあった別の資料を末尾へ戻す"""
+    """Restore other documents from the semantic top k at the tail by replacing lower-ranked duplicate sources."""
 
     seen = set()
     repeats = []
@@ -349,7 +349,7 @@ def _restore_semantic_documents(
         document_id = candidate.document.metadata.get("document_id")
         if not isinstance(document_id, str) or not document_id or document_id in seen:
             continue
-        # 末尾側から置き換えるので、未処理の添字と各資料の最上位の断片は変わらない
+        # Replace from the end to preserve unprocessed positions and the best chunk for each document.
         selected.pop(repeats.pop())
         selected.append(candidate)
         seen.add(document_id)

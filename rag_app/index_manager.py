@@ -1,4 +1,4 @@
-"""資料の版ごとに検索索引を作り、完成した場合だけ切り替える"""
+"""Build a search index per document version and activate it only when complete."""
 
 import shutil
 from pathlib import Path
@@ -27,7 +27,7 @@ from rag_app.workspace_models import DocumentWorkspaceSnapshot
 
 
 def index_path(root: Path, version: str) -> Path:
-    """旧方式の評価が通常起動用の索引を置き換えないようにする"""
+    """Keep legacy evaluations from replacing the normal startup index."""
     return (
         root.with_name(root.name + "-recursive-v1")
         if version == RECURSIVE_VERSION
@@ -43,7 +43,7 @@ def get_vector_store(
     embeddings: Embeddings | None = None,
     chunking_version: str = CHUNKING_VERSION,
 ) -> NumpyVectorStore:
-    """一致する完成indexを読み、なければsnapshotから再構築する"""
+    """Load a complete matching index or rebuild it from the snapshot."""
 
     if chunking_version not in {CHUNKING_VERSION, RECURSIVE_VERSION}:
         raise ValueError("unknown_chunking_version")
@@ -56,7 +56,7 @@ def get_vector_store(
         try:
             return NumpyVectorStore.load(index_directory, resolved_embeddings)
         except (OSError, ValueError) as error:
-            # state一致でもdata破損なら再構築し、壊れたindexを回答へ使わない
+            # Rebuild a corrupt index even when its state matches to keep invalid data out of answers.
             print(f"rebuild vector index: error_type={type(error).__name__}")
 
     chunks = (
@@ -119,12 +119,12 @@ def _install(staging: Path, destination: Path) -> None:
     try:
         _remove_path(backup)
     except OSError as error:
-        # Install済みindexは有効なので、backup掃除だけの失敗で起動を止めない
+        # A backup cleanup failure leaves the installed index valid and need not stop startup.
         print(f"skip index backup cleanup: error_type={type(error).__name__}")
 
 
 def _remove_path(path: Path) -> None:
-    """Symlinkを辿らず、この機能が所有するindex pathだけを削除する"""
+    """Delete only index paths owned by this feature without following symlinks."""
 
     if path.is_dir() and not path.is_symlink():
         shutil.rmtree(path)

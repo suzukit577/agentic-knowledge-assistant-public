@@ -1,4 +1,4 @@
-"""FastAPIでローカルアプリを起動するHTTPの入口"""
+"""Serve the local application over HTTP with FastAPI."""
 
 import logging
 from contextlib import asynccontextmanager
@@ -33,18 +33,18 @@ def create_app(
     allowed_hosts: frozenset[str] | None = None,
     allowed_client_names: frozenset[str] = frozenset(),
 ) -> FastAPI:
-    """Applicationを注入可能なFastAPI appを生成する"""
+    """Build a FastAPI app with an injectable application instance."""
 
     @asynccontextmanager
     async def lifespan(api: FastAPI):
         if api.state.application is None:
             try:
-                # indexとmodelはrequestごとではなくprocess起動時に1回だけ作る
+                # Create the model and index once at process startup.
                 api.state.application = build_rag_application()
             except Exception as error:  # noqa: BLE001
                 LOGGER.error("RAG application startup failed: %s", type(error).__name__)
         if api.state.document_catalog is None and api.state.application is not None:
-            # Catalogを別scanから作らず、回答・indexと同じsnapshotを共有する
+            # Build the catalog from the same snapshot as answers and the index without another scan.
             api.state.document_catalog = api.state.application.catalog
         if api.state.conversation_store is None:
             try:
@@ -84,7 +84,7 @@ def create_app(
     async def disable_history_caching(request: Request, call_next):
         response = await call_next(request)
         if request.url.path.startswith("/api/v1/"):
-            # 業務質問・回答・ファイル名をbrowser/proxy cacheへ残さない
+            # Keep business questions, answers and filenames out of browser and proxy caches.
             response.headers["Cache-Control"] = "no-store"
         return response
 
@@ -128,7 +128,7 @@ def create_app(
 
     static_dir = frontend_dir or ROOT / "frontend" / "dist"
     if (static_dir / "index.html").is_file():
-        # API routeを先に登録し、最後にSPAをrootへmountする
+        # Register API routes before mounting the SPA at the root.
         api.mount("/", StaticFiles(directory=static_dir, html=True), name="frontend")
     return api
 

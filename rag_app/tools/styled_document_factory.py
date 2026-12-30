@@ -1,4 +1,4 @@
-"""書式付き文書の調査を、入力形式が固定されたLangChainツールとして公開する"""
+"""Expose formatted document inspection as LangChain tools with fixed inputs."""
 
 from langchain_core.tools import BaseTool, StructuredTool
 
@@ -12,13 +12,13 @@ from rag_app.tools.styled_document_models import (
     SearchDocumentInput,
 )
 
-# toolkitと外部frameworkの接着を分離し、文書解析を単体testしやすくする
+# Keep framework integration separate so document analysis can be tested in isolation.
 
 
 def create_styled_document_tools(
     toolkit,
 ) -> list[BaseTool]:
-    """固定済みsnapshotのstyled documentだけを扱うtool群を返す"""
+    """Return tools restricted to formatted documents in the fixed snapshot."""
 
     def list_styled_documents(
         name_contains: str,
@@ -27,7 +27,7 @@ def create_styled_document_tools(
         role: str,
         limit: int,
     ) -> dict:
-        """Snapshot内のDOCX・PPTX・PDFを列挙してopaque IDを返す"""
+        """List snapshot DOCX, PPTX and PDF files by opaque ID."""
 
         return _tool_result(
             lambda: toolkit.list_documents(
@@ -40,7 +40,7 @@ def create_styled_document_tools(
         )
 
     def inspect_styled_document(file_id: str) -> dict:
-        """文書形式、ページ等の構造と書式色の件数を確認する"""
+        """Check document type, page structure and formatting color counts."""
 
         return _tool_result(lambda: toolkit.inspect_document(file_id))
 
@@ -49,7 +49,7 @@ def create_styled_document_tools(
         file_ids: list[str],
         limit: int,
     ) -> dict:
-        """指定file IDの本文から位置付きsnippetを検索する"""
+        """Find text snippets with locations in a file selected by ID."""
 
         return _tool_result(lambda: toolkit.search_text(query, file_ids, limit))
 
@@ -62,7 +62,7 @@ def create_styled_document_tools(
         underline: str,
         limit: int,
     ) -> dict:
-        """DOCXから指定書式に一致する連続runをlocator付きで返す"""
+        """Return consecutive matching DOCX runs with locators."""
 
         return _tool_result(
             lambda: toolkit.extract_docx_styles(
@@ -86,7 +86,7 @@ def create_styled_document_tools(
         underline: str,
         limit: int,
     ) -> dict:
-        """PPTXから文字色・背景色・書式に一致するrunを位置付きで返す"""
+        """Return PPTX runs matching text color, background color and formatting with their locations."""
 
         return _tool_result(
             lambda: toolkit.extract_pptx_styles(
@@ -102,7 +102,7 @@ def create_styled_document_tools(
         )
 
     def analyze_pdf_page_images(file_id: str) -> dict:
-        """画像pageを候補抽出・高解像度比較・選択page読取の順で調べる"""
+        """Shortlist image pages, compare them at high resolution and read the selected page."""
 
         return _tool_result(lambda: toolkit.analyze_pdf(file_id))
 

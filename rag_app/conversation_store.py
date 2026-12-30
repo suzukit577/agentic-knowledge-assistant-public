@@ -1,4 +1,4 @@
-"""会話履歴を公開可能な項目に絞ってSQLiteへ保存する"""
+"""Persist only public conversation history fields in SQLite."""
 
 import os
 from pathlib import Path
@@ -32,7 +32,7 @@ class ConversationStore(
     ConversationReadMixin,
     ConversationDatabaseMixin,
 ):
-    """ローカルSQLiteを用いる会話履歴repository"""
+    """Store conversation history in a local SQLite database."""
 
     def __init__(
         self,
@@ -59,12 +59,12 @@ class ConversationStore(
         self.busy_timeout_ms = busy_timeout_ms
 
     def initialize(self) -> None:
-        """DB directory、schema、保持期限を起動時に整える"""
+        """Prepare the database directory, schema and retention policy at startup."""
 
         parent_already_existed = self.database_path.parent.exists()
         self.database_path.parent.mkdir(parents=True, exist_ok=True)
-        # custom pathの既存parent（例: /tmp）を勝手に0700へ変更しない
-        # この機能が作成したdirectoryと既定の専用directoryだけを制限する
+        # Keep permissions on existing custom parent directories such as /tmp unchanged.
+        # Restrict only directories created here and the dedicated default directory.
         if not parent_already_existed or self.database_path == DEFAULT_DATABASE_PATH:
             _chmod_best_effort(self.database_path.parent, 0o700)
         with self._connection() as connection:
@@ -74,7 +74,7 @@ class ConversationStore(
                     "会話履歴DBのschema versionがこのアプリより新しいため開けません"
                 )
             if version not in {0, SCHEMA_VERSION}:
-                # 旧競技履歴を現行snapshotの根拠として自動移行しない
+                # Keep earlier competition history out of the current evidence snapshot.
                 raise RuntimeError("会話履歴DBは現行の公開schemaと互換性がありません")
             if version == 0:
                 self._migrate_from_empty(connection)
@@ -87,7 +87,7 @@ def create_conversation_store(
     *,
     retention_days: int | None = None,
 ) -> ConversationStore:
-    """環境変数または安全な既定値から履歴storeを生成する"""
+    """Create the history store from environment settings or safe defaults."""
 
     configured_path = database_path
     if configured_path is None:

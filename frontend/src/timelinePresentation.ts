@@ -1,4 +1,4 @@
-/** 細かな実行eventを、利用者が追いやすい調査段階へまとめる */
+/** Group detailed execution events into readable research stages. */
 
 export type TimelineStatus = "started" | "completed" | "failed";
 
@@ -112,7 +112,7 @@ function isSupersededStart(
   events: readonly TimelineEventInput[],
 ): boolean {
   if (event.status !== "started") return false;
-  // 完了eventが届いた操作は結果側へ集約し、同じ説明を二度読ませない
+  // Show completed actions with their results to avoid repeating descriptions.
   const phase = PHASES[event.stage]?.key;
   const label = baseLabel(event.label);
   return events.slice(index + 1).some((later) => {

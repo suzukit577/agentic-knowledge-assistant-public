@@ -1,4 +1,4 @@
-"""公開資料の固定質問を実行し、ローカルの評価結果へ保存する"""
+"""Evaluate fixed questions on public documents and save results locally."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ import hashlib
 import json
 import shutil
 
-# Gitの版を読む固定コマンドだけに使い、シェルや利用者入力は渡さない
+# Use only fixed Git revision commands without a shell or user input.
 import subprocess  # nosec B404
 import sys
 from datetime import UTC, datetime
@@ -15,7 +15,7 @@ from pathlib import Path
 from time import monotonic
 from uuid import uuid4
 
-# ファイルを直接実行した場合もパッケージを読めるよう、この入口だけでルートを補う
+# Add the root to the import path only at this entry point for direct script execution.
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
@@ -46,7 +46,7 @@ PROMPT_SOURCES = (
 
 
 def main(argv: list[str] | None = None) -> int:
-    """質問を順番に実行し、途中で失敗しても全件の結果を残す"""
+    """Run questions in order and retain a result for every case even after failures."""
 
     arguments = _parse_arguments(argv)
     suite_content = arguments.cases.read_bytes()
@@ -72,7 +72,7 @@ def main(argv: list[str] | None = None) -> int:
             answer = application.answer(case.question)
             results.append(case_result(case, answer))
         except Exception as error:  # noqa: BLE001
-            # 評価runは途中停止せず、provider本文を含めずに失敗型だけを残す
+            # Continue evaluation after errors, recording only the exception type without provider text.
             elapsed_ms = max(0, round((monotonic() - started) * 1_000))
             results.append(failure_result(case.case_id, error, elapsed_ms))
 
@@ -108,7 +108,9 @@ def main(argv: list[str] | None = None) -> int:
 
 
 def _parse_arguments(argv: list[str] | None = None) -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="公開corpusの代表評価を実行します")
+    parser = argparse.ArgumentParser(
+        description="Run the benchmark on the public corpus."
+    )
     parser.add_argument("--cases", type=Path, default=DEFAULT_CASES)
     parser.add_argument("--output", type=Path)
     return parser.parse_args(argv)
@@ -133,7 +135,7 @@ def _git_revision() -> str:
             capture_output=True,
             text=True,
         ).stdout.strip()
-        # 未commitの実装で得た結果を、HEADだけから再現可能と誤認させない
+        # Flag uncommitted changes so the revision alone cannot imply reproducibility.
         return f"{revision}-dirty" if dirty else revision
     except (OSError, subprocess.CalledProcessError):
         return "unknown"
@@ -144,7 +146,7 @@ def _utc_now() -> str:
 
 
 def _prompt_sha256() -> str:
-    """評価時に使うprompt定義のsourceを安定順でfingerprint化する"""
+    """Fingerprint prompt source files in stable order."""
 
     digest = hashlib.sha256()
     for path in PROMPT_SOURCES:

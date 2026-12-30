@@ -1,4 +1,4 @@
-"""利用者文書を全量展開する前の資源上限を検証する"""
+"""Check resource limits before expanding entire user documents."""
 
 import base64
 import unittest
@@ -71,7 +71,7 @@ class FileResourceLimitTest(unittest.TestCase):
         with TemporaryDirectory() as directory:
             path = Path(directory) / "figure.pdf"
             source.save(path, format="PDF")
-            # CVE-2026-137940 に関わる ImageMath の二項演算を呼んだらテストを止める
+            # Fail if the code calls the ImageMath binary operation associated with CVE-2026-137940.
             with patch("PIL._imagingmath.binop", side_effect=AssertionError) as binary:
                 pages = _pdf_page_images(path)
                 self.assertEqual(len(pages), 1)

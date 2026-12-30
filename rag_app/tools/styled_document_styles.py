@@ -1,4 +1,4 @@
-"""DOCXとPPTXの書式検索、およびPDF画像解析への受け渡しを担当する"""
+"""Search DOCX and PPTX styles and pass PDF images to the vision pipeline."""
 
 from pptx import Presentation
 
@@ -26,7 +26,7 @@ MAX_SEARCH_FILES = 10
 
 
 class StyledDocumentStyleMixin:
-    """許可済み条件だけで書式を検索し、任意code評価を避ける"""
+    """Restrict style matching to approved conditions without evaluating arbitrary code."""
 
     def extract_docx_styles(
         self,
@@ -44,7 +44,7 @@ class StyledDocumentStyleMixin:
             )
         _validate_limit(limit)
         results = []
-        # run単位の書式を連続spanへまとめ、断片的な文字列回答を避ける
+        # Combine adjacent matching runs into spans to avoid fragmented text answers.
         for file_id in file_ids:
             record = self._record(file_id, ".docx")
             paragraphs = list(_iter_docx_paragraphs(record.path))

@@ -1,4 +1,4 @@
-"""表形式資料を内容から探し、既存の決定的toolへdocument IDを渡す"""
+"""Find tables by content and pass document IDs to the existing deterministic tools."""
 
 from pydantic import BaseModel, Field
 
@@ -10,7 +10,7 @@ from rag_app.workspace_models import (
 
 
 class DiscoverTabularInput(BaseModel):
-    """ファイル名なしで表資料を検索するbounded input"""
+    """Bounded input for table discovery without a file name."""
 
     query: str = Field(min_length=1, max_length=500)
     limit: int = Field(ge=1, le=5)
@@ -24,7 +24,7 @@ def discover_tabular_documents(
     extensions: set[str],
     limit: int,
 ) -> dict:
-    """Active snapshot内の指定表形式だけをsemantic searchする"""
+    """Search only the requested table formats in the active snapshot by semantic similarity."""
 
     records = tuple(
         document

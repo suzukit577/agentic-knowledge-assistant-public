@@ -1,4 +1,4 @@
-/* 会話本文、回答、参照元、標準timelineのstyle */
+/* Conversation text, answers, sources and the default timeline */
 .conversation-panel {
   min-width: 0;
   display: flex;
@@ -20,7 +20,7 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: 24px;
-  /* 会話を長く読んでも対象を見失わず、本文は透けすぎない濃度にする */
+  /* Keep the conversation identifiable while scrolling and the background opaque enough for legibility. */
   background: rgba(249, 250, 247, 0.97);
   border-bottom: 1px solid var(--line);
   box-shadow: 0 8px 20px rgba(29, 51, 41, 0.04);
@@ -292,7 +292,7 @@
 .answer-text {
   margin: 20px 0 23px;
   color: #13251c;
-  /* 長い業務回答を追いやすい本文サイズにし、見出しのような圧を避ける */
+  /* Use body text sizing for extended answers to preserve the heading hierarchy. */
   font-size: var(--text-answer);
   font-weight: 500;
   line-height: 1.8;

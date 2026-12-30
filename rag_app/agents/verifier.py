@@ -1,4 +1,4 @@
-"""取得済み根拠だけで候補回答を検証し、必要なら1回だけ修正する"""
+"""Verify a candidate using only retrieved evidence and allow one revision."""
 
 from __future__ import annotations
 
@@ -46,18 +46,28 @@ ANSWER_VERIFIER_PROMPT = """
 
 
 class VerifiedClaim(BaseModel):
-    """Verifierが根拠と対応付けた一つの主要主張"""
+    """One key claim linked to evidence by the verifier."""
 
-    model_config = ConfigDict(extra="forbid", frozen=True)
+    model_config = ConfigDict(
+        extra="forbid",
+        frozen=True,
+        json_schema_extra={"description": "Verifierが根拠と対応付けた一つの主要主張"},
+    )
 
     statement: str = Field(min_length=1, max_length=1_000)
     evidence_ids: list[str] = Field(min_length=1, max_length=8)
 
 
 class VerifierVerdict(BaseModel):
-    """Providerの自由形式JSONを受けず、最終判定だけを表す"""
+    """Describe the final verdict in a constrained response schema."""
 
-    model_config = ConfigDict(extra="forbid", frozen=True)
+    model_config = ConfigDict(
+        extra="forbid",
+        frozen=True,
+        json_schema_extra={
+            "description": "Providerの自由形式JSONを受けず、最終判定だけを表す"
+        },
+    )
 
     status: Literal["accept", "revised", "reject"]
     answer: str = Field(max_length=MAX_ANSWER_CHARS)
@@ -84,7 +94,7 @@ def verify_answer(
     *,
     on_reject: Callable[[str], None] | None = None,
 ) -> AgentAnswer | None:
-    """候補を根拠だけで受理・1回修正し、失敗時はNoneを返す"""
+    """Accept or revise the candidate once using only evidence and return None on failure."""
 
     emit_trace(
         "verifier_started",
@@ -157,7 +167,7 @@ def verify_answer(
         reject("invalid_verdict_schema", error_type=type(error).__name__)
         return None
     except Exception as error:
-        # Provider例外本文にはpathやcredentialが含まれ得るため型名だけを残す
+        # Keep only the exception type because provider errors may contain paths or credentials.
         emit_trace(
             "verifier_failed",
             reason="model_error",
@@ -167,13 +177,13 @@ def verify_answer(
     if verdict.status == "reject":
         reject("invalid_or_rejected_verdict")
         return None
-    # acceptは候補の支持判定だけに使い、Verifierが返した言い換えを採用しない
-    # 実際の修正文を使うのは、根拠内包含も確認するrevisedの場合だけに限定する
+    # Use acceptance to confirm support for the candidate and keep the original wording.
+    # Use a revision only for a revised verdict after checking it against the evidence.
     answer = candidate_answer if verdict.status == "accept" else verdict.answer.strip()
     if not answer or len(answer) > MAX_ANSWER_CHARS:
         reject("invalid_answer_format")
         return None
-    # 全件を調べたツールのゼロ件回答はモデル呼び出し前に処理済み
+    # Tools that searched all entries already handled zero matches before the model call.
     if verdict.status == "revised" and _is_absence_answer(answer):
         reject("absence_coverage_incomplete")
         return None
@@ -220,8 +230,8 @@ def _has_exact_tool_answer(candidate: AgentAnswer) -> bool:
 
 def _is_absence_answer(answer: str) -> bool:
     normalized = unicodedata.normalize("NFKC", answer)
-    # 「全体は不明だが確認できた項目は回答する」のような部分回答まで落とさず、
-    # 回答自体を控える先頭表現だけを不存在判定へ含める
+    # Keep partial answers that report verified items even when the full result is unknown.
+    # Treat only an opening refusal to answer as a claim of absence.
     if re.match(r"^\s*わかりません(?:[。.!！]|\s|$)", normalized):
         return True
     if re.match(
@@ -247,20 +257,20 @@ def _revision_supported(
     candidate_answer: str,
     evidence_json: str,
 ) -> bool:
-    """言い換えを許しつつ、根拠外の値・識別子・固有語の追加を拒否する"""
+    """Allow paraphrases but reject unsupported values, identifiers and proper names."""
 
     compact_evidence = _compact(evidence_json)
     if _compact(answer) in compact_evidence:
         return True
     candidate_terms = set(_concrete_terms(candidate_answer))
-    # 助詞や説明語の一致は要求しない。修正で新たに持ち込まれた検証可能な語だけを
-    # 根拠へ照合し、Verifier自身の知識で値を追加できないようにする
+    # Ignore particles and explanatory wording when comparing revisions with evidence.
+    # Check newly introduced verifiable terms so the verifier cannot add unsupported values.
     introduced_terms = set(_concrete_terms(answer)) - candidate_terms
     return all(_compact(term) in compact_evidence for term in introduced_terms)
 
 
 def _concrete_terms(value: str) -> tuple[str, ...]:
-    """数値、ASCII識別子、カタカナ語、漢語を保守的に抽出する"""
+    """Conservatively extract numbers, ASCII identifiers, katakana words and kanji terms."""
 
     normalized = unicodedata.normalize("NFKC", value)
     pattern = r"[A-Za-z][A-Za-z0-9_.:/-]*|\d+(?:[.,]\d+)*|[ァ-ヶー]{3,}|[一-龯々]{2,}"
@@ -279,7 +289,7 @@ def _validated_claims(
     answer: str,
     available_evidence_ids: set[str],
 ) -> tuple[SupportedClaim, ...] | None:
-    """回答に含まれ、取得根拠へ解決できるcitationだけを受理する"""
+    """Accept only citations present in the answer that resolve to retrieved evidence."""
 
     answer_text = _compact(answer)
     validated: list[SupportedClaim] = []

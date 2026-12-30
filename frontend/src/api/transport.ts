@@ -1,4 +1,4 @@
-/** timeout・error envelope・JSON parsingを一元化するHTTP transport */
+/** Handle HTTP timeouts, error envelopes and JSON parsing. */
 
 import type { ApiErrorResponse } from "./types";
 import { isApiError } from "./validators.ts";
@@ -29,7 +29,7 @@ export async function requestJson<T>(
   const timeout = window.setTimeout(() => controller.abort(), timeoutMs);
   try {
     const response = await fetch(path, { ...init, signal: controller.signal });
-    // HTTP statusだけでなくbodyも検証し、Backendとのschemaずれを描画層へ流さない
+    // Validate response bodies as well as status codes to keep schema mismatches out of the UI.
     const body = await parseJson(response);
     if (!response.ok) {
       if (isApiError(body)) {
@@ -87,7 +87,7 @@ function normalizeError(error: unknown): ApiError {
   if (error instanceof DOMException && error.name === "AbortError") {
     return new ApiError("The request timed out.", "network_error");
   }
-  // Browserの例外本文は環境情報を含み得るため、固定文言だけを画面へ返す
+  // Use fixed messages because browser exception text may reveal environment details.
   return new ApiError("Could not connect to the server.", "network_error");
 }
 

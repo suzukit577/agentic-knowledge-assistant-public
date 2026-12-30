@@ -1,4 +1,4 @@
-"""書式付き文書ツールの入力形式と、内部で使う文書情報を定義する"""
+"""Define formatted document tool inputs and internal document data."""
 
 from dataclasses import dataclass
 from pathlib import Path
@@ -22,11 +22,11 @@ ColorFilter = Literal[
 ]
 StyleFilter = Literal["any", "true", "false"]
 
-# schemaを独立させ、tool実装の分割がAgent契約へ波及しないようにする
+# Keep schemas independent of implementation splits to preserve the agent contract.
 
 
 class ListDocumentsInput(BaseModel):
-    """書式解析できるworkspace文書を絞り込む入力"""
+    """Filter workspace documents eligible for style analysis."""
 
     name_contains: str = Field(
         description="ファイル名に含まれる文字。指定しない場合は空文字"
@@ -40,13 +40,13 @@ class ListDocumentsInput(BaseModel):
 
 
 class InspectDocumentInput(BaseModel):
-    """発行済みfile IDで文書構造を確認する入力"""
+    """Inspect document structure by issued file ID."""
 
     file_id: str = Field(description="list_styled_documentsが返したfile_id")
 
 
 class SearchDocumentInput(BaseModel):
-    """列挙済み文書からlocator付きsnippetを検索する入力"""
+    """Find snippets with locators in previously listed documents."""
 
     query: str = Field(description="2から4個の固有語を空白で区切った検索語")
     file_ids: list[str] = Field(description="list_styled_documentsが返したfile_id")
@@ -54,7 +54,7 @@ class SearchDocumentInput(BaseModel):
 
 
 class DocxStyleInput(BaseModel):
-    """DOCXのrun書式を許可済み条件で検索する入力"""
+    """Search DOCX run styles with approved criteria."""
 
     file_ids: list[str] = Field(description="候補DOCXのfile_id。1から10件")
     highlight_color: ColorFilter = Field(description="runのhighlight色")
@@ -66,7 +66,7 @@ class DocxStyleInput(BaseModel):
 
 
 class PptxStyleInput(BaseModel):
-    """PPTXのtext run書式を許可済み条件で検索する入力"""
+    """Search PPTX text run styles with approved criteria."""
 
     file_id: str = Field(description="対象PPTXのfile_id")
     slide_numbers: list[int] = Field(description="対象slide番号。全slideの場合は空配列")
@@ -79,14 +79,14 @@ class PptxStyleInput(BaseModel):
 
 
 class AnalyzePdfInput(BaseModel):
-    """発行済みPDFだけをVision解析へ渡す入力"""
+    """Limit vision analysis to previously identified PDFs."""
 
     file_id: str = Field(description="対象PDFのfile_id")
 
 
 @dataclass(frozen=True)
 class StyledDocumentRecord:
-    """書式解析用file IDと実pathを内部だけで対応付けるrecord"""
+    """Map file IDs for style analysis to paths inside the application only."""
 
     file_id: str
     path: Path

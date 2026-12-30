@@ -1,4 +1,4 @@
-"""表構造から決定できる回答を、LLMの表現揺れより優先する"""
+"""Prefer answers determined by table structure to variations in model wording."""
 
 from __future__ import annotations
 
@@ -12,13 +12,13 @@ def prefer_spreadsheet_answer(
     question: str,
     candidate: AgentAnswer | None,
 ) -> AgentAnswer | None:
-    """列確認と決定的集計だけを、tool結果そのものから回答する"""
+    """Use tool output directly only for column checks and deterministic aggregates."""
 
     if candidate is None:
         return None
     schema_answer = _column_schema_answer(question, candidate.evidence)
     if schema_answer is not None:
-        # VerifierがLLM表現を再解釈しなくてよいよう、導出した回答も根拠として渡す
+        # Include the derived answer as evidence so the verifier need not reinterpret model wording.
         derived = {
             "ok": True,
             "answer": schema_answer,
@@ -44,7 +44,7 @@ def _column_schema_answer(question: str, evidence: tuple[dict, ...]) -> str | No
         and isinstance(item.get("sheets"), list)
         and isinstance(item.get("title"), str)
     ]
-    # 対象workbookが複数なら、どの表の列かを推測せずAgent回答へ戻す
+    # When multiple workbooks match, retain the agent's answer rather than guessing which table owns a column.
     if len(inspections) != 1:
         return None
     inspection = inspections[0]

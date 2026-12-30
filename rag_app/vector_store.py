@@ -1,8 +1,4 @@
-"""Pickleを使わない、ローカル専用の小さなVector Store
-
-文書はJSON Lines、ベクトルはNumPyの非pickle形式で保存する。外部公開する
-サーバー機能は持たず、このプロジェクトで必要な類似検索だけを提供する
-"""
+"""Store documents as JSON Lines and vectors in NumPy format without pickle. This small local store provides only the similarity search required here and exposes no server."""
 
 from __future__ import annotations
 
@@ -28,7 +24,7 @@ DEFAULT_BATCH_SIZE = 100
 
 
 class NumpyVectorStore(VectorStore):
-    """LangChain互換の、読み取り中心のインメモリVector Store"""
+    """Read-oriented, in-memory vector store compatible with LangChain."""
 
     def __init__(
         self,
@@ -42,15 +38,15 @@ class NumpyVectorStore(VectorStore):
 
     @property
     def embeddings(self) -> Embeddings:
-        """検索クエリのベクトル化に使う実装を返す"""
+        """Return the embedding implementation used for queries."""
 
         return self._embedding
 
     @property
     def documents(self) -> tuple[Document, ...]:
-        """検証済みindexと同じ順序の読み取り専用文書集合を返す"""
+        """Return read-only documents in the order of the validated index."""
 
-        # 語彙検索が別のfilesystem走査を行うとsnapshot境界が分裂するため共有する
+        # Share the snapshot with lexical search to avoid a separate filesystem scan.
         return self._documents
 
     @classmethod
@@ -61,7 +57,7 @@ class NumpyVectorStore(VectorStore):
         *,
         batch_size: int = DEFAULT_BATCH_SIZE,
     ) -> NumpyVectorStore:
-        """文書を一定件数ずつ埋め込み、Vector Storeを構築する"""
+        """Embed documents in bounded batches and build the vector store."""
 
         documents = tuple(documents)
         if not documents:
@@ -106,7 +102,7 @@ class NumpyVectorStore(VectorStore):
         batch_size: int = DEFAULT_BATCH_SIZE,
         **kwargs: Any,
     ) -> NumpyVectorStore:
-        """LangChainの標準factory経由で、batch単位にindexを構築する"""
+        """Build the index in batches using the standard LangChain factory."""
 
         reject_unknown_kwargs(kwargs)
         return cls.build(documents, embedding, batch_size=batch_size)
@@ -122,7 +118,7 @@ class NumpyVectorStore(VectorStore):
         batch_size: int = DEFAULT_BATCH_SIZE,
         **kwargs: Any,
     ) -> NumpyVectorStore:
-        """文字列からDocumentを作り、batch単位にindexを構築する"""
+        """Create documents from strings and index them in batches."""
 
         reject_unknown_kwargs(kwargs)
         if metadatas is not None and len(metadatas) != len(texts):
@@ -148,7 +144,7 @@ class NumpyVectorStore(VectorStore):
         filter: dict[str, Any] | None = None,
         **kwargs: Any,
     ) -> list[Document]:
-        """二乗L2距離が小さい順に文書を返す"""
+        """Return documents in ascending order of squared L2 distance."""
 
         return [
             document
@@ -168,7 +164,7 @@ class NumpyVectorStore(VectorStore):
         filter: dict[str, Any] | None = None,
         **kwargs: Any,
     ) -> list[tuple[Document, float]]:
-        """文書と二乗L2距離を返す。距離が小さいほど質問に近い"""
+        """Return documents with squared L2 distances. Smaller values indicate closer matches."""
 
         return self.semantic_similarity_search_with_score(
             query,
@@ -185,7 +181,7 @@ class NumpyVectorStore(VectorStore):
         filter: dict[str, Any] | None = None,
         **kwargs: Any,
     ) -> list[tuple[Document, float]]:
-        """Hybrid導入後も比較可能なsemantic-only順位を返す"""
+        """Return a semantic-only ranking for comparison with hybrid search."""
 
         reject_unknown_kwargs(kwargs)
         if not isinstance(k, int) or isinstance(k, bool) or k < 0:
@@ -215,7 +211,7 @@ class NumpyVectorStore(VectorStore):
 
         differences = self._vectors[candidate_indices] - query_vector
         distances = np.sum(differences * differences, axis=1)
-        # stable sortにより、同距離なら構築時の文書順を維持する
+        # Use a stable sort to preserve original document order for ties.
         nearest = np.argsort(distances, kind="stable")[:k]
         return [
             (
@@ -226,12 +222,12 @@ class NumpyVectorStore(VectorStore):
         ]
 
     def _select_relevance_score_fn(self):
-        """二乗L2距離をLangChainの0〜1 relevanceへ変換する"""
+        """Convert squared L2 distance to LangChain relevance on a scale from 0 to 1."""
 
         return lambda distance: 1.0 / (1.0 + distance)
 
     def save(self, directory: str | Path) -> None:
-        """indexを安全な非pickle形式で保存し、manifestを最後に確定する"""
+        """Save the index without pickle and commit the manifest last."""
 
         save_index(Path(directory), self._documents, self._vectors)
 
@@ -241,7 +237,7 @@ class NumpyVectorStore(VectorStore):
         directory: str | Path,
         embedding: Embeddings,
     ) -> NumpyVectorStore:
-        """保存済みindexを検証して読む。ここではEmbedding APIを呼ばない"""
+        """Validate and load a saved index without calling the embedding API."""
 
         documents, vectors = load_index(Path(directory))
         return cls(embedding, documents, vectors)

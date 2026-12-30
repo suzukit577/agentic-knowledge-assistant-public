@@ -1,4 +1,4 @@
-"""NumPyベクトル索引の検索、絞り込み、保存、破損検知を検証する"""
+"""Test vector search, filtering, storage and corruption detection for NumPy indexes."""
 
 import hashlib
 import json
@@ -155,7 +155,7 @@ class NumpyVectorStoreTest(unittest.TestCase):
             directory_path = Path(directory)
             vectors_path = directory_path / "vectors.npy"
             vectors_path.write_bytes(b"not a numpy file")
-            # checksumだけを合わせても、不正なNumPy形式を安全に拒否する
+            # Reject invalid NumPy files even when checksums match.
             manifest_path = directory_path / "manifest.json"
             manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
             manifest["vectors_sha256"] = hashlib.sha256(

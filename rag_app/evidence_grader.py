@@ -1,4 +1,4 @@
-"""Tool observationが回答に十分かを、次行動の前に構造化判定する"""
+"""Assess whether tool evidence supports an answer before choosing another action."""
 
 from __future__ import annotations
 
@@ -29,9 +29,15 @@ GradeDecision = Literal["continue", "answer", "clarify", "fallback"]
 
 
 class ObservationGrade(BaseModel):
-    """Observation後の十分性と次の処理を表すstrict schema"""
+    """Strict schema for evidence sufficiency and the next action after an observation."""
 
-    model_config = ConfigDict(extra="forbid", frozen=True)
+    model_config = ConfigDict(
+        extra="forbid",
+        frozen=True,
+        json_schema_extra={
+            "description": "Observation後の十分性と次の処理を表すstrict schema"
+        },
+    )
 
     relevant: bool
     requirements_covered: bool
@@ -60,7 +66,7 @@ def grade_observation(
     evidence: tuple[dict, ...],
     model,
 ) -> ObservationGrade | None:
-    """取得済み根拠を上限内で評価し、provider失敗時はAgent自身へ委ねる"""
+    """Assess retrieved evidence within limits and defer to the agent if the provider fails."""
 
     selected = bounded_evidence(evidence, max_chars=MAX_GRADING_EVIDENCE_CHARS)
     if not selected:
@@ -105,7 +111,7 @@ def grade_observation(
 
 
 def grade_instruction(grade: ObservationGrade) -> str:
-    """構造化判定だけを、次の行動を選ぶ短い指示へ変換する"""
+    """Turn only the structured assessment into a short instruction for the next action."""
 
     if grade.decision == "answer":
         return "Evidence Grader: 必要な根拠は揃いました。取得済み根拠だけで回答してください。"

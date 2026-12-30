@@ -1,4 +1,4 @@
-"""許可した公式URLから、容量とハッシュ値を検証しながら取得する"""
+"""Download from allowed official URLs with size and hash verification."""
 
 import hashlib
 from dataclasses import dataclass
@@ -16,7 +16,7 @@ from rag_app.corpus_manifest_validation import OFFICIAL_HOST
 
 
 class CorpusFetchError(RuntimeError):
-    """利用者へ安全なreason codeだけを返せる取得失敗"""
+    """Download failure with a reason code suitable for public display."""
 
     def __init__(self, reason_code: str) -> None:
         self.reason_code = reason_code
@@ -24,12 +24,12 @@ class CorpusFetchError(RuntimeError):
 
 
 class CorpusIntegrityError(CorpusFetchError):
-    """取得物またはinstall済みcorpusの完全性不一致"""
+    """The downloaded artifact or installed corpus failed an integrity check."""
 
 
 @dataclass(frozen=True)
 class DownloadedFile:
-    """Download完了後の実測sizeとdigest"""
+    """Measured size and digest after download."""
 
     path: Path
     size: int
@@ -37,7 +37,7 @@ class DownloadedFile:
 
 
 class _OfficialRedirectHandler(HTTPRedirectHandler):
-    """Redirect先へ接続する前に公式host境界を再確認する"""
+    """Check the official host restriction before following a redirect."""
 
     max_redirections = 3
 
@@ -53,7 +53,7 @@ def download_artifact(
     opener=None,
     timeout_seconds: int = 30,
 ) -> DownloadedFile:
-    """1 artifactをstream取得し、検証済みfileだけを返す"""
+    """Stream one artifact and return the file only after verification."""
 
     _validate_official_url(artifact.source_url)
     client = opener or build_opener(_OfficialRedirectHandler())

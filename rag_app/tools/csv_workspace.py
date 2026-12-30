@@ -1,4 +1,4 @@
-"""登録済みのCSVを文書IDで選び、既存の計算処理へ渡す"""
+"""Select registered CSV files by document ID and pass them to existing calculations."""
 
 from rag_app.tools.csv_core import CsvCoreMixin
 from rag_app.tools.discovery_result import complete_discovery_result
@@ -13,7 +13,7 @@ MAX_CSV_DOCUMENTS = 20
 
 
 class CsvWorkspaceToolkit:
-    """Snapshot内のCSVだけを一貫したID境界で扱う"""
+    """Use a consistent ID boundary for CSV files in the snapshot."""
 
     def __init__(
         self,
@@ -40,7 +40,7 @@ class CsvWorkspaceToolkit:
         }
 
     def discover_documents(self, query: str, limit: int) -> dict:
-        """列名と先頭値を含む索引から関連CSVを探す"""
+        """Find relevant CSV files using indexed column names and initial values."""
 
         if self.vector_store is None:
             raise ValueError("検索indexが設定されていません")
@@ -53,7 +53,7 @@ class CsvWorkspaceToolkit:
         )
 
     def list_documents(self, name_contains: str, limit: int) -> dict:
-        """公開metadataだけを使ってCSV候補を列挙する"""
+        """List CSV candidates using only public metadata."""
 
         if not 1 <= limit <= MAX_CSV_DOCUMENTS:
             raise ValueError(f"limitは1から{MAX_CSV_DOCUMENTS}の範囲で指定してください")
@@ -81,7 +81,7 @@ class CsvWorkspaceToolkit:
         )
 
     def toolkit(self, document_id: str) -> CsvCoreMixin:
-        """IDをsnapshotのCSV recordにだけ解決する"""
+        """Resolve IDs only to CSV records within the snapshot."""
 
         record = self._records_by_id.get(document_id)
         if record is None:

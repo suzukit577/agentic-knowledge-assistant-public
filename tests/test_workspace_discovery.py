@@ -1,4 +1,4 @@
-"""任意のフォルダ階層から、安全で再現可能な資料一覧を作れることを検証する"""
+"""Check secure and reproducible document discovery across arbitrary directory structures."""
 
 import hashlib
 import os
@@ -14,7 +14,7 @@ from tests.workspace_fixtures import write_demo_pdf
 
 
 class WorkspaceDiscoveryTest(unittest.TestCase):
-    """固定folder名へ依存せず、危険なfileをsnapshotから除外する"""
+    """Exclude unsafe files from the snapshot independently of directory names."""
 
     def setUp(self) -> None:
         self.temporary_directory = TemporaryDirectory()
@@ -86,7 +86,7 @@ class WorkspaceDiscoveryTest(unittest.TestCase):
         try:
             os.symlink(target, link)
         except (OSError, NotImplementedError):
-            self.skipTest("symlinkを作成できない環境です")
+            self.skipTest("This environment cannot create symbolic links.")
 
         snapshot = discover_workspace(
             manifest=self.manifest,
@@ -137,7 +137,7 @@ class WorkspaceDiscoveryTest(unittest.TestCase):
         self.assertNotIn(hashlib.sha256(path.read_bytes()).hexdigest(), serialized)
 
     def test_gif_package_keeps_unsupported_members_out_of_workspace(self) -> None:
-        """配布物を検証用に保持しても、parserのない形式は資料として見せない"""
+        """Hide unsupported formats even when files are retained for package verification."""
 
         demo_root = self.root / "gif" / "current"
         source = demo_root / "artifacts" / "GIF-2.3.zip"

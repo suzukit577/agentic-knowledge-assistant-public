@@ -1,20 +1,20 @@
-"""文書計算ツールの入力形式と、内部で使う数値情報を定義する"""
+"""Define inputs and internal numeric data for document calculations."""
 
 from dataclasses import dataclass
 from decimal import Decimal
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
-# 任意式を受けず、列挙した演算と発行済みIDだけをAgent契約にする
+# Limit the agent contract to listed operations and issued IDs without accepting arbitrary expressions.
 
 
 class EmptyInput(BaseModel):
-    """引数を取らないtoolのschema"""
+    """Schema for a tool with no arguments."""
 
 
 class ListCalculationDocumentsInput(BaseModel):
-    """数値factを読む候補文書を絞り込む入力"""
+    """Filter candidate documents for numeric fact extraction."""
 
     name_contains: str = Field(
         description="ファイル名に含まれる文字。指定しない場合は空文字"
@@ -28,7 +28,7 @@ class ListCalculationDocumentsInput(BaseModel):
 
 
 class SearchDocumentFactsInput(BaseModel):
-    """選択した1文書からlabel付き数値factを探す入力"""
+    """Find labeled numeric facts in one selected document."""
 
     document_id: str = Field(description="列挙結果から選んだ1文書のdocument ID")
     query_terms: list[str] = Field(description="数値labelを探す1から5個の検索語")
@@ -36,7 +36,13 @@ class SearchDocumentFactsInput(BaseModel):
 
 
 class CalculationStep(BaseModel):
-    """発行済みvalue IDだけを参照する1つの許可済み演算"""
+    """One allowed operation on previously issued value IDs."""
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "description": "発行済みvalue IDだけを参照する1つの許可済み演算"
+        }
+    )
 
     operation: Literal[
         "add",
@@ -50,7 +56,7 @@ class CalculationStep(BaseModel):
 
 
 class CalculateDocumentValuesInput(BaseModel):
-    """許可済み演算を順番に実行して最終値を求める入力"""
+    """Execute allowed operations in sequence to obtain the final value."""
 
     steps: list[CalculationStep] = Field(description="順番に実行する1から8個の演算")
     decimal_places: int = Field(description="最終結果を丸める小数桁。0から12")
@@ -58,7 +64,7 @@ class CalculateDocumentValuesInput(BaseModel):
 
 @dataclass(frozen=True)
 class CalculationValue:
-    """計算に使える値と、その根拠・単位を保持する内部record"""
+    """Internal record of a usable value, its evidence and unit."""
 
     value_id: str
     value: Decimal

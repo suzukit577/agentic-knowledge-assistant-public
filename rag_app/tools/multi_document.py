@@ -1,4 +1,4 @@
-"""複数文書の比較と数値計算をまとめる公開窓口"""
+"""Expose comparisons and numeric calculations across documents."""
 
 from rag_app.tools.multi_document_discovery import MultiDocumentDiscoveryMixin
 from rag_app.tools.multi_document_factory import create_multi_document_tools
@@ -19,7 +19,7 @@ class MultiDocumentToolkit(
     MultiDocumentVersionMixin,
     MultiDocumentFactsMixin,
 ):
-    """Snapshot内の複数文書をopaque ID経由で調査する"""
+    """Inspect multiple snapshot documents by opaque ID."""
 
 
 __all__ = [

@@ -1,4 +1,4 @@
-"""選択したCSVを読み取り専用で集計する機能の公開窓口"""
+"""Expose read-only aggregation for the selected CSV."""
 
 from rag_app.tools.csv_aggregation import CsvAggregationMixin
 from rag_app.tools.csv_core import CsvCoreMixin
@@ -17,16 +17,16 @@ from rag_app.tools.csv_workspace import CsvWorkspaceToolkit
 from rag_app.workspace_models import DocumentWorkspaceSnapshot
 
 
-# 公開importを維持したまま、計算責務を独立moduleへ分割する
+# Keep public imports stable and separate the calculation code.
 class CsvToolkit(CsvCoreMixin, CsvAggregationMixin, CsvExtremeMixin):
-    """ID解決済みの1つのCSVだけを対象にする"""
+    """Work on a single CSV resolved by ID."""
 
 
 def create_csv_workspace(
     snapshot: DocumentWorkspaceSnapshot,
     vector_store=None,
 ) -> CsvWorkspaceToolkit:
-    """SnapshotとCSV計算本体を組み合わせる"""
+    """Connect the snapshot to the CSV calculation engine."""
 
     return CsvWorkspaceToolkit(snapshot, CsvToolkit, vector_store)
 

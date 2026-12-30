@@ -1,4 +1,4 @@
-"""文書内の数値計算を、入力形式が固定されたLangChainツールとして公開する"""
+"""Expose document arithmetic as LangChain tools with fixed inputs."""
 
 from langchain_core.tools import BaseTool, StructuredTool
 
@@ -11,16 +11,16 @@ from rag_app.tools.document_calculation_models import (
     SearchDocumentFactsInput,
 )
 
-# framework接着を分離し、計算規則をLangChainなしでもtest可能にする
+# Separate framework integration so arithmetic rules can be tested without LangChain.
 
 
 def create_document_calculation_tools(
     toolkit,
 ) -> list[BaseTool]:
-    """Snapshot内の文書factだけを扱うstrict-compatible tool群を返す"""
+    """Return strict-mode tools restricted to document facts from the snapshot."""
 
     def inspect_question_values() -> dict:
-        """質問に明示された比率・割合をvalue IDとして返す"""
+        """Return value IDs for ratios and percentages stated in the question."""
 
         return _tool_result(toolkit.inspect_question_values)
 
@@ -31,7 +31,7 @@ def create_document_calculation_tools(
         role: str,
         limit: int,
     ) -> dict:
-        """計算根拠候補を列挙し、opaque document IDを返す"""
+        """List potential calculation sources and return opaque document IDs."""
 
         return _tool_result(
             lambda: toolkit.list_documents(
@@ -48,7 +48,7 @@ def create_document_calculation_tools(
         query_terms: list[str],
         limit: int,
     ) -> dict:
-        """選択文書からlabel付き数値factをlocatorとvalue ID付きで返す"""
+        """Return labeled numeric facts with locators and value IDs for the selected document."""
 
         return _tool_result(
             lambda: toolkit.search_numeric_facts(
@@ -62,7 +62,7 @@ def create_document_calculation_tools(
         steps: list[CalculationStep],
         decimal_places: int,
     ) -> dict:
-        """取得済みvalue IDだけで四則演算・絶対差・最終丸めを行う"""
+        """Use only retrieved value IDs for basic arithmetic, absolute differences and final rounding."""
 
         return _tool_result(lambda: toolkit.calculate(steps, decimal_places))
 

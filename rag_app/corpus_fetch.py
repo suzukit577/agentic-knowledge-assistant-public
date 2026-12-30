@@ -1,4 +1,4 @@
-"""公開資料を一時領域へ準備し、完成した場合だけ利用先を切り替える"""
+"""Prepare public material in temporary storage and activate it only when complete."""
 
 import shutil
 from pathlib import Path
@@ -27,7 +27,7 @@ def fetch_corpus(
     *,
     opener=None,
 ) -> CorpusReceipt:
-    """同一manifestは再取得せず、更新はatomicにinstallする"""
+    """Reuse matching manifests and install updates atomically."""
 
     destination.mkdir(parents=True, exist_ok=True)
     current = destination / "current"
@@ -57,7 +57,7 @@ def verify_installed_corpus(
     manifest: CorpusManifest,
     destination: Path,
 ) -> CorpusReceipt:
-    """Networkへ接続せずcurrent corpusを再検証する"""
+    """Recheck the current corpus offline."""
 
     return verify_corpus_root(destination / "current", manifest)
 
@@ -135,7 +135,7 @@ def _replace_current(destination: Path, staging: Path) -> None:
 
 
 def _remove_owned_directory(path: Path) -> None:
-    # FetcherがUUID付きで作ったdirect childだけを消し、利用者文書へ波及させない
+    # Limit cleanup to direct children created by the fetcher with UUIDs to protect user documents.
     if not path.exists() and not path.is_symlink():
         return
     if path.is_symlink():

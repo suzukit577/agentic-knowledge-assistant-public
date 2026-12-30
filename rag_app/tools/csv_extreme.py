@@ -1,4 +1,4 @@
-"""CSVのグループ集計から、最大または最小のグループを完全走査で選ぶ"""
+"""Scan all CSV groups for the largest or smallest aggregate."""
 
 import pandas as pd
 
@@ -9,7 +9,7 @@ MAX_RESULT_ROWS = 100
 
 
 class CsvExtremeMixin:
-    """limitで候補を切らず、全group比較後にtieも明示する"""
+    """Compare every group before applying limits and report ties explicitly."""
 
     def find_group_extreme(
         self,
@@ -19,7 +19,7 @@ class CsvExtremeMixin:
         operation: str,
         direction: str,
     ) -> dict:
-        """全groupを内部比較し、打ち切らずに最大・最小groupを返す"""
+        """Return groups at the maximum or minimum after comparing all groups without truncation."""
 
         if not group_by:
             raise ValueError("group_byを1列以上指定してください")
@@ -109,7 +109,7 @@ class CsvExtremeMixin:
             if direction == "max"
             else comparable["_numeric_value"].min()
         )
-        # 浮動小数の微小差を同率判定へ持ち込まない相対toleranceを使う
+        # Use relative tolerance to avoid breaking ties on small floating-point differences.
         tolerance = max(1e-12, abs(float(extreme_value)) * 1e-12)
         matches_frame = comparable.loc[
             (comparable["_numeric_value"] - extreme_value).abs() <= tolerance

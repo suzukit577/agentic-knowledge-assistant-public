@@ -1,4 +1,4 @@
-/* Desktopの構造を保ったまま狭い画面へ並べ替える */
+/* Reorder the desktop layout for narrow screens. */
 @media (max-width: 1180px) {
   .workspace {
     grid-template-columns: 280px minmax(0, 1fr);
@@ -281,7 +281,7 @@
 }
 
 @media (max-width: 480px) {
-  /* 固定headerの3導線を重ねないため、狭い幅では装飾iconだけを省く */
+  /* Hide decorative icons on narrow screens so the three header controls fit. */
   .topbar {
     padding-right: 12px;
     padding-left: 12px;
@@ -297,7 +297,7 @@
 }
 
 @media (max-width: 380px) {
-  /* 最小幅ではtitleをわずかに詰め、資料と稼働状態を残す */
+  /* Tighten title spacing at the smallest width to keep documents and status visible. */
   .topbar h1 {
     font-size: 14px;
   }

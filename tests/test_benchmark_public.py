@@ -1,4 +1,4 @@
-"""公開設問、送信を許可する範囲、採点と集計を外部通信なしで検証する"""
+"""Check public questions, transfer limits, scoring and aggregation offline."""
 
 import unittest
 from threading import Event

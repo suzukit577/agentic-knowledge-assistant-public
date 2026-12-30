@@ -1,4 +1,4 @@
-"""資料走査のテストで共有する、検証済みの最小資料一式を作る"""
+"""Build a minimal verified corpus shared by workspace discovery tests."""
 
 import hashlib
 from pathlib import Path
@@ -10,7 +10,7 @@ from rag_app.corpus_receipt import InstalledArtifact, InstalledFile, write_recei
 
 
 def write_demo_pdf(demo_root: Path) -> CorpusManifest:
-    """実parserでも読める1 page PDFとreceiptをtemporary rootへ作る"""
+    """Create a single-page PDF readable by the parser and its receipt under a temporary root."""
 
     pdf = demo_root / "documents" / "guide" / "guide.pdf"
     pdf.parent.mkdir(parents=True)

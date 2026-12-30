@@ -1,11 +1,11 @@
-"""ReAct controllerが実際に消費する調査上限を管理する"""
+"""Manage the investigation limits enforced by the ReAct controller."""
 
 from dataclasses import dataclass
 
 
 @dataclass
 class RunBudget:
-    """自由度を費用・停止条件へ変換するReAct共通budget"""
+    """Share cost and stopping limits across ReAct actions."""
 
     actions_remaining: int = 8
     replans_remaining: int = 2

@@ -1,4 +1,4 @@
-"""ブック構造、フィルター、ピボットテーブルを読み取る処理をまとめる"""
+"""Inspect workbook structure, filters and pivot tables."""
 
 from openpyxl.utils import get_column_letter, range_boundaries
 
@@ -14,7 +14,7 @@ from rag_app.tools.spreadsheet_table import _has_formulas, _header_candidates
 
 
 class SpreadsheetInspectionMixin:
-    """原本を変更せず、workbookの構造情報だけを公開する"""
+    """Expose only workbook structure while preserving the source file."""
 
     def inspect_workbook(self, workbook_id: str) -> dict:
         record = self._record(workbook_id)
@@ -22,8 +22,8 @@ class SpreadsheetInspectionMixin:
             sheets = []
             for index, sheet in enumerate(workbook.worksheets, start=1):
                 sheet_id = f"sheet_{index:03d}"
-                # openpyxl 3.1系ではPivot定義のcollectionにpublic APIがない
-                # 保存済み値の読み取りだけに限定し、再計算・更新には使用しない
+                # openpyxl 3.1 has no public API for the collection of pivot definitions.
+                # Read stored values only. Never use this path to recalculate or update a workbook.
                 pivots = [
                     _pivot_metadata(pivot) for pivot in getattr(sheet, "_pivots", [])
                 ]

@@ -1,4 +1,4 @@
-"""Providerへ戻すtool失敗からlocal情報だけを除外する"""
+"""Remove local details from tool failures before returning them to the provider."""
 
 import re
 
@@ -11,7 +11,7 @@ def redact_tool_error_details(
     inside_skipped: bool = False,
     root: bool = True,
 ) -> object:
-    """根拠値は保持し、例外本文とskip理由だけを固定値へ置換する"""
+    """Keep evidence values and replace only exception text and skip reasons with fixed messages."""
 
     if isinstance(value, dict):
         sanitized = {}
@@ -45,7 +45,7 @@ def redact_tool_error_details(
 
 
 def _safe_error_text(value: object) -> str:
-    """修正可能な検証messageを残し、pathとcredentialらしい値を伏せる"""
+    """Keep actionable validation messages and redact likely paths and credentials."""
 
     if not isinstance(value, str):
         return "[redacted-tool-error]"

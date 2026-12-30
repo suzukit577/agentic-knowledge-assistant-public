@@ -1,4 +1,4 @@
-/* Cascadeの依存順を固定し、UI領域ごとの変更を局所化する */
+/* Fix the cascade order and keep changes local to each UI region. */
 @import "./styles/foundation.css";
 @import "./styles/history.css";
 @import "./styles/context-panel.css";

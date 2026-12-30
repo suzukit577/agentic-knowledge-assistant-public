@@ -1,4 +1,4 @@
-"""確定した資料一覧にある比較候補と文書IDの対応を管理する"""
+"""Map comparison candidates in the fixed catalog to document IDs."""
 
 from rag_app.tools.discovery_result import complete_discovery_result
 from rag_app.tools.multi_document_helpers import _normalize
@@ -22,7 +22,7 @@ MAX_FILES = 100
 
 
 class MultiDocumentDiscoveryMixin:
-    """Filesystemを再走査せずsnapshotだけを列挙する"""
+    """List only snapshot entries without rescanning the filesystem."""
 
     def __init__(self, snapshot: DocumentWorkspaceSnapshot) -> None:
         self.snapshot = snapshot
@@ -61,7 +61,7 @@ class MultiDocumentDiscoveryMixin:
         role: str,
         limit: int,
     ) -> dict:
-        """文書をtitle・形式・公開分類で絞り込む"""
+        """Filter documents by title, format and public classification."""
 
         if not 1 <= limit <= MAX_FILES:
             raise ValueError(f"limitは1から{MAX_FILES}の範囲で指定してください")

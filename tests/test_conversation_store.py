@@ -1,4 +1,4 @@
-"""公開用の参照元と資料版を保存するSQLite会話履歴を検証する"""
+"""Check SQLite storage of public references and document versions."""
 
 import os
 import sqlite3
@@ -42,12 +42,12 @@ class FakeAnswer:
     verifier_status: str = "accept"
     sources: tuple[FakeSource, ...] = (FakeSource(),)
     elapsed_ms: int = 123
-    # 永続化契約にない内部eventはDBへ保存してはいけない
+    # Keep internal events outside the persistence contract out of the database.
     events: tuple[str, ...] = ("secret raw trace",)
 
 
 class ConversationStoreTest(unittest.TestCase):
-    """Schema、transaction、snapshot分離をtemporary DBで確認する"""
+    """Check schemas, transactions and snapshot isolation in a temporary database."""
 
     def setUp(self) -> None:
         self.temporary_directory = TemporaryDirectory()

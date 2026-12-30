@@ -1,4 +1,4 @@
-/** HTTP chunkからNDJSON eventを復元し、順序とterminalを検証する */
+/** Decode NDJSON events across HTTP chunks and check ordering and termination. */
 
 import { ApiError } from "./transport";
 import { presentationDelayMs } from "../streamPresentation";
@@ -29,7 +29,7 @@ export class StreamRunError extends ApiError {
     retryable: boolean,
     requestId: string,
   ) {
-    // 既存の画面error境界を再利用しつつ、再試行判断用のstream情報も保持する
+    // Keep stream details for retry decisions while using the existing UI error boundary.
     super(message, "internal_error", requestId);
     this.name = "StreamRunError";
     this.streamCode = code;
@@ -111,14 +111,14 @@ async function consumeEventStream(
         onEvent(event);
         const delay = presentationDelayMs(event.type, reducedMotion);
         if (delay > 0) {
-          // 複数eventが一つのHTTP chunkへまとまっても、Reactが一括描画しない境界を作る
+          // Let React render between events even when they arrive in one HTTP chunk.
           await waitForPresentation(delay);
         }
       }
       if (done) break;
     }
   } catch (error) {
-    // Contract違反後も読み続けると誤ったturnが保存され得るため、接続を閉じる
+    // Close the connection on contract violations to prevent saving an incorrect turn.
     await reader.cancel();
     throw error;
   } finally {
@@ -137,7 +137,7 @@ async function apiErrorFrom(response: Response): Promise<ApiError> {
     if (isApiError(body))
       return new ApiError(body.message, body.code, body.request_id);
   } catch {
-    // Proxy等のHTML errorを画面へそのまま表示しない
+    // Keep raw HTML error pages from proxies out of the UI.
   }
   return new ApiError(
     "The server returned an unexpected response.",

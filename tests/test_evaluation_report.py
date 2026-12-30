@@ -1,4 +1,4 @@
-"""評価結果を欠損なく保存し、同じ資料版だけを比較することを検証する"""
+"""Save complete evaluation records and compare only matching document versions."""
 
 import json
 import unittest
@@ -75,7 +75,7 @@ def _run(snapshot_id: str, answer: str = "回答です") -> EvaluationRun:
 
 
 class EvaluationReportTest(unittest.TestCase):
-    """Run条件と公開sourceだけが結果へ残ることを確認する"""
+    """Keep only run conditions and public sources in the result metadata."""
 
     def test_serializes_all_reproduction_fields_without_path(self) -> None:
         run = _run(f"snap_{'c' * 32}")
@@ -115,7 +115,7 @@ class EvaluationReportTest(unittest.TestCase):
             compare_runs(_run(snapshot), _run(f"snap_{'e' * 32}"))
 
     def test_summarizes_answerable_and_fallback_cases_separately(self) -> None:
-        # 集計関数の単体testでは、12件以上というsuite入力境界は別testに任せる
+        # Test the minimum suite size of 12 cases separately from aggregation.
         suite = EvaluationSuite.model_construct(
             schema_version=1,
             corpus_id="public-corpus",

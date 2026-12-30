@@ -1,4 +1,4 @@
-"""PDFのページ画像を段階的に選び、OpenAIの画像解析で読み取る"""
+"""Select PDF page images in stages and read them with OpenAI vision."""
 
 from pathlib import Path
 
@@ -19,13 +19,13 @@ MAX_PDF_PAGES = 20
 MAX_PDF_CANDIDATES = 3
 
 
-# PDF classは公開moduleに残し、page抽出を差し替える既存test seamを維持する
+# Keep the PDF class in the public module so tests can replace page extraction.
 class PdfPageVisionAnalyzer:
-    """画像主体PDFから候補pageを絞り、高解像度比較後の1 pageを読む"""
+    """Shortlist pages from image-based PDFs and read one after high-resolution comparison."""
 
     def __init__(self, model, question: str):
-        # 画像入力だけResponses APIを使う。通常のtool calling Agentのmodel設定は
-        # 変更せず、PDF Visionの2 callに限って複製する
+        # Use the Responses API for image input by cloning the model only for the two PDF vision calls.
+        # Preserve the model settings used by the regular tool-calling agent.
         self.model = (
             model.model_copy(update={"use_responses_api": True})
             if hasattr(model, "model_copy")
@@ -142,7 +142,7 @@ class PdfPageVisionAnalyzer:
 def _pdf_page_images(path: Path) -> list[tuple[int, Image.Image]]:
     reader = PdfReader(path)
     if len(reader.pages) > MAX_PDF_PAGES:
-        # 画像decode前にpage数を拒否し、過大PDFでmemoryを消費しない
+        # Check the page count before decoding images to limit memory use for large PDFs.
         raise ValueError(f"PDFが{MAX_PDF_PAGES} pageの上限を超えています")
     pages = []
     for page_number, page in enumerate(reader.pages, start=1):

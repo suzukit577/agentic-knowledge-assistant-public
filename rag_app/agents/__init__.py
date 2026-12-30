@@ -1,1 +1,1 @@
-"""質問の判定、調査手順、ツール選択を担当するエージェント層"""
+"""Classify questions, plan research and select tools."""

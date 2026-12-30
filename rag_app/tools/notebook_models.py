@@ -1,4 +1,4 @@
-"""Notebookツールの入力形式と、内部で使うファイル情報を定義する"""
+"""Define notebook tool inputs and internal file records."""
 
 from dataclasses import dataclass
 from pathlib import Path
@@ -6,11 +6,11 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-# pathではなくopaque IDだけをAgent入力に許可する
+# Accept opaque IDs in agent input and exclude paths.
 
 
 class ListArtifactsInput(BaseModel):
-    """NotebookとPNGの候補を絞り込む入力"""
+    """Filter notebook and PNG candidates."""
 
     name_contains: str = Field(
         description="ファイル名に含まれる文字。指定しない場合は空文字"
@@ -22,13 +22,13 @@ class ListArtifactsInput(BaseModel):
 
 
 class InspectNotebookInput(BaseModel):
-    """発行済みNotebook IDで保存済み構造を確認する入力"""
+    """Inspect saved notebook structure using an issued ID."""
 
     notebook_id: str = Field(description="list_analysis_artifactsが返したnotebook ID")
 
 
 class SearchNotebookInput(BaseModel):
-    """Notebookのsourceと保存済みtext outputを検索する入力"""
+    """Search notebook source and saved text output."""
 
     notebook_id: str = Field(description="list_analysis_artifactsが返したnotebook ID")
     query: str = Field(
@@ -38,7 +38,7 @@ class SearchNotebookInput(BaseModel):
 
 
 class AnalyzeImageInput(BaseModel):
-    """発行済み画像IDと限定したNotebook文脈をVisionへ渡す入力"""
+    """Provide an issued image ID and limited notebook context for vision analysis."""
 
     image_id: str = Field(
         description="list_analysis_artifactsまたはsearch_notebook_cellsが返したimage ID"
@@ -53,7 +53,7 @@ class AnalyzeImageInput(BaseModel):
 
 @dataclass(frozen=True)
 class NotebookRecord:
-    """Notebook IDと実pathをアプリ内部だけで対応付けるrecord"""
+    """Map a notebook ID to a path only inside the application."""
 
     notebook_id: str
     path: Path
@@ -62,7 +62,7 @@ class NotebookRecord:
 
 @dataclass(frozen=True)
 class ImageRecord:
-    """画像IDと実pathをアプリ内部だけで対応付けるrecord"""
+    """Map an image ID to a path only inside the application."""
 
     image_id: str
     path: Path

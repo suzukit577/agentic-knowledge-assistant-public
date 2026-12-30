@@ -1,4 +1,4 @@
-"""Notebookの調査処理を、入力形式が固定されたLangChainツールとして公開する"""
+"""Expose notebook inspection as LangChain tools with fixed input schemas."""
 
 from langchain_core.tools import BaseTool, StructuredTool
 
@@ -10,25 +10,25 @@ from rag_app.tools.notebook_models import (
     SearchNotebookInput,
 )
 
-# tool説明とartifact読込を分離し、read-only境界を追いやすくする
+# Keep tool descriptions separate from file loading to clarify the read-only boundary.
 
 
 def create_notebook_tools(toolkit) -> list[BaseTool]:
-    """固定済みsnapshotのNotebookと画像だけを扱うtool群を返す"""
+    """Return tools restricted to notebooks and images in the fixed snapshot."""
 
     def list_analysis_artifacts(
         name_contains: str,
         extensions: list[str],
         limit: int,
     ) -> dict:
-        """Snapshot内のNotebook・画像を列挙してopaque IDを返す"""
+        """List snapshot notebooks and images by opaque ID."""
 
         return _tool_result(
             lambda: toolkit.list_artifacts(name_contains, extensions, limit)
         )
 
     def inspect_notebook(notebook_id: str) -> dict:
-        """Notebookのcell構造と保存済みoutput種別を確認する"""
+        """Inspect notebook cells and saved output types."""
 
         return _tool_result(lambda: toolkit.inspect_notebook(notebook_id))
 
@@ -37,7 +37,7 @@ def create_notebook_tools(toolkit) -> list[BaseTool]:
         query: str,
         limit: int,
     ) -> dict:
-        """Notebookのsourceと保存済みtext outputをcell単位で検索する"""
+        """Search source and saved text output by cell."""
 
         return _tool_result(
             lambda: toolkit.search_notebook_cells(notebook_id, query, limit)
@@ -48,7 +48,7 @@ def create_notebook_tools(toolkit) -> list[BaseTool]:
         context_notebook_id: str,
         context_cell_numbers: list[int],
     ) -> dict:
-        """選択したPNGまたは保存済みNotebook画像をVisionで読む"""
+        """Analyze a selected PNG or saved notebook image with the vision model."""
 
         return _tool_result(
             lambda: toolkit.analyze_image(

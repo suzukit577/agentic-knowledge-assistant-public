@@ -1,4 +1,4 @@
-"""会話履歴の一覧、詳細、削除のAPIを登録する"""
+"""Register conversation history endpoints for listing, retrieval and deletion."""
 
 import logging
 from typing import Annotated
@@ -20,7 +20,7 @@ API_PREFIX = "/api/v1"
 
 
 def register_conversation_routes(api: FastAPI) -> None:
-    """認証なしのローカル単一利用者向け履歴APIを登録する"""
+    """Register history routes for a single local user without authentication."""
 
     @api.get(
         f"{API_PREFIX}/conversations",
@@ -45,7 +45,7 @@ def register_conversation_routes(api: FastAPI) -> None:
                 "Conversation history is not ready.",
                 request_id,
             )
-        # DB例外本文は返さず、request IDでserver logとの対応だけを残す
+        # Expose a request ID for log correlation and omit database exception details.
         try:
             conversations = store.list_conversations(
                 limit=limit,
@@ -138,7 +138,7 @@ def register_conversation_routes(api: FastAPI) -> None:
         try:
             deleted = store.delete_conversation(
                 conversation_id,
-                # 古い資料版の会話も、opaque IDを知るlocal利用者が削除できる
+                # Allow a local user with the opaque ID to delete conversations from older snapshots.
                 snapshot_id=None,
             )
         except Exception as error:  # noqa: BLE001

@@ -1,4 +1,4 @@
-"""抽出済みの値だけを使い、結果が一意に決まる計算を行う"""
+"""Compute a deterministic result from extracted values alone."""
 
 from decimal import ROUND_HALF_UP, Decimal
 
@@ -20,7 +20,7 @@ MAX_CALCULATION_STEPS = 8
 
 
 class DocumentValueCalculationMixin:
-    """質問・文書から登録したID以外の数値を計算へ混入させない"""
+    """Accept only values registered from the question or document."""
 
     def inspect_question_values(self) -> dict:
         if not self.question_value_ids:
@@ -46,7 +46,7 @@ class DocumentValueCalculationMixin:
         if not 0 <= decimal_places <= 12:
             raise ValueError("decimal_placesは0から12の範囲で指定してください")
 
-        # 元のfact registryを変更せず、この計算だけの中間stepを別dictへ積む
+        # Store intermediate results separately to keep the original fact registry unchanged.
         working = dict(self.values)
         visible_steps = []
         for index, step in enumerate(steps, start=1):

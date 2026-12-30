@@ -1,4 +1,4 @@
-"""実行計画から許可済みの処理を選び、最終回答まで検証する"""
+"""Choose an allowed route from the plan and verify the final answer."""
 
 from time import monotonic
 
@@ -33,11 +33,11 @@ def route_question(
     model,
     baseline_chain,
 ) -> RoutingResult:
-    """質問を計画し、snapshot内のread-only Agentだけを実行する"""
+    """Plan the question and run only read-only agents on the snapshot."""
 
     plan = plan_question(question, snapshot, model)
     if plan is None:
-        # Plannerの一時失敗時も、同じlocal indexだけを使う通常RAGへ限定する
+        # On transient planner failure, restrict retrieval to the same local index.
         return answer_with_baseline_rag(
             question,
             question,
@@ -110,7 +110,7 @@ def route_question(
                 plan.answer_format,
             ),
         )
-    # 概念比較は構造diffでなければ、資料横断の本文検索へ統一する
+    # Use cross-document text search for conceptual comparisons without structural differences.
     families = (
         ("retrieval",)
         if plan.intent == "compare"
@@ -154,7 +154,7 @@ def route_question(
                 ),
             )
 
-    # 表・画像等のspecialistは順次このallowlistへ接続する。未知toolを推測実行しない
+    # Register specialists for tables, images and other formats explicitly. Never infer unknown tools.
     emit_trace("route_selected", route="unsupported_plan")
     return fallback_result(
         "unsupported_plan",
@@ -171,7 +171,7 @@ def _retry_specialist(
     model,
     answer_format,
 ) -> AgentAnswer | None:
-    """Verifier retryも初回と同じ専門処理登録表から実行する"""
+    """Retry verification through the same specialist registry used for the first attempt."""
 
     outcome = run_specialist(
         family,

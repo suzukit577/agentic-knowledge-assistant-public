@@ -1,4 +1,4 @@
-"""同じsnapshotの文書だけを対象にした日本語対応の語彙検索"""
+"""Provide Japanese lexical search for documents in the same snapshot."""
 
 from __future__ import annotations
 
@@ -23,13 +23,13 @@ _B = 0.75
 
 
 def normalize_lexical_text(value: str) -> str:
-    """全角半角と英字大小を揃え、空白を一つへ正規化する"""
+    """Normalize character width, letter case and whitespace."""
 
     return " ".join(unicodedata.normalize("NFKC", value).casefold().split())
 
 
 def lexical_tokens(value: str) -> tuple[str, ...]:
-    """形態素辞書へ依存せず、日本語部分列とASCII識別子を抽出する"""
+    """Extract Japanese substrings and ASCII identifiers without a morphological dictionary."""
 
     normalized = normalize_lexical_text(value)
     tokens: list[str] = []
@@ -53,7 +53,7 @@ def lexical_tokens(value: str) -> tuple[str, ...]:
 
 @dataclass(frozen=True)
 class _LexicalDocument:
-    """検索時に再解析しないための文書別token統計"""
+    """Token statistics per document to avoid parsing it again at query time."""
 
     document: Document
     weighted_counts: Counter[str]
@@ -62,7 +62,7 @@ class _LexicalDocument:
 
 
 class LexicalIndex:
-    """Document集合から再現できる、小規模corpus向けBM25索引"""
+    """Reproducible BM25 index for a small document collection."""
 
     def __init__(self, documents: Sequence[Document]) -> None:
         indexed: list[_LexicalDocument] = []
@@ -73,7 +73,7 @@ class LexicalIndex:
             counts = Counter(content_tokens)
             for token, count in Counter(title_tokens).items():
                 counts[token] += count * _TITLE_BOOST
-            # 文書頻度はterm出現回数ではなく、termを含む文書数で数える
+            # Count each document containing a term once, regardless of its term frequency.
             document_frequency.update(counts.keys())
             indexed.append(
                 _LexicalDocument(
@@ -96,7 +96,7 @@ class LexicalIndex:
         k: int,
         filter: dict[str, Any] | None = None,
     ) -> list[tuple[Document, float]]:
-        """BM25 scoreが高い順に、語彙一致した文書だけを返す"""
+        """Return lexical matches in descending order of BM25 score."""
 
         if not isinstance(k, int) or isinstance(k, bool) or k < 0:
             raise ValueError("kには0以上の整数を指定してください")

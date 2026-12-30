@@ -1,8 +1,8 @@
-"""LLMが作る調査計画の上限と、利用できる機能の境界を検証する"""
+"""Verify limits and available capabilities for model-generated research plans."""
 
 import unittest
 from types import SimpleNamespace
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 from pydantic import ValidationError
 
@@ -11,7 +11,7 @@ from rag_app.workspace_models import DocumentCapability
 
 
 class _StructuredModel:
-    """Structured output APIの呼び出し条件を記録するfake"""
+    """Record the options passed to the structured output API."""
 
     def __init__(self, value) -> None:
         self.value = value
@@ -28,7 +28,7 @@ class _StructuredModel:
 
 
 class RoutePlannerTest(unittest.TestCase):
-    """未知toolや無制限なsubqueryを実行計画へ通さない"""
+    """Reject unknown tools and unbounded subqueries before execution."""
 
     def setUp(self) -> None:
         self.snapshot = SimpleNamespace(
@@ -44,6 +44,16 @@ class RoutePlannerTest(unittest.TestCase):
                 ),
             )
         )
+
+    def test_model_schema_is_independent_of_source_documentation(self) -> None:
+        """Preserve the model's input when a planner docstring changes."""
+        schema = QueryPlan.model_json_schema()
+        self.assertEqual(
+            schema["$defs"]["DocumentCapability"]["description"],
+            "Plannerへ公開してよいread-only処理能力",
+        )
+        with patch.object(QueryPlan, "__doc__", "Updated developer documentation."):
+            self.assertEqual(QueryPlan.model_json_schema(), schema)
 
     def test_rejects_unknown_capability_and_extra_fields(self) -> None:
         base = {

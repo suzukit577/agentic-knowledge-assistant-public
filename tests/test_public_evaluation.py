@@ -1,4 +1,4 @@
-"""公開評価の質問範囲と、本番処理から独立していることを検証する"""
+"""Check public question coverage and independence from production processing."""
 
 import json
 import unittest
@@ -22,7 +22,7 @@ from scripts import evaluate_public_corpus
 
 
 class PublicEvaluationTest(unittest.TestCase):
-    """Case schema、資料ID、production非依存を固定する"""
+    """Check case schemas, document IDs and independence from the production path."""
 
     def test_suite_has_required_size_categories_and_manifest(self) -> None:
         suite = EvaluationSuite.model_validate_json(
@@ -49,14 +49,14 @@ class PublicEvaluationTest(unittest.TestCase):
     ) -> None:
         if not DEMO_CURRENT_DIR.exists():
             self.skipTest(
-                "公開デモ資料が未取得: scripts/fetch_demo_corpus.py で取得して再実行"
+                "Download the public demo corpus with scripts/fetch_demo_corpus.py and rerun the test."
             )
         suite = EvaluationSuite.model_validate_json(
             (ROOT / "evals" / "public-corpus" / "cases.json").read_text(
                 encoding="utf-8"
             )
         )
-        # 利用者文書を照合対象へ混ぜず、公開資料だけで必要なIDを満たす
+        # Require all expected IDs to resolve from public sources alone.
         with TemporaryDirectory() as user_directory:
             snapshot = discover_workspace(
                 load_manifest(DEMO_MANIFEST_PATH),
@@ -74,7 +74,7 @@ class PublicEvaluationTest(unittest.TestCase):
         chunks = load_and_split_snapshot(snapshot)
         for query in retrieval.cases:
             with self.subTest(case_id=query.case_id):
-                # 全断片を対象にしても満たせない採点条件は、検索順位を変えても達成できない
+                # A ranking change cannot satisfy a criterion that fails even across all chunks.
                 self.assertEqual(_chunk_coverage(query, chunks), 1.0)
 
     def test_production_modules_do_not_import_evaluation_cases(self) -> None:

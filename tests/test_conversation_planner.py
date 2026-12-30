@@ -1,4 +1,4 @@
-"""定型質問表を使わず、会話と資料調査をpromptで分けることを検証する"""
+"""Test prompt-based routing between conversation and document research."""
 
 import unittest
 from types import SimpleNamespace
@@ -10,7 +10,7 @@ from rag_app.workspace_models import DocumentCapability
 
 
 class _StructuredModel:
-    """会話promptとstrict schema指定を記録するfake model"""
+    """Record the conversation prompt and strict schema options."""
 
     def __init__(self, value) -> None:
         self.value = value
@@ -27,7 +27,7 @@ class _StructuredModel:
 
 
 class ConversationPlannerTest(unittest.TestCase):
-    """自由文の表記揺れを列挙せず、model判断を安全な二択へ閉じる"""
+    """Constrain model decisions to two safe outcomes across variations in wording."""
 
     def setUp(self) -> None:
         self.snapshot = SimpleNamespace(
@@ -80,7 +80,7 @@ class ConversationPlannerTest(unittest.TestCase):
     def test_english_help_uses_the_question_language_and_current_catalog_label(
         self,
     ) -> None:
-        """英語の案内も固定回答にせず、画面にある操作名を会話モデルへ渡す"""
+        """Give the conversation model English UI control names to support generated guidance."""
 
         question = "What can you help me do with my documents?"
         expected = ConversationDecision(

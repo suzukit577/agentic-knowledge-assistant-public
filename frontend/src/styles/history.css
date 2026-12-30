@@ -1,4 +1,4 @@
-/* 会話履歴とlocal状態表示のstyle */
+/* Conversation history and local status */
 .scenario-panel {
   padding: 32px 24px;
   background: #f4f6f1;
@@ -58,7 +58,7 @@
 }
 
 .history-item:disabled {
-  /* 実行中も過去の会話名は読むため、操作不可を低opacityで表さない */
+  /* Keep past titles legible while actions are disabled during a run. */
   cursor: not-allowed;
 }
 
@@ -67,7 +67,7 @@
   min-height: 80px;
   margin-top: 20px;
   display: grid;
-  /* Scroll領域へ収める際にrowを縮めると、titleだけが数pxまで潰れる */
+  /* Prevent row shrinkage from collapsing long titles to a few pixels in the scroll area. */
   grid-auto-rows: max-content;
   align-content: start;
   gap: 7px;

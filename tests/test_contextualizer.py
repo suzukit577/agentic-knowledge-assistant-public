@@ -1,4 +1,4 @@
-"""公開済みの会話だけから、単独で意味が通る検索質問を作れるか検証する"""
+"""Check standalone query construction using only public conversation history."""
 
 import json
 import unittest
@@ -12,7 +12,7 @@ from rag_app.contextualizer import (
 
 
 class FakeStructuredModel:
-    """Structured output呼出とpayloadを記録する最小fake"""
+    """Record structured output calls and their payloads."""
 
     def __init__(self, response=None, error: Exception | None = None) -> None:
         self.response = response
@@ -32,7 +32,7 @@ class FakeStructuredModel:
 
 
 class ContextualizerTest(unittest.TestCase):
-    """履歴上限、参照語解決、失敗時の安全なfallbackを確認する"""
+    """Check history limits, reference resolution and safe fallback behavior."""
 
     def test_skips_model_without_history(self) -> None:
         model = FakeStructuredModel(error=AssertionError("must not be called"))

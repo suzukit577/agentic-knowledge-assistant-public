@@ -1,4 +1,4 @@
-"""回答処理が同じ資料版を使い、公開項目だけを返すことを検証する"""
+"""Check that answers use a single snapshot and expose only public fields."""
 
 import unittest
 from pathlib import Path
@@ -50,7 +50,7 @@ def _snapshot() -> DocumentWorkspaceSnapshot:
 
 
 class RagApplicationTest(unittest.TestCase):
-    """排他制御、文脈補完、公開source投影を確認する"""
+    """Verify exclusive execution, context resolution and public source projection."""
 
     def setUp(self) -> None:
         snapshot = _snapshot()
@@ -111,7 +111,7 @@ class RagApplicationTest(unittest.TestCase):
         self.assertEqual(answer.sources, ())
 
     def test_shows_only_locator_adopted_by_verified_claim(self) -> None:
-        """同じ文書の不採用検索位置を最終参照元へ混ぜない"""
+        """Omit unused hits from the same document when listing final sources."""
 
         def fake_route(_question: str, **_kwargs) -> RoutingResult:
             emit_trace(
@@ -145,7 +145,7 @@ class RagApplicationTest(unittest.TestCase):
         self.assertEqual([source.locator for source in answer.sources], ["page 2"])
 
     def test_preserves_answer_line_breaks_for_structured_display(self) -> None:
-        """表や箇条書きの改行をHTTP DTOまで維持する"""
+        """Preserve table and list line breaks through HTTP serialization."""
 
         formatted = "結論です。\n\n| 項目 | 内容 |\n| --- | --- |\n| A | B |"
         with patch(
@@ -181,7 +181,7 @@ class RagApplicationTest(unittest.TestCase):
         self.assertEqual(clarification.answer, "どの資料ですか？")
 
     def test_conversation_answer_is_model_planned_instead_of_rule_matched(self) -> None:
-        """表記の完全一致ではなく、会話plannerの結果をそのまま返す"""
+        """Return the conversational planner's result independently of exact input phrasing."""
 
         conversation_model = object()
         self.application.conversation_model = conversation_model
