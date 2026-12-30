@@ -1,4 +1,4 @@
-/** 会話、稼働状態、資料一覧をつなぐ画面全体の入口 */
+/** Connect the conversation, service status and document catalog views. */
 
 import { useCallback, useEffect, useState } from "react";
 import { ApiError, getHealth } from "./api/client";
@@ -19,7 +19,7 @@ export default function App() {
   const [question, setQuestion] = useState("");
   const [pendingQuestion, setPendingQuestion] = useState<string | null>(null);
   const [documentsOpen, setDocumentsOpen] = useState(false);
-  // 履歴の読み書きは専用hookへ閉じ、ここでは画面同士の接続だけを担う
+  // Keep history I/O in its hook so this component only connects views.
   const {
     turns,
     setTurns,
@@ -133,7 +133,7 @@ export default function App() {
           ),
         );
       } else {
-        // Server保存後のprotocol errorでも、履歴を再取得して再送による重複を避ける
+        // Reload history after protocol errors in case the server saved the turn before the failure.
         void refreshConversationList();
         setRequestError(
           error instanceof ApiError

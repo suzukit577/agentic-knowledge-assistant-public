@@ -1,4 +1,4 @@
-"""公開corpus IDが任意pathへ広がらないことを検証する"""
+"""Prevent public corpus IDs from resolving to arbitrary paths."""
 
 import unittest
 from contextlib import redirect_stderr
@@ -19,7 +19,7 @@ from scripts.fetch_demo_corpus import parse_args
 
 
 class CorpusRegistryTest(unittest.TestCase):
-    """既定値、GIF、未知ID、manifest不一致を固定する"""
+    """Check default and GIF selections, unknown IDs and manifest mismatches."""
 
     def setUp(self) -> None:
         self.temporary_directory = TemporaryDirectory()

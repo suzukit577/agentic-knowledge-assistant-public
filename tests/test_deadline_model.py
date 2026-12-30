@@ -1,4 +1,4 @@
-"""Provider adapterがTurn期限を各invokeへ渡すことを検証する"""
+"""Check that the provider adapter propagates the turn deadline to each invocation."""
 
 import unittest
 from unittest.mock import patch

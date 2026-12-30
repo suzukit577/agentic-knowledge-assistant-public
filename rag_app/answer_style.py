@@ -1,4 +1,4 @@
-"""質問の目的と言語に合う、簡潔で自然な回答形式を選ぶ"""
+"""Choose a concise, natural answer format for the question's purpose and language."""
 
 from typing import Literal
 
@@ -6,7 +6,7 @@ AnswerFormat = Literal["concise", "list", "steps", "comparison", "table"]
 
 
 def select_answer_format(question: str) -> AnswerFormat:
-    """表現形式だけを決め、資料にない内容や構造は作らない"""
+    """Choose the presentation without inventing content or structure absent from the sources."""
 
     normalized = question.casefold()
     if any(term in normalized for term in ("表で", "一覧表", "テーブル")):
@@ -21,7 +21,7 @@ def select_answer_format(question: str) -> AnswerFormat:
 
 
 def answer_style_instruction(answer_format: AnswerFormat) -> str:
-    """Agent共通の文体を固定し、定型的な自己説明を回答から除く"""
+    """Set a consistent style and remove boilerplate self-descriptions from answers."""
 
     format_guidance = {
         "concise": "結論を先に述べ、必要な補足だけを続ける。",

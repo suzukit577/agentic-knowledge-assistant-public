@@ -1,4 +1,4 @@
-"""PNGとNotebookの保存済み画像を、必要な文脈だけ添えて画像解析へ渡す"""
+"""Supply only the necessary context when analyzing PNGs and saved notebook images."""
 
 import re
 
@@ -20,7 +20,7 @@ EMBEDDED_IMAGE_PATTERN = re.compile(
 
 
 class NotebookImageMixin:
-    """選択した1画像と明示cellだけを外部modelへ渡す"""
+    """Send one selected image and only explicitly chosen cells to the external model."""
 
     def analyze_image(
         self,
@@ -32,7 +32,7 @@ class NotebookImageMixin:
             raise ValueError("画像解析機能がありません")
         image, document_id, title, locator = self._image(image_id)
         context = ""
-        # Notebook全体でなく利用者が選んだcellだけを外部modelへ送る
+        # Send only the user-selected cells to the external model.
         if context_notebook_id:
             record = self._notebook(context_notebook_id)
             cells = self._cells(record)

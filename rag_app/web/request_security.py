@@ -1,4 +1,4 @@
-"""ローカル専用HTTP境界でHost、Origin、request sizeを検証する"""
+"""Check Host, Origin and request size at the local HTTP boundary."""
 
 from __future__ import annotations
 
@@ -17,11 +17,11 @@ _MUTATING_METHODS = frozenset({"POST", "PUT", "PATCH", "DELETE"})
 
 
 class _RequestBodyTooLarge(Exception):
-    """受信途中を含めrequest bodyが上限を超えたことを表す"""
+    """The request body exceeded its size limit, possibly during streaming."""
 
 
 class LocalRequestSecurityMiddleware:
-    """認証のないlocal APIを別originと過大requestから守る"""
+    """Restrict cross-origin access and request size for the unauthenticated local API."""
 
     def __init__(
         self,
@@ -79,7 +79,7 @@ class LocalRequestSecurityMiddleware:
         try:
             await self.app(scope, limited_receive, send)
         except _RequestBodyTooLarge:
-            # Pydanticへ巨大なJSONを渡す前に、共通error envelopeで終了する
+            # Reject oversized JSON with the shared error envelope before Pydantic validation.
             await _send_too_large(send)
 
 
@@ -121,7 +121,7 @@ def _requires_origin_check(scope: Scope) -> bool:
 
 
 def _is_allowed_origin(value: str | None, allowed_hosts: frozenset[str]) -> bool:
-    # CLI clientはOriginを送らないため許可し、browserが送る別originだけを拒否する
+    # Allow CLI clients without Origin and reject cross-origin browser requests.
     if value is None:
         return True
     try:

@@ -1,4 +1,4 @@
-"""Verifier不合格後の再調査と停止条件を検証する"""
+"""Verify follow-up research and stopping conditions after a failed review."""
 
 import unittest
 from types import SimpleNamespace

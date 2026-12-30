@@ -1,4 +1,4 @@
-"""公開資料の検索順位だけを比較し、回答modelを呼ばずに保存する"""
+"""Compare and save search rankings for public sources without calling the answer model."""
 
 from __future__ import annotations
 
@@ -36,7 +36,7 @@ DEFAULT_RUNS = ROOT / "evals" / "public-corpus" / "retrieval-runs"
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Preflight後に検索だけを実行し、品質条件を終了statusへ反映する"""
+    """Run retrieval after preflight and reflect quality checks in the exit status."""
 
     arguments = _parse_arguments(argv)
     suite, suite_sha256 = load_retrieval_suite(arguments.cases)
@@ -84,7 +84,9 @@ def main(argv: list[str] | None = None) -> int:
 
 
 def _parse_arguments(argv: list[str] | None) -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="公開corpusの検索順位を比較します")
+    parser = argparse.ArgumentParser(
+        description="Compare retrieval rankings on the public corpus."
+    )
     parser.add_argument("--cases", type=Path, default=DEFAULT_CASES)
     parser.add_argument("--output", type=Path)
     return parser.parse_args(argv)

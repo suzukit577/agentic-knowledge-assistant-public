@@ -1,4 +1,4 @@
-"""内部データを、公開可能なHTTP応答へ変換する"""
+"""Convert internal values to public HTTP responses."""
 
 from dataclasses import replace
 
@@ -21,11 +21,11 @@ from rag_app.web.schemas import (
 )
 from rag_app.workspace_models import PublicDocument
 
-# raw trace・絶対pathをHTTPへ出さず、公開DTOだけを組み立てる
+# Build responses from public fields only and exclude raw traces and absolute paths.
 
 
 def _web_answer(answer: DemoAnswer) -> DemoAnswer:
-    """日本語の評価用回答は変えず、Webで保留を知らせる文面を保存・配信前に揃える"""
+    """Standardize the web abstention message before storage and delivery while preserving Japanese evaluation answers."""
 
     if (
         answer.verifier_status == "deterministic_absence"
@@ -51,8 +51,8 @@ def _turn_response(
         conversation_id=stored_turn.conversation_id,
         turn_id=stored_turn.turn_id,
         created_at=stored_turn.created_at,
-        # 再読込後も同じ内容を表示できるよう、保存した stored_turn から回答を組み立てる
-        # 今回の応答だけに含める events は answer から取得する
+        # Build the response from stored_turn so reloading displays the same answer.
+        # Read events from the answer for this response only.
         request_id=stored_turn.request_id,
         question=stored_turn.question,
         answer=stored_turn.answer,
@@ -67,7 +67,7 @@ def _turn_response(
                 source_url=source.source_url,
                 locator=source.locator,
             )
-            # DB保存と同じ安全化済みsourceを即時responseにも使用する
+            # Use the same sanitized sources in the immediate response and the stored turn.
             for source in stored_turn.sources
         ],
         events=[

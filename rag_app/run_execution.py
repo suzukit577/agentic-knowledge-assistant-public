@@ -1,4 +1,4 @@
-"""Application lockを回答処理の開始前から終了まで所有する"""
+"""Hold the application lock from before answer generation until it finishes."""
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ if TYPE_CHECKING:
 
 
 class AnswerReservation:
-    """HTTP header送信前に確保し、実行後は必ず解放する一回限りの権利"""
+    """Reserve one run before sending HTTP headers and release it after execution."""
 
     def __init__(
         self,
@@ -38,7 +38,7 @@ class AnswerReservation:
         on_trace: Callable[[dict], None] | None = None,
         cancellation: CancellationToken | None = None,
     ) -> DemoAnswer:
-        """予約済みの1回答だけを実行し、二重実行を拒否する"""
+        """Run the reserved answer once and reject duplicate execution."""
 
         if self._used or self._closed:
             raise RuntimeError("answer reservation is not executable")

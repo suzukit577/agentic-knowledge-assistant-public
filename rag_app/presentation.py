@@ -1,4 +1,4 @@
-"""回答結果と内部記録を、Web APIで公開可能な形へ変換する"""
+"""Convert answers and internal records to public web responses."""
 
 from dataclasses import dataclass
 from typing import Literal
@@ -29,7 +29,7 @@ AnswerOutcome = Literal["answered", "fallback"]
 
 @dataclass(frozen=True)
 class DemoEvent:
-    """Raw traceからallowlist変換した画面用event"""
+    """Display event built from allowed trace fields."""
 
     stage: EventStage
     status: EventStatus
@@ -39,7 +39,7 @@ class DemoEvent:
 
 @dataclass(frozen=True)
 class DemoAnswer:
-    """Web UIと会話履歴へ渡せる1質問の結果"""
+    """Single-question result for the web UI and conversation history."""
 
     request_id: str
     standalone_question: str
@@ -61,7 +61,7 @@ def to_demo_answer(
     snapshot: DocumentWorkspaceSnapshot,
     standalone_question: str,
 ) -> DemoAnswer:
-    """Traceのdocument IDを公開provenanceに解決し、内部情報を落とす"""
+    """Resolve trace document IDs to public provenance and discard internal details."""
 
     outcome: AnswerOutcome = (
         "fallback" if result.answer.strip() == UNKNOWN_ANSWER else "answered"
@@ -74,7 +74,7 @@ def to_demo_answer(
         route=_safe_text(result.route, 80) or "unknown",
         outcome=outcome,
         verifier_status=_verifier_status(records),
-        # fallbackは調査した資料と回答根拠を混同させないため参照元を表示しない
+        # Omit citations on fallback so inspected documents cannot be mistaken for supporting evidence.
         sources=(
             ()
             if outcome == "fallback"
@@ -95,7 +95,7 @@ def to_demo_answer(
 
 
 def public_events(records: list[dict]) -> tuple[DemoEvent, ...]:
-    """Raw traceから利用者向けの進捗だけを上限付きで選ぶ"""
+    """Select a limited number of user-facing progress events from the raw trace."""
 
     events = [event for record in records if (event := _public_event(record))]
     return tuple(events[:MAX_PUBLIC_EVENTS])
@@ -126,7 +126,7 @@ def _public_event(record: dict) -> DemoEvent | None:
 
 
 def _safe_text(value: object, max_length: int) -> str | None:
-    """内部route名を短い一行へ限定して公開DTOへ載せる"""
+    """Constrain internal route names to a short single line in the public response."""
 
     if not isinstance(value, str):
         return None
@@ -135,10 +135,10 @@ def _safe_text(value: object, max_length: int) -> str | None:
 
 
 def _safe_answer(value: object, max_length: int) -> str | None:
-    """表示構造を保ったまま、回答を上限内の公開文字列へ整える"""
+    """Limit answer length while preserving its display structure."""
 
     if not isinstance(value, str):
         return None
-    # 表や手順の改行は回答形式の一部なので、route名と同じ空白圧縮をしない
+    # Preserve line breaks in tables and procedures instead of collapsing whitespace as for route names.
     text = value.replace("\r\n", "\n").replace("\r", "\n").strip()
     return text[:max_length] if text else None

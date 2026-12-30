@@ -1,4 +1,4 @@
-"""1つの文書から得た数値を、許可した演算だけで計算する"""
+"""Calculate with numbers from one document using the permitted operations."""
 
 from rag_app.agents.runtime import AgentAnswer, run_tool_agent
 from rag_app.answer_style import AnswerFormat
@@ -38,7 +38,7 @@ def answer_document_calculation_question(
     model,
     answer_format: AnswerFormat | None = None,
 ) -> AgentAnswer | None:
-    """Snapshot内の書式付き文書から安全な計算候補を返す"""
+    """Return a calculation candidate from a formatted document in the snapshot."""
 
     toolkit = DocumentCalculationToolkit(snapshot, question)
     if not toolkit.documents.records:
@@ -62,7 +62,7 @@ def answer_document_calculation_question(
 def _prefer_deterministic_calculation_answer(
     candidate: AgentAnswer | None,
 ) -> AgentAnswer | None:
-    """Decimal toolの最終answerをモデルの言い換えより優先する"""
+    """Prefer the decimal tool's final answer over a model paraphrase."""
 
     if candidate is None:
         return None

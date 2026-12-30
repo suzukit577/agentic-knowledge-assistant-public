@@ -1,1 +1,1 @@
-"""プロジェクト全体の単体テスト"""
+"""Unit tests for the application."""

@@ -1,4 +1,4 @@
-"""確定した資料一覧から文書を選び、参照位置付きの数値を抽出する"""
+"""Select from the fixed document list and extract numbers with source locations."""
 
 from decimal import Decimal
 
@@ -19,7 +19,7 @@ MAX_FACT_RESULTS = 20
 
 
 class DocumentFactMixin:
-    """Opaque document IDで選んだ1文書からfactを発行する"""
+    """Register facts from a single document selected by opaque ID."""
 
     def __init__(self, snapshot: DocumentWorkspaceSnapshot, question: str) -> None:
         self.question = question
@@ -27,7 +27,7 @@ class DocumentFactMixin:
         self.records_by_id = {
             record.file_id: record for record in self.documents.records
         }
-        # Agentに任意数値を渡さず、質問・文書から発行したIDだけで計算する
+        # Calculate by issued value IDs so the agent cannot supply arbitrary numbers.
         self.values: dict[str, CalculationValue] = {}
         self.question_value_ids = self._register_question_values()
 
@@ -39,7 +39,7 @@ class DocumentFactMixin:
         role: str,
         limit: int,
     ) -> dict:
-        """公開metadataだけで計算根拠候補を絞る"""
+        """Narrow potential calculation sources using public metadata only."""
 
         return self.documents.list_documents(
             name_contains,
@@ -55,7 +55,7 @@ class DocumentFactMixin:
         query_terms: list[str],
         limit: int,
     ) -> dict:
-        """選択文書の一致segmentから単位付きfactを発行する"""
+        """Register facts with units from matching segments in the selected document."""
 
         record = self.records_by_id.get(document_id)
         if record is None:

@@ -1,4 +1,4 @@
-"""ピボットテーブルの付加情報を読み取り、最大または最小の行を選ぶ"""
+"""Read pivot metadata and identify rows with minimum or maximum values."""
 
 import math
 
@@ -105,7 +105,7 @@ def _find_pivot_extreme_rows(
         if direction == "max"
         else min(value for value, _, _ in candidates)
     )
-    # 表示済みPivot値を読むだけで、cache再計算や原本更新は行わない
+    # Read displayed pivot values without recalculating caches or changing source files.
     matches = [
         {
             "conditions": [
@@ -127,7 +127,7 @@ def _deterministic_pivot_answer(
     matches: list[dict],
     value_field: str,
 ) -> str | None:
-    """一意なPivot極値を、条件と集計対象を含む回答へ整形する"""
+    """Format a unique pivot extreme with its conditions and aggregation target."""
 
     condition_answer = _deterministic_pivot_condition_answer(matches)
     if condition_answer is None:
@@ -138,7 +138,7 @@ def _deterministic_pivot_answer(
 def _deterministic_pivot_condition_answer(
     matches: list[dict],
 ) -> str | None:
-    """一意なPivot極値の階層条件だけを回答へ整形する"""
+    """Format just the hierarchy conditions for a unique pivot extreme."""
 
     if len(matches) != 1:
         return None

@@ -1,4 +1,4 @@
-"""同じ資料の版で共有する文書情報と、公開用の項目を定義する"""
+"""Define shared document records and public fields for a single snapshot."""
 
 import re
 from collections.abc import Mapping
@@ -14,7 +14,7 @@ _SHA256_PATTERN = re.compile(r"^[0-9a-f]{64}$")
 
 
 class DocumentCapability(StrEnum):
-    """Plannerへ公開してよいread-only処理能力"""
+    """Read-only capability exposed to the planner."""
 
     SEMANTIC_SEARCH = "semantic_search"
     TEXT_INSPECTION = "text_inspection"
@@ -28,7 +28,7 @@ class DocumentCapability(StrEnum):
 
 @dataclass(frozen=True)
 class PublicDocument:
-    """HTTPとLLMへ渡せる文書metadataのallowlist"""
+    """Document metadata permitted in HTTP responses and model requests."""
 
     document_id: str
     title: str
@@ -44,7 +44,7 @@ class PublicDocument:
 
 @dataclass(frozen=True)
 class PublicSource:
-    """回答と会話履歴へ保存できる最小限の出典"""
+    """Minimal source reference for answers and conversation history."""
 
     document_id: str
     title: str
@@ -55,7 +55,7 @@ class PublicSource:
 
 @dataclass(frozen=True)
 class DocumentRecord:
-    """Backend内だけでpathと公開metadataを対応付ける文書record"""
+    """Backend-only mapping between paths and public metadata."""
 
     document_id: str
     snapshot_id: str
@@ -109,9 +109,9 @@ class DocumentRecord:
         _validate_https_url(self.license_url, "license_url")
 
     def to_public(self) -> PublicDocument:
-        """内部pathとdigestを落とした公開用metadataを返す"""
+        """Return public metadata without internal paths or digests."""
 
-        # Projectionを専用modelへ閉じ、field追加時のpath漏えいを防ぐ
+        # Restrict public fields to a dedicated model to prevent new internal fields from leaking paths.
         return PublicDocument(
             document_id=self.document_id,
             title=self.title,
@@ -130,7 +130,7 @@ class DocumentRecord:
 
 @dataclass(frozen=True)
 class DocumentWorkspaceSnapshot:
-    """Request中に変化しない、解決可能な文書集合"""
+    """Documents resolvable throughout a request from a fixed snapshot."""
 
     snapshot_id: str
     created_at: str
@@ -150,7 +150,7 @@ class DocumentWorkspaceSnapshot:
             if document.document_id in documents_by_id:
                 raise ValueError("document_id must be unique within a snapshot")
             documents_by_id[document.document_id] = document
-        # MappingProxyTypeでtool側からsnapshotの対応表を書き換えられないようにする
+        # Use MappingProxyType to prevent tools from modifying snapshot mappings.
         object.__setattr__(
             self,
             "_documents_by_id",
@@ -158,19 +158,19 @@ class DocumentWorkspaceSnapshot:
         )
 
     def resolve(self, document_id: str) -> DocumentRecord:
-        """Opaque IDをsnapshot内のrecordへだけ解決する"""
+        """Resolve an opaque ID exclusively within the snapshot."""
 
         return self._documents_by_id[document_id]
 
     @property
     def public_documents(self) -> tuple[PublicDocument, ...]:
-        """Stable orderの公開用document一覧を返す"""
+        """Return public documents in stable order."""
 
         return tuple(document.to_public() for document in self.documents)
 
 
 def _validate_https_url(value: str | None, field_name: str) -> None:
-    """外部linkがある場合だけHTTPSを要求する"""
+    """Require HTTPS only when an external link is present."""
 
     if value is None:
         return

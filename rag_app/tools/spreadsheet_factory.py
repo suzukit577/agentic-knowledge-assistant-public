@@ -1,4 +1,4 @@
-"""表計算ファイルの調査を、入力形式が固定されたツールとしてLLMへ公開する"""
+"""Expose spreadsheet inspection to the model through tools with fixed inputs."""
 
 from __future__ import annotations
 
@@ -17,13 +17,13 @@ from rag_app.tools.tabular_discovery import DiscoverTabularInput
 
 
 def create_spreadsheet_tools(toolkit) -> list[BaseTool]:
-    """Snapshot内のExcelだけを扱うstrict-compatible tool群を返す"""
+    """Return strict-mode tools restricted to snapshot Excel files."""
 
     def result(callable_):
         try:
             return callable_()
         except (ValueError, KeyError, TypeError) as error:
-            # Agentへ例外本文を送らず、引数修正に必要な型だけを知らせる
+            # Report only the error type needed to adjust arguments and omit exception text.
             return {
                 "ok": False,
                 "error": "tool execution failed",
@@ -34,7 +34,7 @@ def create_spreadsheet_tools(toolkit) -> list[BaseTool]:
         return result(lambda: toolkit.list_spreadsheets(name_contains, limit))
 
     def discover_spreadsheets(query: str, limit: int) -> dict:
-        """資料名ではなくsheet名・列名・先頭値から関連workbookを探す"""
+        """Find relevant workbooks by sheet names, columns and initial values without requiring file names."""
 
         return result(lambda: toolkit.discover_spreadsheets(query, limit))
 

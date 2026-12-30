@@ -1,4 +1,4 @@
-"""確定した資料一覧にある書式付き文書を、文書IDへ対応付ける"""
+"""Index formatted documents from the fixed catalog by document ID."""
 
 from collections.abc import Callable
 from pathlib import Path
@@ -14,7 +14,7 @@ MAX_FILES = 30
 
 
 class StyledDocumentDiscoveryMixin:
-    """Filesystemを再走査せずsnapshot recordだけを列挙する"""
+    """List only snapshot records without rescanning the filesystem."""
 
     def __init__(
         self,
@@ -52,7 +52,7 @@ class StyledDocumentDiscoveryMixin:
         role: str,
         limit: int,
     ) -> dict:
-        """公開metadataで書式解析候補を絞る"""
+        """Filter candidates for style analysis by public metadata."""
 
         if not 1 <= limit <= MAX_FILES:
             raise ValueError(f"limitは1から{MAX_FILES}の範囲で指定してください")

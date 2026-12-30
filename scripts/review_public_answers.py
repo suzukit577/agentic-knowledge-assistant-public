@@ -1,4 +1,4 @@
-"""公開評価の回答と、実際に引用された資料の該当箇所を照合する"""
+"""Compare public evaluation answers with the passages they cite."""
 
 import argparse
 import hashlib
@@ -37,7 +37,7 @@ from scripts.benchmark_public import (
 
 
 def cited_text(doc, locator):
-    """実ファイルのページ番号は1始まり。位置情報の不一致を資料全体で補わない"""
+    """Use one-based page numbers and never substitute the entire source for a missing location."""
 
     meta = doc.metadata
     text = doc.page_content
@@ -60,7 +60,7 @@ def cited_text(doc, locator):
 
 
 def excerpts(question, answer, docs, sources):
-    """質問と回答に現れた語を使い、引用先から検査用の抜粋を選ぶ"""
+    """Choose review excerpts from cited passages using terms in the question and answer."""
 
     terms = set(lexical_tokens(question + " " + answer))
     splitter = RecursiveCharacterTextSplitter(chunk_size=1400, chunk_overlap=180)
@@ -93,14 +93,14 @@ unverified: 根拠が抜粋にない、引用位置や出典が不十分。推�
 
 
 class Verdict(BaseModel):
-    """回答と抜粋の対応に関する自動判定"""
+    """Automated assessment of correspondence between the answer and excerpts."""
 
     label: Literal["supported", "abstained", "contradicted", "incomplete", "unverified"]
     reason: str
 
 
 def packets(suite, docs, rows):
-    """実装版・期待語・採点結果をモデルに見せず、引用された範囲だけを照合する"""
+    """Show the model only cited material for comparison and hide revisions, expected terms and prior scores."""
 
     cases = {case.case_id: case for case in suite.cases}
     pending = []
@@ -155,7 +155,7 @@ def score(model, entry):
 
 
 def grade_if_available(model, entry, quota_exhausted: Event):
-    """残高不足を観測した後は、待機中の採点を新たに始めない"""
+    """Stop starting queued reviews once insufficient credit is detected."""
     if quota_exhausted.is_set():
         return None
     try:
@@ -168,7 +168,7 @@ def grade_if_available(model, entry, quota_exhausted: Event):
 
 
 def summarize(suite, rows, grades):
-    """試行を設問IDと回数で照合し、初回と追加分を分けて集計する"""
+    """Match trials by question ID and attempt number and summarize first and repeat runs separately."""
 
     trials = planned_trials(suite)
     records = {(r["result"]["case_id"], r["trial"]): r for r in rows}
@@ -250,7 +250,7 @@ def summarize(suite, rows, grades):
 
 
 def main():
-    """明示された公開評価の結果1件だけを評価し、回答と採点結果を別々に保存する"""
+    """Evaluate only the designated public run and save answers and assessments separately."""
 
     parser = argparse.ArgumentParser()
     parser.add_argument("run", type=Path)
@@ -259,12 +259,12 @@ def main():
     mode.add_argument(
         "--summary",
         action="store_true",
-        help="保存済みの回答と判定を集計する（通信なし）",
+        help="Summarize saved answers and judgments offline.",
     )
     mode.add_argument(
         "--judge",
         action="store_true",
-        help="公開設問・生成回答・引用先の抜粋をOpenAI APIへ送信して採点する（有料）",
+        help="Send public questions, generated answers and excerpts from cited sources to the OpenAI API for grading. Charges apply.",
     )
     args = parser.parse_args()
     path = args.run.resolve()

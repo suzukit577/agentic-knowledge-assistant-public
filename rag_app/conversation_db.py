@@ -1,4 +1,4 @@
-"""SQLiteの接続設定とスキーマ更新を管理する"""
+"""Manage SQLite connection settings and schema upgrades."""
 
 import sqlite3
 from collections.abc import Iterator
@@ -12,7 +12,7 @@ SCHEMA_VERSION = 2
 
 
 class ConversationDatabaseMixin:
-    """接続を操作単位に閉じ、thread間で共有しない"""
+    """Open a separate connection for each operation and close it within the same thread."""
 
     @contextmanager
     def _connection(self) -> Iterator[sqlite3.Connection]:
@@ -34,8 +34,8 @@ class ConversationDatabaseMixin:
 
     @staticmethod
     def _migrate_from_empty(connection: sqlite3.Connection) -> None:
-        # executescriptは暗黙commitを行うため使わず、schemaとversionを同じ
-        # transactionに入れる。途中失敗したversion 0のDBを残さない
+        # Avoid the implicit commit in executescript. Update the schema and version together
+        # so a partial failure cannot leave a version-zero database.
         connection.execute("BEGIN IMMEDIATE")
         try:
             connection.execute(

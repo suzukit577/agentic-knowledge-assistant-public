@@ -1,4 +1,4 @@
-"""確定した文書一覧から、公開可能な項目だけを検索・ページ分割する"""
+"""Search and paginate the public fields of the fixed document list."""
 
 import unicodedata
 from dataclasses import dataclass
@@ -11,7 +11,7 @@ MAX_FILTER_CHARS = 200
 
 @dataclass(frozen=True)
 class DocumentCatalogPage:
-    """絞り込み後の総件数と、現在のpageに含める資料を保持する"""
+    """Filtered total and documents for the current page."""
 
     items: tuple[PublicDocument, ...]
     total: int
@@ -20,7 +20,7 @@ class DocumentCatalogPage:
 
 
 class DocumentCatalog:
-    """Filesystemを再走査しないread-only資料一覧"""
+    """Read-only catalog that avoids rescanning the filesystem."""
 
     def __init__(self, snapshot: DocumentWorkspaceSnapshot) -> None:
         self.snapshot_id = snapshot.snapshot_id
@@ -48,7 +48,7 @@ class DocumentCatalog:
         limit: int = 100,
         offset: int = 0,
     ) -> DocumentCatalogPage:
-        """公開fieldだけでfilterし、上限付きpageを返す"""
+        """Filter by public fields and return a bounded page."""
 
         if not 1 <= limit <= MAX_LIST_LIMIT:
             raise ValueError(f"limitは1から{MAX_LIST_LIMIT}の範囲です")
@@ -73,7 +73,7 @@ class DocumentCatalog:
 
 
 def create_document_catalog(snapshot: DocumentWorkspaceSnapshot) -> DocumentCatalog:
-    """起動時snapshotからread-only catalogを作る"""
+    """Build a read-only catalog from the startup snapshot."""
 
     return DocumentCatalog(snapshot)
 

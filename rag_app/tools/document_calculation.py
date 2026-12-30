@@ -1,4 +1,4 @@
-"""一つの文書から得た数値を読み取り専用で計算する機能の公開窓口"""
+"""Expose read-only calculations on values from one document."""
 
 from rag_app.tools.document_calculation_compute import DocumentValueCalculationMixin
 from rag_app.tools.document_calculation_documents import DocumentFactMixin
@@ -13,12 +13,12 @@ from rag_app.tools.document_calculation_models import (
 )
 
 
-# 公開importを維持し、文書探索と演算実行を別責務へ分ける
+# Retain public imports and separate document discovery from arithmetic.
 class DocumentCalculationToolkit(
     DocumentFactMixin,
     DocumentValueCalculationMixin,
 ):
-    """質問と一つの選択文書だけを根拠に計算するtoolkit"""
+    """Restrict calculations to the question and one selected document."""
 
 
 __all__ = [

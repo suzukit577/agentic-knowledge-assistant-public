@@ -1,4 +1,4 @@
-"""Request-local evidenceが位置単位で有限に保持されることを検証する"""
+"""Bound request-local evidence by source location."""
 
 import unittest
 

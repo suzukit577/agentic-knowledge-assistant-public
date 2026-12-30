@@ -1,15 +1,15 @@
-"""調査処理が選んだ画像を、必要な文脈だけ添えて読み取る"""
+"""Read the selected image with only the context required for the investigation."""
 
 from langchain_core.messages import HumanMessage, SystemMessage
 from PIL import Image
 
 from rag_app.tools.vision_helpers import _analysis_image_data_url, _parse_json_response
 
-# Notebook全体ではなく明示されたcell文脈だけを画像と一緒に送る
+# Send the image with only the explicitly selected notebook cell context.
 
 
 class AnalysisImageAnalyzer:
-    """Agentが選んだ1画像をNotebook context付きでResponses APIへ送る"""
+    """Send one agent-selected image with notebook context to the Responses API."""
 
     def __init__(self, model, question: str):
         self.model = (

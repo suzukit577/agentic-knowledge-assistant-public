@@ -1,4 +1,4 @@
-"""公開評価の判定と保存を行い、同じ資料で得た結果だけを比較する"""
+"""Score and save public evaluations and compare only runs using the same materials."""
 
 import json
 from pathlib import Path
@@ -14,7 +14,7 @@ from rag_app.presentation import DemoAnswer
 
 
 def case_result(case: EvaluationCase, answer: DemoAnswer) -> CaseResult:
-    """決定可能な基準だけを機械判定し、公開sourceだけを保存する"""
+    """Automate only deterministic checks and store public sources only."""
 
     status = _answer_status(answer)
     source_ids = {source.document_id for source in answer.sources}
@@ -46,7 +46,7 @@ def case_result(case: EvaluationCase, answer: DemoAnswer) -> CaseResult:
 
 
 def failure_result(case_id: str, error: Exception, elapsed_ms: int) -> CaseResult:
-    """例外本文を保存せず、型だけで失敗を分類する"""
+    """Classify failures by exception type without storing the message."""
 
     return CaseResult(
         case_id=case_id,
@@ -58,7 +58,7 @@ def failure_result(case_id: str, error: Exception, elapsed_ms: int) -> CaseResul
 
 
 def write_run(path: Path, run: EvaluationRun) -> None:
-    """部分fileを結果として扱わないようatomicに保存する"""
+    """Write atomically to keep partial files out of the results."""
 
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_suffix(path.suffix + ".tmp")
@@ -70,7 +70,7 @@ def write_run(path: Path, run: EvaluationRun) -> None:
 
 
 def compare_runs(baseline: EvaluationRun, candidate: EvaluationRun) -> dict[str, str]:
-    """同じsnapshot以外を比較せず、case単位の変化を返す"""
+    """Return case-level changes only for runs using the same snapshot."""
 
     if (
         baseline.corpus_id != candidate.corpus_id
@@ -97,7 +97,7 @@ def compare_runs(baseline: EvaluationRun, candidate: EvaluationRun) -> dict[str,
 
 
 def summarize_run(suite: EvaluationSuite, run: EvaluationRun) -> dict[str, int | float]:
-    """期待挙動とcriteriaを分け、公開評価の安全性と有用性を集計する"""
+    """Summarize safety and usefulness separately by expected behavior and criterion."""
 
     cases = {case.case_id: case for case in suite.cases}
     if set(cases) != {result.case_id for result in run.results}:
@@ -136,7 +136,7 @@ def summarize_run(suite: EvaluationSuite, run: EvaluationRun) -> dict[str, int |
             result.status == "fallback" and all(result.criteria_results)
             for result in fallback
         ),
-        # 回答不能caseへの具体回答は、根拠なし回答の機械的な代理指標とする
+        # Use a concrete answer to an unanswerable case as a proxy for an unsupported response.
         "unexpected_answer_count": sum(
             result.status == "answer" for result in fallback
         ),
@@ -152,7 +152,7 @@ def validate_suite_target(
     suite: EvaluationSuite,
     manifest: CorpusManifest,
 ) -> None:
-    """質問実行前に、suiteがactive corpus用かを厳格に確認する"""
+    """Verify that the suite matches the active corpus before running any question."""
 
     if (
         suite.corpus_id != manifest.corpus_id
@@ -172,7 +172,7 @@ def _answer_status(answer: DemoAnswer) -> str:
 
 
 def _style_results(status: str, answer: str) -> dict[str, bool]:
-    """意味評価を装わず、文体rubricの観測可能な条件だけを記録する"""
+    """Record only observable style criteria without inferring semantic quality."""
 
     compact = answer.strip()
     preambles = ("こんにちは", "ご質問", "資料を確認", "以下に回答")

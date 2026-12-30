@@ -1,4 +1,4 @@
-"""CSVの通常集計と、指定値に近い行の選択を担当する"""
+"""Compute CSV aggregates and select rows nearest a target value."""
 
 import pandas as pd
 
@@ -9,7 +9,7 @@ MAX_RESULT_ROWS = 100
 
 
 class CsvAggregationMixin:
-    """宣言的なfilter・group指定だけで決定的に集計する"""
+    """Aggregate deterministically using only declarative filters and grouping."""
 
     def aggregate(
         self,
@@ -40,7 +40,7 @@ class CsvAggregationMixin:
         }:
             raise ValueError(f"未対応の集計です: {operation}")
 
-        # filterを集計前に一度だけ適用し、groupごとに条件がずれる余地をなくす
+        # Apply filters once before aggregation so every group uses identical conditions.
         filtered = self._apply_filters(filters)
         if filtered.empty:
             raise ValueError("filter結果が0行です")

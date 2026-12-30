@@ -1,4 +1,4 @@
-/** 会話画面で使う表示用の型、質問例、日時表記をまとめる */
+/** Group conversation view types, sample questions and date formatting. */
 
 import { ApiError } from "./api/transport.ts";
 import type { TurnResponse } from "./api/types";
@@ -8,7 +8,7 @@ export type Turn = {
   result: TurnResponse;
 };
 
-// 質問例は編集用の入力であり、日本語の評価用設問とは別に管理する
+// Keep editable examples separate from Japanese evaluation questions.
 export const SAMPLE_QUESTIONS = [
   {
     category: "Help",

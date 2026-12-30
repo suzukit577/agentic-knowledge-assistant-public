@@ -1,4 +1,4 @@
-"""取得した資料の記録を作り、保存済みファイルの完全性を再確認する"""
+"""Record retrieved documents and recheck the integrity of stored files."""
 
 import hashlib
 import json
@@ -31,7 +31,7 @@ _FILE_FIELDS = {"path", "size", "sha256"}
 
 @dataclass(frozen=True)
 class InstalledFile:
-    """Install rootからの相対pathと実測完全性情報"""
+    """Path relative to the installation root with measured integrity information."""
 
     path: str
     size: int
@@ -40,7 +40,7 @@ class InstalledFile:
 
 @dataclass(frozen=True)
 class InstalledArtifact:
-    """取得assetと回答対象へ展開した文書の対応"""
+    """Mapping from a downloaded asset to extracted documents used for answers."""
 
     logical_id: str
     source_path: str
@@ -51,7 +51,7 @@ class InstalledArtifact:
 
 @dataclass(frozen=True)
 class CorpusReceipt:
-    """同じmanifestとfile集合を表すlocal receipt"""
+    """Local receipt identifying a manifest and its set of files."""
 
     corpus_id: str
     corpus_version: str
@@ -66,7 +66,7 @@ def write_receipt(
     manifest: CorpusManifest,
     artifacts: tuple[InstalledArtifact, ...],
 ) -> CorpusReceipt:
-    """Receiptを保存し、完全性markerを最後に確定する"""
+    """Save the receipt and write the integrity marker last."""
 
     identity = {
         "manifest_sha256": manifest.manifest_sha256,
@@ -92,13 +92,13 @@ def write_receipt(
         json.dumps(payload, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
     )
-    # Markerを最後に書くことで、途中状態を回答対象にしない
+    # Write the marker last so answers cannot use a partial installation.
     (root / ".complete").write_text(snapshot_id + "\n", encoding="utf-8")
     return receipt
 
 
 def read_manifest_digest(root: Path) -> str:
-    """既存receiptのmanifest digestだけを安全に読み取る"""
+    """Read only the manifest digest from an existing receipt."""
 
     payload = _read_payload(root)
     value = payload.get("manifest_sha256")
@@ -108,7 +108,7 @@ def read_manifest_digest(root: Path) -> str:
 
 
 def verify_corpus_root(root: Path, manifest: CorpusManifest) -> CorpusReceipt:
-    """Receiptと全source/document fileをmanifestへ照合する"""
+    """Check the receipt and every source and document file against the manifest."""
 
     payload = _read_payload(root)
     if set(payload) != _RECEIPT_FIELDS or payload.get("schema_version") != 1:

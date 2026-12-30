@@ -1,4 +1,4 @@
-"""表計算ファイルを読み取り専用ツールで調べる"""
+"""Inspect spreadsheets using read-only tools."""
 
 from rag_app.agents.runtime import AgentAnswer, run_tool_agent
 from rag_app.agents.spreadsheet_answer import prefer_spreadsheet_answer
@@ -36,7 +36,7 @@ def answer_spreadsheet_question(
     vector_store=None,
     answer_format: AnswerFormat | None = None,
 ) -> AgentAnswer | None:
-    """Snapshot内のworkbookを列挙させ、表調査の回答候補を返す"""
+    """List snapshot workbooks and return a candidate answer about their tables."""
 
     toolkit = SpreadsheetToolkit(snapshot, vector_store)
     if not toolkit.records:

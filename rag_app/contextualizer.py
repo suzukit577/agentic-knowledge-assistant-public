@@ -1,8 +1,4 @@
-"""保存済み会話から追質問を自己完結した検索質問へ書き換える
-
-過去の回答は参照語を解決するためだけに使い、回答根拠にはしない。書き換え後も
-既存の質問振り分け、検索、回答検証を必ず通すことで、会話履歴の誤りを引き継がない
-"""
+"""Rewrite follow-ups as standalone search queries. Use past answers only to resolve references. Route, search and verify the rewritten query again to avoid treating earlier mistakes as evidence."""
 
 from __future__ import annotations
 
@@ -55,7 +51,7 @@ CONTEXTUALIZER_PROMPT = """
 
 @dataclass(frozen=True)
 class ContextTurn:
-    """Contextualizerへ渡してよい、公開済みの1往復"""
+    """One public exchange that may be passed to the contextualizer."""
 
     question: str
     answer: str
@@ -64,7 +60,7 @@ class ContextTurn:
 
 @dataclass(frozen=True)
 class ContextualizationResult:
-    """検索用の自己完結質問、または利用者への確認質問"""
+    """Standalone search query or clarification for the user."""
 
     standalone_question: str
     clarification_question: str | None = None
@@ -75,9 +71,12 @@ class ContextualizationResult:
 
 
 class _ContextualizerDecision(BaseModel):
-    """OpenAI structured outputの厳格な内部schema"""
+    """Strict internal schema for OpenAI structured output."""
 
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(
+        extra="forbid",
+        json_schema_extra={"description": "OpenAI structured outputの厳格な内部schema"},
+    )
 
     action: Literal["search", "clarify"]
     standalone_question: str = Field(
@@ -93,7 +92,7 @@ def contextualize_question(
     history: Sequence[ContextTurn],
     model,
 ) -> ContextualizationResult:
-    """直近履歴があれば質問を書き換える。失敗時は元質問を維持する"""
+    """Rewrite a question using recent history and keep the original if rewriting fails."""
 
     original_question = question.strip()
     records = _bounded_history(history)
@@ -123,7 +122,7 @@ def contextualize_question(
             ]
         )
     except Exception as error:  # noqa: BLE001
-        # Providerの例外本文はpathやcredentialを含み得るため記録しない
+        # Keep provider exception messages out of logs because they can expose paths or credentials.
         emit_trace(
             "contextualizer_failed",
             reason="model_error",
@@ -169,7 +168,7 @@ def _parse_decision(value: object) -> _ContextualizerDecision | None:
 
 
 def _bounded_history(history: Sequence[ContextTurn]) -> list[dict[str, object]]:
-    """新しい履歴を優先し、件数・文字数・資料名件数を上限内へ収める"""
+    """Prioritize recent turns within limits on counts, characters and document names."""
 
     candidates = [_history_record(turn) for turn in history[-MAX_HISTORY_TURNS:]]
     while (
@@ -208,7 +207,7 @@ def _safe_source_title(value: object) -> str | None:
     text = value.strip()
     if not text:
         return None
-    # 公開DTO由来でも防御を重ね、pathらしい値を文脈へ送らない
+    # Exclude path-like values from context even when they come from a public response.
     if "/" in text or "\\" in text:
         return None
     return text[:MAX_SOURCE_TITLE_CHARS]

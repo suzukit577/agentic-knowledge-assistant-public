@@ -1,5 +1,5 @@
-/* 色・文字・header・全体gridの共通基盤 */
-/* 業務文書アシスタントのdesktop/mobile共通style */
+/* Shared colors, typography, header and grid */
+/* Shared desktop and mobile styles for the document assistant */
 
 :root {
   color: #17221d;
@@ -8,7 +8,7 @@
     Inter, "Hiragino Sans", "Yu Gothic UI", "Yu Gothic", system-ui, sans-serif;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
-  /* 色をtoken化し、状態表示でも本文とのcontrast方針を共有する */
+  /* Use color tokens to keep status labels and body text on the same contrast scale. */
   --ink: #17221d;
   --muted: #66736b;
   --line: #d9ded8;
@@ -19,12 +19,12 @@
   --lime: #c9f45a;
   --lime-soft: #ecfbc8;
   --danger: #a84331;
-  /* 個別指定を増やさず、本文・操作・補助情報の読みやすさを同じ尺度で保つ */
+  /* Use one type scale for content, controls and supporting details. */
   --text-caption: 12px;
   --text-control: 14px;
   --text-body: 16px;
   --text-answer: clamp(17px, 1.3vw, 18px);
-  /* 固定領域が重ならないよう、headerの高さを1か所で管理する */
+  /* Share the header height across fixed regions to prevent overlap. */
   --app-header-height: 84px;
 }
 

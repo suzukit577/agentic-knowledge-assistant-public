@@ -1,4 +1,4 @@
-"""検索評価のschema、指標、preflight、保存を検証する"""
+"""Check retrieval evaluation schemas, metrics, preflight and storage."""
 
 import json
 import unittest

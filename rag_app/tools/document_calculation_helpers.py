@@ -1,4 +1,4 @@
-"""文書から得た値の単位検証、演算、表示用の変換を補助する"""
+"""Validate units, perform arithmetic and format document values."""
 
 import re
 import unicodedata
@@ -17,7 +17,7 @@ PERCENT_PATTERN = re.compile(r"(?P<value>\d+(?:\.\d+)?)\s*(?:%|％)")
 MULTIPLE_PATTERN = re.compile(r"(?P<value>\d+(?:\.\d+)?)\s*倍")
 CLAUSE_BOUNDARIES = "、。\n；;"
 
-# 単位と税込区分が整合する演算だけを許し、もっともらしい誤計算を防ぐ
+# Require compatible units and tax treatment to prevent plausible but incorrect results.
 
 
 def _calculate_step(
@@ -159,7 +159,7 @@ def _tool_result(operation) -> dict:
     try:
         return operation()
     except (ArithmeticError, KeyError, TypeError, ValueError) as error:
-        # parserの例外文にlocal pathが含まれてもLLMへ送らない
+        # Keep parser exceptions containing local paths out of model requests.
         return {
             "ok": False,
             "error": "tool execution failed",

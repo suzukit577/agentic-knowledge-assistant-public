@@ -1,4 +1,4 @@
-"""文書を形式に応じて読み込み、検索用の断片へ分割する"""
+"""Read documents by format and split them into searchable chunks."""
 
 import re
 
@@ -38,7 +38,7 @@ _SAFE_LOCATOR_FIELDS = {
 
 
 def load_document(record: DocumentRecord) -> list[Document]:
-    """1 recordを読み、pathを除いた公開provenanceを付ける"""
+    """Load a record and attach public provenance without paths."""
 
     if DocumentCapability.SEMANTIC_SEARCH not in record.capabilities:
         return []
@@ -58,10 +58,10 @@ def load_document(record: DocumentRecord) -> list[Document]:
             documents = Docx2txtLoader(str(record.local_path)).load()
         else:
             return []
-    # Third-party loaderは形式ごとに異なる例外を返すため、1文書の
-    # parse失敗をworkspace全体の起動失敗にしない境界でまとめて扱う
+    # Third-party loaders raise different exceptions across formats. Handle them per document
+    # so one parsing failure cannot prevent the entire workspace from starting.
     except Exception as error:  # noqa: BLE001
-        # Parser由来のpathを外部logへ出さず、opaque IDと型だけで診断する
+        # Log only the opaque ID and exception type to keep parser paths private.
         print(
             "skip document: "
             f"document_id={record.document_id} error_type={type(error).__name__}"
@@ -75,13 +75,13 @@ def load_document(record: DocumentRecord) -> list[Document]:
             for key, value in document.metadata.items()
             if key in _SAFE_LOCATOR_FIELDS and isinstance(value, (str, int))
         }
-        # Loader固有metadataには絶対pathが含まれ得るためallowlistで作り直す
+        # Rebuild metadata from allowed fields because loader metadata can include absolute paths.
         document.metadata = {**base_metadata, **locators}
     return documents
 
 
 def load_snapshot_documents(snapshot: DocumentWorkspaceSnapshot) -> list[Document]:
-    """Snapshot内のsemantic-search対応文書だけを読み込む"""
+    """Load only snapshot documents supported by semantic search."""
 
     documents: list[Document] = []
     for record in snapshot.documents:
@@ -90,14 +90,14 @@ def load_snapshot_documents(snapshot: DocumentWorkspaceSnapshot) -> list[Documen
 
 
 def split_recursive_baseline(snapshot: DocumentWorkspaceSnapshot) -> list[Document]:
-    """比較用に 418e966 の分割条件を再現し、現行の順位付けに渡す"""
+    """Reproduce the chunking from 418e966 for comparison with the current ranking."""
     return RecursiveCharacterTextSplitter(
         chunk_size=CHUNK_SIZE, chunk_overlap=CHUNK_OVERLAP
     ).split_documents(load_snapshot_documents(snapshot))
 
 
 def load_and_split_snapshot(snapshot: DocumentWorkspaceSnapshot) -> list[Document]:
-    """ページ・シート・スライドの境界を越えずに本文を分割する"""
+    """Keep each chunk within a single page, worksheet or slide."""
 
     return [
         chunk
@@ -107,7 +107,7 @@ def load_and_split_snapshot(snapshot: DocumentWorkspaceSnapshot) -> list[Documen
 
 
 def _sections(text: str, extension: str | None):
-    """Wordの目次と本文を分け、本文中で再出する章名を区切りに使う"""
+    """Separate the Word table of contents and split the body at repeated chapter headings."""
 
     if extension == ".docx":
         headings = set()
@@ -136,7 +136,7 @@ def _sections(text: str, extension: str | None):
 
 
 def split_document(document: Document) -> list[Document]:
-    """目次と表は改行を優先し、上限を超えた行だけを文字単位で分割する"""
+    """Split contents and tables at line breaks and divide only oversized lines by character."""
 
     extension = document.metadata.get("extension")
     body = RecursiveCharacterTextSplitter(
@@ -146,7 +146,7 @@ def split_document(document: Document) -> list[Document]:
         chunk_size=CHUNK_SIZE, chunk_overlap=CHUNK_OVERLAP, separators=["\n", ""]
     )
     if extension in {".csv", ".xlsx", ".xlsm"}:
-        # 先頭のファイル名とシート名を後続の行にも残す。データ行を列名と推定しない
+        # Repeat file and sheet names on later rows without treating data as column names.
         lines = document.page_content.splitlines(keepends=True)
         n = 1 if extension == ".csv" else 2
         header = "".join(lines[:n])

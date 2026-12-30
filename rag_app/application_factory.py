@@ -1,4 +1,4 @@
-"""Manifest、索引、modelを一つのRAG applicationへ組み立てる"""
+"""Assemble the manifest, index and model into a RAG application."""
 
 import os
 
@@ -47,7 +47,7 @@ BASELINE_PROMPT = ChatPromptTemplate.from_template(
 def build_rag_application(
     *, expected_snapshot_id: str | None = None, chunking_version: str = CHUNKING_VERSION
 ) -> RagApplication:
-    """外部依存を起動時に一度だけ確定し、request間で共有する"""
+    """Resolve external dependencies once at startup and reuse them across requests."""
 
     api_key = os.getenv("OPENAI_API_KEY")
     if not api_key:
@@ -56,7 +56,7 @@ def build_rag_application(
     snapshot = discover_workspace(
         manifest, DEMO_CORPUS.current_root, USER_DOCUMENTS_DIR
     )
-    # 公開評価の事前検査後に文書が加わった場合は、埋め込みの送信前に止める
+    # Stop before sending embeddings if documents were added after public evaluation checks.
     if (
         expected_snapshot_id is not None
         and snapshot.snapshot_id != expected_snapshot_id
@@ -73,7 +73,7 @@ def build_rag_application(
         api_key=api_key,
         model=model_name,
         temperature=0,
-        # SDK内部retryは1回ごとのtimeoutを再利用するため、Turn期限を越えないよう無効化する
+        # Disable SDK retries because reusing a per-attempt timeout can exceed the turn deadline.
         max_retries=0,
         request_timeout=120,
     )

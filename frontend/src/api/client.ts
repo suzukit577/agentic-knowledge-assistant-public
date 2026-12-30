@@ -1,4 +1,4 @@
-/** FastAPIの公開契約をruntime検証し、安全なUI向けerrorへ正規化するclient */
+/** Validate FastAPI responses at runtime and normalize errors for safe display. */
 
 import type {
   ConversationDetail,

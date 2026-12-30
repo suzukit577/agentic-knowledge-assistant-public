@@ -1,4 +1,4 @@
-/** 短い受け答えを、表示用の累積frameへ分割する */
+/** Split a short reply into cumulative display frames. */
 
 export function progressiveTextFrames(
   text: string,

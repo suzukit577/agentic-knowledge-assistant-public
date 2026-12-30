@@ -1,4 +1,4 @@
-/** 一つのstream runと、中止・古いeventの無視を管理するhook */
+/** Manage a single stream, cancellation and stale events. */
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { streamTurn } from "../api/stream";
@@ -38,7 +38,7 @@ export function useStreamingTurn(answerTimeoutSeconds: number) {
           answerTimeoutSeconds,
           signal: controller.signal,
           onEvent: (event) => {
-            // 会話切替後に遅れて届いたeventで、新しい画面を上書きしない
+            // Ignore late events after a conversation switch to protect the new view.
             if (generation === generationRef.current) {
               setRun((current) => reduceEvent(current, event));
             }

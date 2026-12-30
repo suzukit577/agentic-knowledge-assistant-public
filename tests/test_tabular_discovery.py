@@ -1,4 +1,4 @@
-"""表形式資料をファイル名なしで発見する境界を検証する"""
+"""Test discovery of tabular documents without filenames."""
 
 import hashlib
 import unittest
@@ -19,7 +19,7 @@ from rag_app.workspace_models import (
 
 
 class _VectorStore:
-    """検索filterと返却順だけを記録するfake"""
+    """Record only search filters and result order."""
 
     def __init__(self, documents: list[Document]) -> None:
         self.documents = documents
@@ -31,7 +31,7 @@ class _VectorStore:
 
 
 class TabularDiscoveryTest(unittest.TestCase):
-    """Active snapshotの該当形式だけを検索し、pathを返さない"""
+    """Search matching formats in the active snapshot and omit paths."""
 
     def setUp(self) -> None:
         self.directory = TemporaryDirectory()

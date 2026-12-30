@@ -1,4 +1,4 @@
-"""ReAct decisionのschema、allowlist、停止budgetを検証する"""
+"""Test ReAct decision schemas, permitted actions and stopping budgets."""
 
 import unittest
 
@@ -9,7 +9,7 @@ from rag_app.run_state import RunBudget
 
 
 class ReActControllerTest(unittest.TestCase):
-    """自由なtool実行を一行動と明示的な上限へ制限する"""
+    """Enforce one tool action at a time with explicit limits."""
 
     def test_accepts_one_allowed_action_and_unique_replan(self) -> None:
         controller = ReActController(

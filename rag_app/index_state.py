@@ -1,4 +1,4 @@
-"""検索索引を再利用できる条件と、その状態ファイルを管理する"""
+"""Manage index reuse conditions and the state file."""
 
 import hashlib
 import json
@@ -16,7 +16,7 @@ DEFAULT_EMBEDDING_DIMENSIONS = 3072
 
 @dataclass(frozen=True)
 class IndexFingerprint:
-    """Snapshotと検索前処理を一意に表す再利用条件"""
+    """Reuse criteria identifying the snapshot and retrieval preprocessing."""
 
     snapshot_id: str
     embedding_model: str
@@ -34,7 +34,7 @@ def build_index_fingerprint(
     chunking_version: str = CHUNKING_VERSION,
     loader_version: str = LOADER_VERSION,
 ) -> IndexFingerprint:
-    """再利用へ影響する全設定からstable digestを作る"""
+    """Compute a stable digest from every setting that affects reuse."""
 
     identity = {
         "snapshot_id": snapshot_id,
@@ -51,7 +51,7 @@ def build_index_fingerprint(
 
 
 def index_matches(directory: Path, expected: IndexFingerprint) -> bool:
-    """完成markerと厳格なstateが期待指紋に一致するか返す"""
+    """Check the completion marker and validated state against the expected fingerprint."""
 
     try:
         marker = (directory / INDEX_COMPLETE_FILE).read_text(encoding="utf-8").strip()
@@ -65,14 +65,14 @@ def index_matches(directory: Path, expected: IndexFingerprint) -> bool:
 
 
 def write_index_state(directory: Path, state: IndexFingerprint) -> None:
-    """Staging内でstateを書き、完成markerを最後に確定する"""
+    """Write state in staging and commit the completion marker last."""
 
     payload = {"schema_version": 1, **asdict(state)}
     (directory / INDEX_STATE_FILE).write_text(
         json.dumps(payload, ensure_ascii=False, sort_keys=True, indent=2) + "\n",
         encoding="utf-8",
     )
-    # dataとstateが揃うまでcompleteを作らず、途中成果をload対象にしない
+    # Write the completion marker only after both data and state are ready.
     (directory / INDEX_COMPLETE_FILE).write_text(
         state.fingerprint + "\n",
         encoding="utf-8",

@@ -1,4 +1,4 @@
-/** UTF-8のHTTP chunkから、順序を検証したNDJSON eventを復元する */
+/** Decode ordered NDJSON events from UTF-8 HTTP chunks. */
 
 import type { RunEvent } from "./streamTypes.ts";
 import { isRunEvent } from "./streamValidators.ts";
@@ -48,7 +48,7 @@ export class RunEventDecoder {
     if (this.terminal || event.sequence !== this.expectedSequence) {
       throw new StreamProtocolError();
     }
-    // Version 3では会話だけの回答にprefaceを要求せず、資料調査時だけ任意で1件受け取る
+    // Version 3 allows one optional preface during document research. Conversational replies need none.
     if (
       (event.sequence === 1 && event.type !== "run.accepted") ||
       (event.sequence > 1 && event.type === "run.accepted") ||
@@ -75,7 +75,7 @@ function parseEvent(line: string): RunEvent {
     const value: unknown = JSON.parse(line);
     if (isRunEvent(value)) return value;
   } catch {
-    // JSON parse失敗とschema不一致は、内部値を見せない同じprotocol errorへ丸める
+    // Map invalid JSON and schema mismatches to the same protocol error without exposing raw values.
   }
   throw new StreamProtocolError();
 }

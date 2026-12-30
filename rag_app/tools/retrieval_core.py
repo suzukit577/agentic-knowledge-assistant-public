@@ -1,4 +1,4 @@
-"""確定した資料全体の発見と、文書IDで限定した追加検索を行う"""
+"""Discover documents across the snapshot and narrow follow-up searches by ID."""
 
 import unicodedata
 
@@ -17,7 +17,7 @@ MAX_SECTION_CHARS = 12_000
 
 
 class RetrievalToolkit:
-    """起動時snapshotにscopeを固定したread-only検索toolkit"""
+    """Restrict read-only search to the startup snapshot."""
 
     def __init__(self, snapshot: DocumentWorkspaceSnapshot, vector_store) -> None:
         self.snapshot = snapshot
@@ -27,8 +27,8 @@ class RetrievalToolkit:
             for record in snapshot.documents
             if DocumentCapability.SEMANTIC_SEARCH in record.capabilities
         )
-        # Agentへ実際に返したIDだけを深掘り対象にし、推測したIDでの原本参照を防ぐ
-        # Toolkitはrequestごとに生成されるため、この状態は別requestへ共有されない
+        # Allow follow-up inspection only for IDs already returned to the agent to prevent guessing.
+        # Each request gets its own toolkit and private state.
         self._available_document_ids: set[str] = set()
 
     def list_documents(
@@ -39,7 +39,7 @@ class RetrievalToolkit:
         role: str,
         limit: int,
     ) -> dict:
-        """公開metadataで候補を絞り、opaque IDを返す"""
+        """Filter by public metadata and return opaque IDs."""
 
         normalized_extensions = {
             value.lower() if value.startswith(".") else f".{value.lower()}"
@@ -82,7 +82,7 @@ class RetrievalToolkit:
         document_ids: list[str],
         limit: int,
     ) -> dict:
-        """指定IDのchunkだけを意味検索する"""
+        """Search only chunks belonging to the specified IDs."""
 
         self._require_selection()
         if len(set(document_ids)) != len(document_ids):
@@ -111,9 +111,9 @@ class RetrievalToolkit:
         }
 
     def discover_documents(self, query: str, limit: int) -> dict:
-        """資料名を前提にせず、snapshot内の全semantic文書を検索する"""
+        """Search all semantic documents in the snapshot without requiring document names."""
 
-        # filterを付けない検索を明示的な別toolに閉じ、深掘り用のID制約を緩めない
+        # Use a separate tool for unrestricted discovery to preserve ID checks on follow-up searches.
         results = self.vector_store.similarity_search_with_score(
             query.strip(),
             k=limit,
@@ -122,7 +122,7 @@ class RetrievalToolkit:
         chunks = project_result_chunks(results, records_by_id)
         if not chunks:
             raise ValueError("workspace全体から検索結果を取得できませんでした")
-        # 検索結果に実際に含まれたIDだけを後続toolへ渡せるようにする
+        # Allow subsequent calls to reference only IDs returned in search results.
         self._available_document_ids.update(
             chunk["document_id"]
             for chunk in chunks
@@ -142,7 +142,7 @@ class RetrievalToolkit:
         start_line: int,
         end_line: int,
     ) -> dict:
-        """Plain text原本のboundedな行範囲を返す"""
+        """Return a bounded range of lines from a plain-text source."""
 
         self._require_selection()
         record = self._selected_record(document_id)
@@ -178,7 +178,7 @@ class RetrievalToolkit:
         return record
 
     def _selected_record(self, document_id: str) -> DocumentRecord:
-        """同じrequestで公開済みのIDだけを原本recordへ解決する"""
+        """Resolve only IDs exposed earlier in this request to their source records."""
 
         if document_id not in self._available_document_ids:
             raise ValueError("tool結果にないdocument_idは指定できません")
@@ -187,7 +187,7 @@ class RetrievalToolkit:
         return record
 
     def _require_selection(self) -> None:
-        """資料を推測したIDだけで深掘りする経路を閉じる"""
+        """Prevent follow-up inspection based on guessed document IDs."""
 
         if not self._available_document_ids:
             raise ValueError(

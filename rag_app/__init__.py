@@ -1,4 +1,4 @@
-"""業務文書を検索・分析し、参照元付きで回答するアプリケーション"""
+"""Search and analyze business documents and answer questions with citations."""
 
 from rag_app.workspace_models import (
     DocumentCapability,

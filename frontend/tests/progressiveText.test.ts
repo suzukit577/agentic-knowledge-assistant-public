@@ -1,10 +1,10 @@
-/** 短い受け答えを日本語の文字境界で段階表示できることを確認する */
+/** Check progressive rendering at Japanese character boundaries. */
 
 import assert from "node:assert/strict";
 import test from "node:test";
 import { progressiveTextFrames } from "../src/progressiveText.ts";
 
-test("短い受け答えを2文字ずつ累積して最後に全文へ到達する", () => {
+test("reveals the full reply two characters at a time", () => {
   assert.deepEqual(progressiveTextFrames("承知しました。", 2), [
     "承知",
     "承知しま",
@@ -13,7 +13,7 @@ test("短い受け答えを2文字ずつ累積して最後に全文へ到達す�
   ]);
 });
 
-test("空文字と不正な分割幅を安全に扱う", () => {
+test("handles empty text and invalid chunk widths", () => {
   assert.deepEqual(progressiveTextFrames("", 2), []);
   assert.throws(() => progressiveTextFrames("確認します。", 0), RangeError);
 });

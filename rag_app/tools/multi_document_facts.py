@@ -1,4 +1,4 @@
-"""複数文書から数値を抽出し、発行済みIDで指定された値の差を計算する"""
+"""Extract numeric facts across documents and compute differences between values selected by ID."""
 
 import json
 from decimal import ROUND_HALF_UP, Decimal
@@ -18,7 +18,7 @@ MAX_FACT_RESULTS = 30
 
 
 class MultiDocumentFactsMixin:
-    """検索で発行したfact IDだけを後続計算へ許可する"""
+    """Allow subsequent calculations to use only fact IDs issued by a search."""
 
     def search_numeric_facts(
         self,

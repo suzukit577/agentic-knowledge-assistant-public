@@ -1,4 +1,4 @@
-"""登録済み文書を、アプリが発行した文書IDで検索する"""
+"""Search registered documents by application-issued ID."""
 
 from rag_app.agents.runtime import AgentAnswer, run_tool_agent
 from rag_app.answer_style import AnswerFormat
@@ -44,7 +44,7 @@ def answer_retrieval_question(
     model,
     answer_format: AnswerFormat | None = None,
 ) -> AgentAnswer | None:
-    """Bounded queryを使ってsnapshot内のsemantic文書を調査する"""
+    """Run bounded queries over the snapshot's semantic index."""
 
     toolkit = RetrievalToolkit(snapshot, vector_store)
     if not toolkit.records:

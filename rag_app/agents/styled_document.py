@@ -1,4 +1,4 @@
-"""DOCX・PPTX・PDFの本文・書式・画像調査を制御する"""
+"""Coordinate text, formatting and image inspection for DOCX, PPTX and PDF files."""
 
 from rag_app.agents.runtime import AgentAnswer, run_tool_agent
 from rag_app.answer_style import AnswerFormat
@@ -36,9 +36,9 @@ def answer_styled_document_question(
     model,
     answer_format: AnswerFormat | None = None,
 ) -> AgentAnswer | None:
-    """Snapshotの書式付き文書を形式別toolで調査する"""
+    """Inspect formatted documents in the snapshot using tools specific to each format."""
 
-    # Vision callbackへ渡すpathはToolkitがID解決したPDFだけに限定する
+    # Pass only PDF paths that the toolkit resolves from IDs to the vision callback.
     analyzer = PdfPageVisionAnalyzer(model, question)
     toolkit = StyledDocumentToolkit(snapshot, pdf_analyzer=analyzer.analyze)
     if not toolkit.records:

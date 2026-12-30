@@ -1,4 +1,4 @@
-/** LLM回答の安全なMarkdown subsetをReact要素として表示する */
+/** Render a safe Markdown subset of model answers as React elements. */
 
 import type { ReactNode } from "react";
 

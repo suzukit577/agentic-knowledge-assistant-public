@@ -1,4 +1,4 @@
-"""計画表にある二つの日付の間隔を、参照元とともに計算する"""
+"""Compute the interval between two scheduled dates with source references."""
 
 from rag_app.tools.spreadsheet_schedule import (
     _schedule_event_result,
@@ -11,12 +11,12 @@ from rag_app.tools.spreadsheet_table import (
 )
 
 MAX_EVENT_COLUMNS = 50
-# 通常集計と同じ上限に揃え、経路による負荷制御の差を作らない
+# Apply the same size cap as ordinary aggregation to keep load limits consistent.
 MAX_TABLE_ROWS = 100_000
 
 
 class SpreadsheetScheduleMixin:
-    """LLMに日付計算をさせず、選択規則と暦日数を決定的に処理する"""
+    """Apply selection rules and count calendar days deterministically outside the model."""
 
     def calculate_schedule_interval(
         self,
@@ -31,7 +31,7 @@ class SpreadsheetScheduleMixin:
         end_date_column: str,
         counting: str,
     ) -> dict:
-        """schedule内の2イベントを選び、暦日の日数を決定的に計算する"""
+        """Select two scheduled events and calculate their calendar-day difference deterministically."""
 
         if not 1 <= header_row:
             raise ValueError("header_rowは1以上を指定してください")

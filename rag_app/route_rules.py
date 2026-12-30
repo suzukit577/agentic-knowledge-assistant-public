@@ -1,4 +1,4 @@
-"""Model計画だけでは決められない、形式依存の汎用route規則"""
+"""Resolve format-specific routing choices that the model plan alone cannot settle."""
 
 from rag_app.tools.tabular_discovery import discover_tabular_documents
 from rag_app.workspace_models import DocumentCapability, DocumentWorkspaceSnapshot
@@ -20,7 +20,7 @@ def select_tabular_route(
     snapshot: DocumentWorkspaceSnapshot,
     vector_store=None,
 ) -> str | None:
-    """明示形式を優先し、必要なら表profileの内容から担当Agentを選ぶ"""
+    """Prefer explicit formats and consult table profiles to choose an agent when needed."""
 
     tabular_documents = tuple(
         document
@@ -43,7 +43,7 @@ def select_tabular_route(
     candidate_documents = mentioned or tabular_documents
     formats = {document.extension for document in candidate_documents}
 
-    # 一意な明示だけを採用し、別資料の集計を勝手に行わない
+    # Require an unambiguous selection to avoid aggregating a different document.
     if ".csv" in normalized_question or formats == {".csv"}:
         return "csv" if csv_documents else None
     if any(extension in normalized_question for extension in (".xlsx", ".xlsm")):
@@ -53,7 +53,7 @@ def select_tabular_route(
     if vector_store is None:
         return None
 
-    # 拡張子を利用者へ尋ねる前に、同じactive snapshotの表profileから形式も発見する
+    # Check table profiles in the active snapshot before asking the user for a file extension.
     try:
         discovery = discover_tabular_documents(
             snapshot,
@@ -79,7 +79,7 @@ def select_tabular_route(
 
 
 def requests_structural_diff(question: str) -> bool:
-    """新旧版のlocator差分を求める質問だけを構造比較へ送る"""
+    """Use structural comparison only for requests about locator changes between versions."""
 
     normalized = question.casefold()
     return any(term in normalized for term in _STRUCTURAL_DIFF_TERMS)

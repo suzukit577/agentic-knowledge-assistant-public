@@ -1,4 +1,4 @@
-"""質問意図に対して過不足ない回答形式を選ぶ規則を検証する"""
+"""Check that the answer format fits the question's intent."""
 
 import unittest
 

@@ -1,4 +1,4 @@
-"""登録済みCSVを読み取り専用ツールで分析する"""
+"""Analyze registered CSV files with read-only tools."""
 
 import re
 import unicodedata
@@ -43,7 +43,7 @@ def answer_csv_question(
     vector_store=None,
     answer_format: AnswerFormat | None = None,
 ) -> AgentAnswer | None:
-    """Snapshot内のCSVをIDで選ばせ、集計回答候補を返す"""
+    """Select a CSV by snapshot ID and return a candidate aggregate answer."""
 
     workspace_toolkit = create_csv_workspace(snapshot, vector_store)
     if not workspace_toolkit.records:
@@ -71,7 +71,7 @@ def _prefer_deterministic_group_extreme_answer(
     question: str,
     candidate: AgentAnswer | None,
 ) -> AgentAnswer | None:
-    """一意なgroup極値は、モデルの再計算で壊さない"""
+    """Preserve a unique group extreme without asking the model to recompute it."""
 
     if candidate is None:
         return None

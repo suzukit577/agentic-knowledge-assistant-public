@@ -1,4 +1,4 @@
-"""Agent activityで画面へ公開してよい固定語彙を定義する"""
+"""Define the terms allowed in the agent activity display."""
 
 _LABELS = {
     "context_started": "Checking the conversation history",
@@ -129,43 +129,43 @@ _ROUTE_LABELS = {
 
 
 def label_template(key: str) -> str:
-    """未知の自由文を通さず、許可済みlabelだけを返す"""
+    """Return only approved labels and discard unknown free text."""
 
     return _LABELS[key]
 
 
 def reason_text(key: str) -> str:
-    """Reason codeに対応する短い公開説明だけを返す"""
+    """Return only the short public explanation for a reason code."""
 
     return _REASONS[key]
 
 
 def plan_label_key(reason_code: object) -> str:
-    """Plannerのenum以外を一般的な計画表示へ落とす"""
+    """Use a generic planning label for values outside the planner enum."""
 
     return _PLAN_LABELS.get(reason_code, "planning_done")
 
 
 def route_label_key(route: object) -> str:
-    """内部route名を利用者向けの許可済み処理名へ変換する"""
+    """Map internal routes to approved user-facing operation names."""
 
     return _ROUTE_LABELS.get(route, "route_default")
 
 
 def tool_label_key(tool: object) -> str:
-    """未知tool名を表示せず、安全な一般名へ置き換える"""
+    """Replace unknown tool names with a safe generic label."""
 
     key = f"tool.{tool}"
     return key if key in _LABELS else "tool.default"
 
 
 def known_plan_reason(reason_code: object) -> bool:
-    """Planner reasonが公開語彙として登録済みかを返す"""
+    """Check whether a planner reason belongs to the public vocabulary."""
 
     return reason_code in _PLAN_LABELS
 
 
 def known_reason(reason_code: object) -> bool:
-    """ReAct reasonが固定説明へ変換できるcodeかを返す"""
+    """Check whether a ReAct code maps to a fixed explanation."""
 
     return isinstance(reason_code, str) and reason_code in _REASONS

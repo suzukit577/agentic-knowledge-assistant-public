@@ -1,4 +1,4 @@
-"""公開可能な項目だけを返す資料一覧APIを登録する"""
+"""Register the catalog API with public fields only."""
 
 import logging
 from typing import Annotated
@@ -14,7 +14,7 @@ API_PREFIX = "/api/v1"
 
 
 def register_document_routes(api: FastAPI) -> None:
-    """原本文面やpathを含まない資料metadataだけを返す"""
+    """Return document metadata without source text or paths."""
 
     @api.get(
         f"{API_PREFIX}/documents",
@@ -41,7 +41,7 @@ def register_document_routes(api: FastAPI) -> None:
                 "The document catalog is not ready.",
                 request_id,
             )
-        # catalog例外にはfile情報が含まれ得るため、HTTPでは固定文言へ変換する
+        # Use fixed HTTP errors because catalog exceptions can reveal file information.
         try:
             page = catalog.list_documents(
                 query=q,

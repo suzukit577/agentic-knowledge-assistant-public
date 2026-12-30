@@ -1,4 +1,4 @@
-"""複数文書の比較と数値差分を、読み取り専用ツールで調べる"""
+"""Compare documents and compute differences using read-only tools."""
 
 from rag_app.agents.runtime import AgentAnswer, run_tool_agent
 from rag_app.answer_style import AnswerFormat
@@ -36,7 +36,7 @@ def answer_multi_document_question(
     model,
     answer_format: AnswerFormat | None = None,
 ) -> AgentAnswer | None:
-    """Snapshotの複数文書を対象に調査候補を返す"""
+    """Return a candidate based on multiple documents in the snapshot."""
 
     toolkit = MultiDocumentToolkit(snapshot)
     if len(toolkit.records) < 2:
@@ -59,7 +59,7 @@ def answer_multi_document_question(
 
 
 def _prefer_deterministic_answer(candidate: AgentAnswer | None) -> AgentAnswer | None:
-    """比較・差分toolの確定answerをモデルの再計算より優先する"""
+    """Use the comparison tool's final answer without asking the model to recalculate."""
 
     if candidate is None:
         return None

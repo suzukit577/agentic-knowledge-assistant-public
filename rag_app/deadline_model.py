@@ -1,4 +1,4 @@
-"""Turn期限をprovider呼び出しのtimeoutへ伝えるmodel adapter"""
+"""Propagate the turn deadline to provider timeouts."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ from rag_app.run_stream import provider_timeout_seconds, raise_if_cancelled
 
 
 class DeadlineAwareModel(Runnable):
-    """深いAgent層でも残り時間を超えるprovider待機を始めない"""
+    """Keep provider waits within the remaining time even in nested agents."""
 
     def __init__(self, model: Runnable, *, timeout_cap_seconds: float) -> None:
         self._model = model
@@ -27,7 +27,7 @@ class DeadlineAwareModel(Runnable):
         return self._model.invoke(input, config=config, **kwargs)
 
     def bind_tools(self, tools, **kwargs) -> DeadlineAwareModel:
-        """Tool binding後も同じdeadline境界を維持する"""
+        """Preserve the same deadline when binding tools."""
 
         return DeadlineAwareModel(
             self._model.bind_tools(tools, **kwargs),
@@ -35,7 +35,7 @@ class DeadlineAwareModel(Runnable):
         )
 
     def with_structured_output(self, schema=None, **kwargs) -> DeadlineAwareModel:
-        """Structured outputのparserを含むRunnableにもtimeoutを渡す"""
+        """Pass timeouts through the runnable that parses structured output."""
 
         return DeadlineAwareModel(
             self._model.with_structured_output(schema, **kwargs),
@@ -43,7 +43,7 @@ class DeadlineAwareModel(Runnable):
         )
 
     def model_copy(self, *, update: dict[str, Any]) -> DeadlineAwareModel:
-        """Vision用のmodel複製でもadapterを外さない"""
+        """Keep the adapter when cloning a model for vision."""
 
         if not hasattr(self._model, "model_copy"):
             return self

@@ -1,4 +1,4 @@
-"""Notebookと保存済み画像を読み取り専用で調べる機能の公開窓口"""
+"""Expose read-only inspection of notebooks and saved images."""
 
 from rag_app.tools.notebook_content import NotebookContentMixin
 from rag_app.tools.notebook_discovery import NotebookDiscoveryMixin
@@ -14,13 +14,13 @@ from rag_app.tools.notebook_models import (
 )
 
 
-# 既存import pathを維持し、artifact管理・cell検索・画像解析を分離する
+# Keep import paths stable while separating artifact handling, cell search and image analysis.
 class NotebookToolkit(
     NotebookDiscoveryMixin,
     NotebookContentMixin,
     NotebookImageMixin,
 ):
-    """Snapshot内の保存済み分析artifactだけを扱うtoolkit"""
+    """Work only with saved analysis artifacts from the snapshot."""
 
 
 __all__ = [

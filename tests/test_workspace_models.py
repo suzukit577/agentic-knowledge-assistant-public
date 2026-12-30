@@ -1,4 +1,4 @@
-"""文書置き場の不変条件と、外部へ公開する情報の境界を検証する"""
+"""Check workspace invariants and external disclosure limits."""
 
 import unittest
 from pathlib import Path
@@ -12,7 +12,7 @@ from rag_app.workspace_models import (
 
 
 class WorkspaceModelsTest(unittest.TestCase):
-    """内部pathを公開modelへ混入させないcontractを固定する"""
+    """Keep internal paths out of public models."""
 
     def setUp(self) -> None:
         self.temporary_directory = TemporaryDirectory()

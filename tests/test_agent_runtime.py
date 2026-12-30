@@ -1,4 +1,4 @@
-"""Agent runtimeが一行動ずつ観測し、上限内で再計画することを検証する"""
+"""Check one observation per action and bounded replanning in the agent runtime."""
 
 import unittest
 
@@ -18,7 +18,7 @@ from rag_app.trace import TraceCollector
 
 @tool
 def search_evidence(query: str) -> dict:
-    """Test用の決定的な検索結果を返す"""
+    """Return deterministic search results for tests."""
 
     return {"ok": True, "query": query, "content": f"{query}の根拠"}
 
@@ -33,7 +33,7 @@ class _GradeModel:
 
 
 class _AgentModel:
-    """決めたtool call列と最終回答を返すmodel fake"""
+    """Simulate a planned sequence of tool calls followed by a final answer."""
 
     def __init__(self, responses, grades=()) -> None:
         self.responses = iter(responses)

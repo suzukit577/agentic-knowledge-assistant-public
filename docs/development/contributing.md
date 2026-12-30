@@ -70,6 +70,10 @@ Where relevant, the completion report should identify the owners and production 
 - Omit the Japanese full stop `。` at the end of each explanatory line in docstrings, JSDoc, inline comments and configuration comments, including multiline comments.
 - When behavior changes, update stale comments. Leave no commented-out code or open-ended TODOs.
 
+Pydantic uses docstrings as schema descriptions. Keep model-facing descriptions explicit in `json_schema_extra` or in the planner's schema adapter. When editing comments or docstrings, compare the tool and structured output schemas before and after. FastAPI may also show the updated descriptions in OpenAPI.
+
+The `_prompt_sha256()` function in `scripts/evaluate_public_corpus.py` hashes the paths and full contents of the files in `PROMPT_SOURCES`. Even a comment edit can change the hash on the next run. Keep historical results with the hashes recorded at the time.
+
 ## Writing guidance
 
 - Start with the conclusion or action readers need first. Introduce internal structure later.

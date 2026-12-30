@@ -1,4 +1,4 @@
-"""確定した資料一覧から作る公開APIが、許可項目だけを返すことを検証する"""
+"""Check that the catalog API returns only permitted fields from the snapshot."""
 
 import unittest
 from pathlib import Path
@@ -10,7 +10,7 @@ from tests.workspace_fixtures import write_demo_pdf
 
 
 class DocumentCatalogTest(unittest.TestCase):
-    """Catalog filter・page・path非公開のcontractを固定する"""
+    """Check filtering, pagination and path exclusion in the catalog."""
 
     def setUp(self) -> None:
         self.temporary_directory = TemporaryDirectory()

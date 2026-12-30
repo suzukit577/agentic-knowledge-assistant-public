@@ -1,4 +1,4 @@
-"""文書境界、表の識別、資料名と目次による再順位付けを検証する"""
+"""Test document boundaries, table identification and reranking by title and contents."""
 
 import unittest
 

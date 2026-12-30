@@ -1,4 +1,4 @@
-"""資料列挙の0件結果を、完全走査時だけ不存在根拠にすることを検証する"""
+"""Treat empty document listings as proof of absence only after a complete scan."""
 
 import unittest
 

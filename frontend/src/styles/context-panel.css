@@ -1,4 +1,4 @@
-/* 右カラムの調査状況と参照資料のstyle */
+/* Research status and sources in the right column */
 .context-panel {
   position: sticky;
   top: var(--app-header-height);

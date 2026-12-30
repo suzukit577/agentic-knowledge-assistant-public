@@ -1,4 +1,4 @@
-"""複数の文書能力が必要な質問を、上限付きの専門調査へ分解して統合する"""
+"""Break questions requiring multiple capabilities into bounded specialist tasks and combine the results."""
 
 from __future__ import annotations
 
@@ -36,9 +36,15 @@ _SYNTHESIS_PROMPT = """
 
 
 class ComposedCandidate(BaseModel):
-    """複数専門Agentの回答候補を統合するための厳格な出力"""
+    """Strict response schema for combining specialist answers."""
 
-    model_config = ConfigDict(extra="forbid", frozen=True)
+    model_config = ConfigDict(
+        extra="forbid",
+        frozen=True,
+        json_schema_extra={
+            "description": "複数専門Agentの回答候補を統合するための厳格な出力"
+        },
+    )
 
     answer: str = Field(min_length=1, max_length=20_000)
     reason: str = Field(min_length=1, max_length=1_000)
@@ -46,14 +52,14 @@ class ComposedCandidate(BaseModel):
 
 @dataclass(frozen=True)
 class SpecialistOutcome:
-    """登録済み専門処理のroute名と回答候補をまとめる"""
+    """Pair a registered specialist route with its candidate answer."""
 
     route: str
     candidate: AgentAnswer
 
 
 def needs_composition(capabilities: set[DocumentCapability], intent: str) -> bool:
-    """異なる資料処理を2種類以上必要とする計画だけを統合経路へ送る"""
+    """Use composition only for plans requiring at least two distinct document capabilities."""
 
     return len(specialist_families(capabilities, intent)) >= 2
 
@@ -68,7 +74,7 @@ def answer_composite_question(
     model,
     answer_format,
 ) -> AgentAnswer | None:
-    """最大3専門Agentを順番に実行し、取得済み根拠だけを統合する"""
+    """Run up to three specialists in sequence and combine only retrieved evidence."""
 
     candidates: list[tuple[str, AgentAnswer]] = []
     for family in specialist_families(capabilities, intent)[:MAX_SPECIALISTS]:

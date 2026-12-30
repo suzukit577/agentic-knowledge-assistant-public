@@ -1,5 +1,5 @@
-/* 進行中のAgent logとstreaming状態のstyle */
-/* 右カラムは状態を先に示し、詳しい操作は高さを制限したlogへ分離する */
+/* Agent activity log and streaming states */
+/* Show status first in the right column and keep operation details in a bounded log. */
 .agent-log-current {
   min-height: 56px;
   padding: 10px 11px;

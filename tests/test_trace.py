@@ -1,4 +1,4 @@
-"""実行記録から機密値とパスを除き、参照元を公開項目へ絞ることを検証する"""
+"""Check trace redaction and the public fields exposed for sources."""
 
 import json
 import unittest
@@ -17,7 +17,7 @@ DOCUMENT_ID = f"doc_{'a' * 32}"
 
 
 class TraceSafetyTest(unittest.TestCase):
-    """診断情報が本文・credential・local pathを含まないことを固定する"""
+    """Keep document text, credentials and local paths out of diagnostics."""
 
     def test_memory_collector_redacts_sensitive_values(self) -> None:
         collector = TraceCollector()

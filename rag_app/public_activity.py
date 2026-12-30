@@ -1,4 +1,4 @@
-"""内部traceを、理由付きの公開用Agent activityへ変換する"""
+"""Project internal traces into public agent activities with reasons."""
 
 from dataclasses import dataclass
 
@@ -15,7 +15,7 @@ from rag_app.public_activity_catalog import (
 
 @dataclass(frozen=True)
 class PublicActivity:
-    """画面へ出せる固定語彙だけで表した一つの活動"""
+    """One activity described using only approved terms."""
 
     stage: str
     status: str
@@ -25,13 +25,13 @@ class PublicActivity:
 
 
 def describe_activity(activity: PublicActivity) -> tuple[str, str | None]:
-    """固定語彙と整数だけから、表示用labelと理由を組み立てる"""
+    """Build display labels and reasons from approved terms and integers."""
 
     try:
         label = label_template(activity.label_key)
         reason = reason_text(activity.reason_key) if activity.reason_key else None
     except KeyError as error:
-        # モデル由来の自由文を誤って公開しないよう、未知keyは即座に拒否する
+        # Reject unknown keys immediately to avoid exposing arbitrary model text.
         raise ValueError("unknown public activity key") from error
     count = activity.count if activity.count is not None else 0
     suffix = "" if count == 1 else "s"
@@ -43,7 +43,7 @@ def describe_activity(activity: PublicActivity) -> tuple[str, str | None]:
 
 
 def project_trace_activity(record: dict) -> PublicActivity | None:
-    """Sanitize済みtraceを、公開可能な状態・操作・理由へ投影する"""
+    """Project sanitized traces onto public states, actions and reasons."""
 
     event = record.get("event")
     fixed = {

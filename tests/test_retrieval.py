@@ -1,4 +1,4 @@
-"""確定した資料だけを対象にする検索ツールと、実行回数の制御を検証する"""
+"""Check snapshot-scoped retrieval and execution limits."""
 
 import hashlib
 import json
@@ -22,7 +22,7 @@ from tests.test_vector_store import FakeEmbeddings
 
 
 class RetrievalToolkitTest(unittest.TestCase):
-    """Document ID filterが別文書とpathを混ぜないことを固定する"""
+    """Keep document ID filters from exposing other documents or paths."""
 
     def setUp(self) -> None:
         self.directory = TemporaryDirectory()
@@ -88,7 +88,7 @@ class RetrievalToolkitTest(unittest.TestCase):
         )
 
     def test_discovers_content_without_title_or_document_id(self) -> None:
-        """利用者が資料名を知らなくても本文から候補へ到達できる"""
+        """Find candidates by content when the user does not know document names."""
 
         result = self.toolkit.discover_documents("承認後の作業", 5)
 
@@ -133,7 +133,7 @@ class RetrievalToolkitTest(unittest.TestCase):
         self.assertTrue(result["has_more_after"])
 
     def test_rejects_document_changed_after_snapshot_creation(self) -> None:
-        """旧indexと更新後の原本を同じ回答へ混在させない"""
+        """Prevent a single answer from mixing a stale index with updated files."""
 
         self.first.write_text("起動後に変更", encoding="utf-8")
 
@@ -194,7 +194,7 @@ class RetrievalToolkitTest(unittest.TestCase):
 
 
 class FakeVectorStore:
-    """全体検索とDocument ID filterを再現する検索fake"""
+    """Simulate full-corpus and document-filtered search."""
 
     def __init__(self, contents: dict[str, str]) -> None:
         self.contents = contents
@@ -221,7 +221,7 @@ class FakeVectorStore:
 
 
 class FakeRetrievalModel:
-    """全体発見→回答の最小tool callingを再生する"""
+    """Replay the minimal tool sequence from discovery to an answer."""
 
     def __init__(self) -> None:
         self.step = 0

@@ -1,4 +1,4 @@
-/** 細かなstream eventを利用者向けの調査段階へまとめる */
+/** Group detailed stream events into visible research stages. */
 
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -7,7 +7,7 @@ import {
   timelineProgress,
 } from "../src/timelinePresentation.ts";
 
-test("開始と完了を重ねず、調査を自然な段階へまとめる", () => {
+test("groups investigation steps without duplicating start and finish events", () => {
   const groups = summarizeTimeline([
     event("planning", "started", "Choosing a research method"),
     event(
@@ -76,7 +76,7 @@ test("開始と完了を重ねず、調査を自然な段階へまとめる", ()
   );
 });
 
-test("右カラム向けに方針・調査・判定・回答の状態を一列で返す", () => {
+test("returns a single sequence of plan, investigation, decision and answer states", () => {
   const groups = summarizeTimeline([
     event("planning", "completed", "Prepared a research plan"),
     event("acting", "completed", "Search for relevant passages in documents"),
@@ -95,7 +95,7 @@ test("右カラム向けに方針・調査・判定・回答の状態を一列�
   ]);
 });
 
-test("複数件の結果にも開始時の項目を重複表示しない", () => {
+test("shows the start event only once across multiple results", () => {
   const groups = summarizeTimeline([
     event("acting", "started", "Check sheets and columns"),
     event("observing", "completed", "Check sheets and columns (3 results)"),

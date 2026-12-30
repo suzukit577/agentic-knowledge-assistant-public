@@ -1,4 +1,4 @@
-"""DOCXのXMLから文章位置と文字書式を読み取る補助関数"""
+"""Read text locations and character formatting from DOCX XML."""
 
 from pathlib import Path
 from zipfile import ZipFile
@@ -10,12 +10,12 @@ from rag_app.tools.styled_document_models import StyledDocumentRecord
 
 MAX_SNIPPET_CHARS = 1_000
 
-# python-docxの高水準APIで失われるtable内位置をXML locatorとして保持する
+# Keep XML locators for table positions lost by the high-level python-docx API.
 
 
 def _iter_docx_paragraphs(path: Path):
     with ZipFile(path) as archive:
-        # 原本DOCXに埋め込まれたDTDや外部entityを解決させない
+        # Disable resolution of embedded DTDs and external entities in DOCX files.
         root = ElementTree.fromstring(archive.read("word/document.xml"))
     body = root.find(W + "body")
     if body is None:

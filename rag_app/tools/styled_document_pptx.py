@@ -1,9 +1,9 @@
-"""PPTXの図形を再帰走査し、文字列と色を読み取る補助関数"""
+"""Traverse PPTX shapes recursively to extract text and colors."""
 
 from pptx.enum.dml import MSO_COLOR_TYPE
 from pptx.enum.shapes import MSO_SHAPE_TYPE
 
-# group shapeも再帰展開し、見た目上の包含関係でtextを取りこぼさない
+# Recurse into grouped shapes to include text inside nested objects.
 
 
 def _iter_shapes(shapes):

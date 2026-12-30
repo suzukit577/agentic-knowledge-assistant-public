@@ -1,10 +1,19 @@
-"""質問と利用可能な処理から、上限付きの実行計画を作る"""
+"""Plan bounded execution from the question and available capabilities."""
 
 from collections import Counter
-from typing import Literal
+from typing import Annotated, Literal
 
 from langchain_core.messages import HumanMessage, SystemMessage
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    GetJsonSchemaHandler,
+    GetPydanticSchema,
+    model_validator,
+)
+from pydantic.json_schema import JsonSchemaValue
+from pydantic_core import CoreSchema
 
 from rag_app.answer_style import AnswerFormat
 from rag_app.trace import emit_trace
@@ -46,13 +55,33 @@ ReasonCode = Literal[
 ]
 
 
-class QueryPlan(BaseModel):
-    """Routerが実行してよい上限付き計画"""
+def _capability_schema(
+    core_schema: CoreSchema, handler: GetJsonSchemaHandler
+) -> JsonSchemaValue:
+    """Keep the planner prompt independent of the shared enum's docstring."""
+    schema = handler(core_schema)
+    handler.resolve_ref_schema(schema)["description"] = (
+        "Plannerへ公開してよいread-only処理能力"
+    )
+    return schema
 
-    model_config = ConfigDict(extra="forbid", frozen=True)
+
+_PlannerCapability = Annotated[
+    DocumentCapability, GetPydanticSchema(get_pydantic_json_schema=_capability_schema)
+]
+
+
+class QueryPlan(BaseModel):
+    """Bounded plan the router may execute."""
+
+    model_config = ConfigDict(
+        extra="forbid",
+        frozen=True,
+        json_schema_extra={"description": "Routerが実行してよい上限付き計画"},
+    )
 
     intent: Intent
-    required_capabilities: list[DocumentCapability] = Field(max_length=3)
+    required_capabilities: list[_PlannerCapability] = Field(max_length=3)
     document_scope: DocumentScope
     subqueries: list[str] = Field(max_length=3)
     answer_format: AnswerFormat
@@ -61,7 +90,7 @@ class QueryPlan(BaseModel):
 
     @model_validator(mode="after")
     def validate_bounds(self) -> "QueryPlan":
-        """重複toolと空・長大queryを実行前に拒否する"""
+        """Reject repeated tools and empty or oversized queries before execution."""
 
         if len(set(self.required_capabilities)) != len(self.required_capabilities):
             raise ValueError("required_capabilities must be unique")
@@ -77,7 +106,7 @@ def plan_question(
     snapshot: DocumentWorkspaceSnapshot,
     model,
 ) -> QueryPlan | None:
-    """Structured outputを検証し、実在する能力だけを含むplanを返す"""
+    """Validate structured output and return a plan using only available capabilities."""
 
     available = {
         capability
@@ -110,7 +139,7 @@ def plan_question(
             if isinstance(raw_plan, QueryPlan)
             else QueryPlan.model_validate(raw_plan)
         )
-    # Provider/schema実装は複数の例外型を返すため、安全なfallback境界でまとめる
+    # Handle different provider and schema exceptions at the same fallback boundary.
     except Exception as error:  # noqa: BLE001
         emit_trace(
             "planner_failed",

@@ -1,4 +1,4 @@
-"""テンプレートZIPを所定の保存先から外へ展開しないことを検証する"""
+"""Check that template extraction stays within the designated directory."""
 
 import stat
 import unittest
@@ -16,7 +16,7 @@ from rag_app.corpus_manifest import ArchivePolicy
 
 
 class CorpusArchiveTest(unittest.TestCase):
-    """ZIP Slip、symlink、bomb相当の入力を展開前に拒否する"""
+    """Reject unsafe paths, symlinks and excessive expansion before extraction."""
 
     def setUp(self) -> None:
         self.temporary_directory = TemporaryDirectory()
@@ -95,7 +95,7 @@ class CorpusArchiveTest(unittest.TestCase):
         with self.assertRaises(UnsafeArchiveError):
             extract_archive(self.archive, self.destination, self.policy)
 
-        # stdlibのwriterは暗号化flagを消すため、展開前validatorへ直接渡して境界を固定する
+        # Pass the flag directly to validation because the standard ZIP writer clears the encryption flag.
         encrypted = ZipInfo("templates/secret.docx")
         encrypted.flag_bits |= 0x1
         encrypted.file_size = 6

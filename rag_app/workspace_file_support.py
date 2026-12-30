@@ -1,4 +1,4 @@
-"""登録できる文書形式と、読み込み前に行う最低限の検査を定義する"""
+"""Define eligible formats and minimum checks before reading files."""
 
 import hashlib
 import json
@@ -27,11 +27,11 @@ MAX_OFFICE_COMPRESSION_RATIO = 200
 
 
 class DocumentVersionMismatchError(ValueError):
-    """起動時snapshotと現在の原本が一致しないことを表す"""
+    """A source file differs from the startup snapshot."""
 
 
 def verify_document_version(record: DocumentRecord) -> None:
-    """原本がsnapshot作成後に変わっていないことを公開前に確認する"""
+    """Check the source against its snapshot before exposing it."""
 
     try:
         if record.local_path.is_symlink() or not record.local_path.is_file():
@@ -59,7 +59,7 @@ def verify_document_version(record: DocumentRecord) -> None:
 
 
 def count_stale_documents(snapshot: DocumentWorkspaceSnapshot) -> int:
-    """現在のsnapshotと一致しない資料数をhealth用に数える"""
+    """Count documents that differ from the current snapshot for the health check."""
 
     stale = 0
     for record in snapshot.documents:
@@ -145,7 +145,7 @@ _MEDIA_TYPES = {
 
 
 def document_support(path: Path) -> tuple[str, frozenset[DocumentCapability]] | None:
-    """安全に読める対応形式ならmedia typeとcapabilityを返す"""
+    """Return the media type and capability for supported files that pass read checks."""
 
     extension = path.suffix.lower()
     if extension not in SUPPORTED_EXTENSIONS or not _has_bounded_size(path, extension):
@@ -156,7 +156,7 @@ def document_support(path: Path) -> tuple[str, frozenset[DocumentCapability]] | 
 
 
 def is_hidden_or_temporary(relative_path: Path) -> bool:
-    """Editor生成物や非表示fileを回答対象から外す"""
+    """Exclude editor artifacts and hidden files from answer sources."""
 
     for part in relative_path.parts:
         normalized = unicodedata.normalize("NFKC", part)

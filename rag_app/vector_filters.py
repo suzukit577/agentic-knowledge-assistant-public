@@ -1,4 +1,4 @@
-"""ベクトル検索で許可する絞り込み条件と入力検証を定義する"""
+"""Define vector search filters and validate inputs."""
 
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ def validate_vectors(
     vectors: NDArray[np.float32],
     document_count: int,
 ) -> NDArray[np.float32]:
-    """検索行列のshape・dtype・有限値を検証する"""
+    """Validate search matrix shape, data type and finite values."""
 
     array = np.asarray(vectors)
     if array.dtype != np.dtype(np.float32):
@@ -32,7 +32,7 @@ def validate_vectors(
 
 
 def reject_unknown_kwargs(kwargs: dict[str, Any]) -> None:
-    """黙って無視すると検索条件を誤解するため、未対応引数を拒否する"""
+    """Reject unsupported arguments to avoid silently ignoring search constraints."""
 
     if kwargs:
         names = ", ".join(sorted(kwargs))
@@ -42,13 +42,13 @@ def reject_unknown_kwargs(kwargs: dict[str, Any]) -> None:
 def parse_filter(
     filter_value: dict[str, Any] | None,
 ) -> tuple[tuple[str, str, Any], ...]:
-    """現行利用箇所に必要な完全一致と``$in``だけを許可する"""
+    """Support only exact matches and `$in` for current callers."""
 
     if filter_value is None:
         return ()
     if not isinstance(filter_value, dict):
         raise TypeError("filterはdictまたはNoneで指定してください")
-    # 任意query言語へ広げず、現行toolが使う演算子だけをallowlistにする
+    # Allow only operators used by existing tools without supporting a general query language.
     predicates = []
     for field, condition in filter_value.items():
         if not isinstance(field, str) or not field or field.startswith("$"):
@@ -70,7 +70,7 @@ def metadata_matches(
     metadata: dict[str, Any],
     predicates: tuple[tuple[str, str, Any], ...],
 ) -> bool:
-    """解析済みpredicateを1文書のmetadataへ適用する"""
+    """Apply the parsed predicate to one document's metadata."""
 
     for field, operator, expected in predicates:
         actual = metadata.get(field, _MISSING)

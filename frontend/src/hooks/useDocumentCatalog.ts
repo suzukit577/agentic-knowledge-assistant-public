@@ -1,4 +1,4 @@
-/** 資料catalogのfilter・debounce・追加page読込を管理するhook */
+/** Manage catalog filters, debouncing and pagination. */
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ApiError, getDocuments } from "../api/client";
@@ -14,13 +14,13 @@ export function useDocumentCatalog(open: boolean, onClose: () => void) {
   const [loading, setLoading] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  // filter変更時の古いresponseを捨て、異なる条件の資料を混在させない
+  // Discard stale responses on filter changes to keep results from different queries separate.
   const requestId = useRef(0);
 
   useEffect(() => {
     if (!open) return;
     const currentRequest = ++requestId.current;
-    // 入力のたびにcatalog全体を読まないよう短いdebounceを入れる
+    // Debounce input to avoid reloading the catalog on every keystroke.
     const timeout = window.setTimeout(async () => {
       setLoading(true);
       setError(null);

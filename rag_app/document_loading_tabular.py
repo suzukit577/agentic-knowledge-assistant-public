@@ -1,4 +1,4 @@
-"""CSVとExcelから、検索候補選択に使うboundedな文書profileを作る"""
+"""Build bounded CSV and Excel profiles for selecting search candidates."""
 
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ MAX_PROFILE_CHARS = 20_000
 
 
 def load_csv_profile(record: DocumentRecord) -> list[Document]:
-    """CSVの列と先頭行を、全件集計とは分離した検索profileへ変換する"""
+    """Build a search profile from CSV columns and initial rows independently of full-data aggregates."""
 
     lines: list[str] = [f"CSV: {record.title}"]
     with record.local_path.open(encoding="utf-8", newline="") as source:
@@ -31,7 +31,7 @@ def load_csv_profile(record: DocumentRecord) -> list[Document]:
 
 
 def load_spreadsheet_profiles(record: DocumentRecord) -> list[Document]:
-    """Workbookを実行せず、sheetごとの表題・列・先頭値を検索可能にする"""
+    """Index sheet titles, columns and initial values without executing workbook content."""
 
     workbook = openpyxl.load_workbook(
         record.local_path,
@@ -64,7 +64,7 @@ def load_spreadsheet_profiles(record: DocumentRecord) -> list[Document]:
 
 
 def _append_line(lines: list[str], values) -> None:
-    """空cellを落とし、巨大な値一つでprofile上限を消費させない"""
+    """Skip empty cells and cap individual values to keep one cell from consuming the profile."""
 
     visible = [_cell_text(value) for value in values]
     line = " | ".join(value for value in visible if value)

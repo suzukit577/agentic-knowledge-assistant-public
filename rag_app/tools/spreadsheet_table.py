@@ -1,4 +1,4 @@
-"""通常のシートで見出しを検出し、条件絞り込みとグループ集計を行う"""
+"""Detect headers, apply filters and group rows in ordinary sheets."""
 
 from decimal import ROUND_HALF_UP, Decimal
 
@@ -23,7 +23,7 @@ def _header_candidates(sheet) -> list[dict]:
         _, row, _, _ = range_boundaries(pivot.location.ref)
         row_candidates.add(row)
 
-    # 構造metadataがない通常sheetでは、先頭の非空行だけをheader候補にする
+    # For ordinary sheets without structural metadata, consider only the first nonempty row as a header.
     if not row_candidates:
         for row_index in range(1, min(sheet.max_row, 20) + 1):
             nonempty = sum(

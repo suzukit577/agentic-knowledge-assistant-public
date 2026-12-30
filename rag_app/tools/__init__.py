@@ -1,1 +1,1 @@
-"""原本を変更せずに抽出・検索・計算を行うツール層"""
+"""Extract, search and calculate without modifying source files."""

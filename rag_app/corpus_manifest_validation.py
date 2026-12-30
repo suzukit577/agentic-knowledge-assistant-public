@@ -1,4 +1,4 @@
-"""マニフェストの型、URL、上限を検証する共通関数"""
+"""Validate manifest types, URLs and limits."""
 
 from pathlib import PurePath
 from typing import Any
@@ -25,11 +25,11 @@ GIF_LICENSE_URL = (
 
 
 class ManifestValidationError(ValueError):
-    """Manifestが公開corpusのallowlist contractに違反したことを表す"""
+    """The manifest violates the public corpus allowlist contract."""
 
 
 def strict_object(value: Any, fields: set[str], label: str) -> dict[str, Any]:
-    """不足fieldと未知fieldを同時に拒否する"""
+    """Reject missing and unknown fields together."""
 
     if not isinstance(value, dict) or set(value) != fields:
         raise ManifestValidationError(f"{label}_fields_invalid")
@@ -37,7 +37,7 @@ def strict_object(value: Any, fields: set[str], label: str) -> dict[str, Any]:
 
 
 def text(value: Any, label: str, maximum: int) -> str:
-    """空白だけの文字列と過大なmetadataを拒否する"""
+    """Reject blank strings and oversized metadata."""
 
     if not isinstance(value, str) or not value.strip() or len(value) > maximum:
         raise ManifestValidationError(f"{label}_invalid")
@@ -45,7 +45,7 @@ def text(value: Any, label: str, maximum: int) -> str:
 
 
 def integer(value: Any, label: str) -> int:
-    """Pythonではint扱いになるboolを数値設定として受け付けない"""
+    """Reject booleans for numeric settings even though Python treats them as integers."""
 
     if isinstance(value, bool) or not isinstance(value, int):
         raise ManifestValidationError(f"{label}_invalid")
@@ -53,7 +53,7 @@ def integer(value: Any, label: str) -> int:
 
 
 def positive_integer(value: Any, label: str) -> int:
-    """正の整数設定を返す"""
+    """Return a positive integer setting."""
 
     result = integer(value, label)
     if result < 1:
@@ -62,7 +62,7 @@ def positive_integer(value: Any, label: str) -> int:
 
 
 def bounded_integer(value: Any, label: str, maximum: int) -> int:
-    """Resource上限を超えない正の整数設定を返す"""
+    """Return a positive integer within the resource limit."""
 
     result = positive_integer(value, label)
     if result > maximum:
@@ -71,7 +71,7 @@ def bounded_integer(value: Any, label: str, maximum: int) -> int:
 
 
 def official_url(value: Any, *, asset: bool) -> str:
-    """Credentialや任意hostを含まないデジタル庁HTTPS URLだけを許可する"""
+    """Allow only credential-free HTTPS URLs on approved Digital Agency hosts."""
 
     url = text(value, "url", 1000)
     parsed = urlparse(url)
@@ -88,7 +88,7 @@ def official_url(value: Any, *, asset: bool) -> str:
 
 
 def license_url(value: Any) -> str:
-    """デジタル庁の利用条件か、GIF配布物と同じ公式licenseだけを許可する"""
+    """Allow the Digital Agency terms or the official license distributed with GIF."""
 
     url = text(value, "license_url", 1000)
     if url == GIF_LICENSE_URL:
@@ -97,7 +97,7 @@ def license_url(value: Any) -> str:
 
 
 def file_name(value: Any) -> str:
-    """Directory traversalに使えないbasenameだけを返す"""
+    """Return a basename that cannot traverse directories."""
 
     result = text(value, "file_name", 180)
     if PurePath(result).name != result or any(ord(char) < 32 for char in result):
@@ -106,7 +106,7 @@ def file_name(value: Any) -> str:
 
 
 def archive_ratio(value: Any) -> float:
-    """ZIP bomb抑止に使うcompression ratioを検証する"""
+    """Check the compression ratio to limit excessive ZIP expansion."""
 
     if (
         isinstance(value, bool)
@@ -118,13 +118,13 @@ def archive_ratio(value: Any) -> float:
 
 
 def validate_archive_extensions(value: Any) -> tuple[str, ...]:
-    """Review対象に限定したarchive extensionを返す"""
+    """Return an archive extension from the reviewed set."""
 
     if not isinstance(value, list) or not value:
         raise ManifestValidationError("archive_extensions_invalid")
     configured = tuple(text(item, "archive_extension", 10) for item in value)
-    # Extensionなしのlicenseを空文字で表すとmanifest validationを曖昧にするため、
-    # review可能な予約tokenから内部表現へ変換する
+    # An empty string for an extensionless license would make manifest validation ambiguous.
+    # Map a reserved, reviewable token to the internal representation.
     extensions = tuple(
         "" if item == EXTENSIONLESS_MARKER else item for item in configured
     )

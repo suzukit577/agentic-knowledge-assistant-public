@@ -1,4 +1,4 @@
-# lockfileで固定したformatterを使い、hook専用環境とのversion差を作らない
+# Use the locked formatters so the hooks and local commands run the same versions.
 repos:
   - repo: local
     hooks:

@@ -1,4 +1,4 @@
-"""複数capabilityを単一専門Agentへ落とさず統合することを検証する"""
+"""Check that plans requiring multiple capabilities combine specialists."""
 
 import unittest
 from unittest.mock import patch

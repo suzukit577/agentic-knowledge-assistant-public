@@ -1,4 +1,4 @@
-"""会話履歴の保存処理が受け渡すデータ構造を定義する"""
+"""Define the data structures exchanged by conversation storage."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ from typing import Protocol
 
 
 class PublicSource(Protocol):
-    """Application層の公開済みsourceに必要な属性"""
+    """Attributes required for public sources from the application layer."""
 
     document_id: str
     title: str
@@ -18,7 +18,7 @@ class PublicSource(Protocol):
 
 
 class AnswerForStorage(Protocol):
-    """循環importを避けつつ、保存可能な回答を表す構造的な型"""
+    """Describe a storable answer structurally to avoid circular imports."""
 
     request_id: str
     standalone_question: str
@@ -33,7 +33,7 @@ class AnswerForStorage(Protocol):
 
 @dataclass(frozen=True)
 class StoredSource:
-    """履歴画面へ再掲できる公開済み文書参照"""
+    """Public document reference that can be shown in history."""
 
     document_id: str
     title: str
@@ -44,7 +44,7 @@ class StoredSource:
 
 @dataclass(frozen=True)
 class StoredTurn:
-    """DBへ保存した1往復。raw traceやeventは含めない"""
+    """One stored exchange without raw traces or events."""
 
     conversation_id: str
     turn_id: str
@@ -56,7 +56,7 @@ class StoredTurn:
     outcome: str
     route: str
     verifier_status: str
-    # raw traceやtool eventは永続化せず、画面へ公開済みsourceだけを残す
+    # Store only sources already visible in the UI and discard raw traces and tool events.
     sources: tuple[StoredSource, ...]
     elapsed_ms: int
     created_at: str
@@ -64,7 +64,7 @@ class StoredTurn:
 
 @dataclass(frozen=True)
 class ConversationSummary:
-    """会話一覧に必要な最小情報"""
+    """Minimal conversation details for the history list."""
 
     conversation_id: str
     title: str
@@ -76,7 +76,7 @@ class ConversationSummary:
 
 @dataclass(frozen=True)
 class ConversationDetail:
-    """会話の概要と保存済みturn"""
+    """Conversation summary and saved turns."""
 
     conversation_id: str
     title: str
@@ -88,4 +88,4 @@ class ConversationDetail:
 
 
 class ConversationNotFoundError(LookupError):
-    """追記対象の会話が存在しない場合に送出する"""
+    """The conversation selected for appending no longer exists."""

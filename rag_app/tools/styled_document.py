@@ -1,4 +1,4 @@
-"""DOCX、PPTX、PDFを読み取り専用で調べる機能の公開窓口"""
+"""Expose read-only inspection of DOCX, PPTX and PDF documents."""
 
 from pypdf import PdfReader
 
@@ -17,13 +17,13 @@ from rag_app.tools.styled_document_models import (
 from rag_app.tools.styled_document_styles import StyledDocumentStyleMixin
 
 
-# 既存import pathはfacadeとして維持し、利用側の変更を不要にする
+# Preserve the existing import path as a facade so callers need no changes.
 class StyledDocumentToolkit(
     StyledDocumentDiscoveryMixin,
     StyledDocumentContentMixin,
     StyledDocumentStyleMixin,
 ):
-    """Snapshot内の書式付き文書をopaque ID経由で調べるtoolkit"""
+    """Inspect formatted snapshot documents by opaque ID."""
 
 
 __all__ = [

@@ -1,4 +1,4 @@
-"""Traceのdocument IDを、pathを含まない公開参照元へ解決する"""
+"""Turn trace document IDs into public sources without local paths."""
 
 import re
 
@@ -13,7 +13,7 @@ def extract_sources(
     allowed_document_ids: set[str] | None = None,
     allowed_evidence_ids: set[str] | None = None,
 ) -> tuple[PublicSource, ...]:
-    """重複参照をまとめ、回答で表示する件数へ制限する"""
+    """Merge duplicate references and limit the number shown with an answer."""
 
     sources: list[PublicSource] = []
     seen: set[tuple[str, str | None]] = set()
@@ -43,7 +43,7 @@ def public_sources_for_record(
     record: dict,
     snapshot: DocumentWorkspaceSnapshot,
 ) -> tuple[PublicSource, ...]:
-    """根拠取得eventだけを対象にし、未知IDをtitleで補完しない"""
+    """Use only evidence retrieval events and leave unknown IDs unresolved even when titles match."""
 
     return tuple(source for source, _evidence_id in _source_entries(record, snapshot))
 
@@ -52,7 +52,7 @@ def _source_entries(
     record: dict,
     snapshot: DocumentWorkspaceSnapshot,
 ) -> tuple[tuple[PublicSource, str | None], ...]:
-    """公開参照元と内部citation IDを同じtrace項目から解決する"""
+    """Resolve the public source and internal citation ID from the same trace entry."""
 
     event = record.get("event")
     is_source_event = (

@@ -1,4 +1,4 @@
-"""複数文書の比較処理を、入力形式が固定されたLangChainツールへ変換する"""
+"""Expose document comparisons through LangChain tools with fixed inputs."""
 
 from langchain_core.tools import BaseTool, StructuredTool
 
@@ -12,7 +12,7 @@ from rag_app.tools.multi_document_models import (
 
 
 def create_multi_document_tools(toolkit) -> list[BaseTool]:
-    """Snapshotのopaque IDだけを受け付けるtool群を返す"""
+    """Return tools accepting only opaque IDs from the snapshot."""
 
     def list_multi_documents(
         name_contains: str,

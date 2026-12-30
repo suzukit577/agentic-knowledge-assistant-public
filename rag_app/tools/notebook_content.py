@@ -1,4 +1,4 @@
-"""Notebookのセル構造を確認し、保存済みの文字列を検索する"""
+"""Inspect notebook cells and search stored text."""
 
 from rag_app.tools.notebook_helpers import (
     _cell_output_text,
@@ -16,11 +16,11 @@ MAX_OUTPUT_CHARS = 6_000
 
 
 class NotebookContentMixin:
-    """cell sourceと保存済みoutputだけを読み、codeは実行しない"""
+    """Read only cell source and saved output without running code."""
 
     def inspect_notebook(self, notebook_id: str) -> dict:
         record = self._notebook(notebook_id)
-        # ipynbをdataとして読むだけで、保存されたcodeは実行しない
+        # Treat ipynb files as data and never execute their code.
         cells = self._cells(record)
         summaries = []
         for cell_number, cell in enumerate(cells):

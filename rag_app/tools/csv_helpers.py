@@ -1,10 +1,10 @@
-"""CSV集計結果の丸め・JSON変換・決定回答を補助する"""
+"""Round CSV results, convert them to JSON and construct deterministic answers."""
 
 from decimal import ROUND_HALF_UP, Decimal
 
 import pandas as pd
 
-# pandas/numpy固有値をproviderへ直接渡さず、JSON primitiveへ閉じる
+# Convert pandas and NumPy values to JSON primitives before sending them to the provider.
 
 
 def _tool_result(operation) -> dict:

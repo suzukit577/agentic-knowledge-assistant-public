@@ -1,4 +1,4 @@
-"""会話履歴の行を変換し、参照元を保存可能な項目へ絞る"""
+"""Convert history rows and retain only source fields suitable for storage."""
 
 from __future__ import annotations
 
@@ -118,7 +118,7 @@ def optional_text(
 
 
 def safe_source_title(value: object) -> str:
-    """Source titleにpath表現を許さず、表示上限内に収める"""
+    """Reject path-like source titles and enforce the display limit."""
 
     text = require_text(value, "source.title")
     if ABSOLUTE_PATH_IN_TEXT.search(text):
@@ -127,7 +127,7 @@ def safe_source_title(value: object) -> str:
 
 
 def safe_source_url(value: object) -> str | None:
-    """公開元URLはHTTPSの完全URLだけを保存する"""
+    """Store only absolute HTTPS URLs for public sources."""
 
     text = optional_text(value, "source.source_url", max_length=2_000)
     if text is None:
@@ -139,7 +139,7 @@ def safe_source_url(value: object) -> str | None:
 
 
 def safe_source_locator(value: object) -> str | None:
-    """位置情報を短い表示値へ限定し、pathらしい値は保存しない"""
+    """Keep short location labels and exclude path-like values from storage."""
 
     text = optional_text(value, "source.locator", max_length=MAX_SOURCE_LOCATOR_CHARS)
     if text is None:
@@ -178,5 +178,5 @@ def chmod_best_effort(path: Path, mode: int) -> None:
     try:
         path.chmod(mode)
     except OSError:
-        # Windowsや一部mountではPOSIX permissionを変更できない
+        # Windows and some mounted filesystems do not support POSIX permission changes.
         pass

@@ -1,4 +1,4 @@
-"""ReAct runの状態遷移とbudgetを検証する"""
+"""Verify ReAct state transitions and budgets."""
 
 import unittest
 from unittest.mock import patch
@@ -16,7 +16,7 @@ from rag_app.run_stream import (
 
 
 class RunBudgetTest(unittest.TestCase):
-    """Runtimeで消費するbudgetと中止境界を検証する"""
+    """Check runtime budget consumption and cancellation boundaries."""
 
     def test_defaults_and_budget_consumption(self) -> None:
         budget = RunBudget()

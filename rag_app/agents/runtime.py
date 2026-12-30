@@ -1,8 +1,4 @@
-"""読み取り専用ツールを順番に実行する、上限付きのエージェント処理
-
-質問固有のプロンプトとツールは各機能モジュールで定義し、このモジュールはツール呼び出しと
-最終JSONの検証だけを共通化する
-"""
+"""Run read-only tools sequentially within a fixed limit. Capability modules own prompts and tools for each question. Share only tool invocation and final JSON validation here."""
 
 from __future__ import annotations
 
@@ -41,7 +37,7 @@ def run_tool_agent(
     max_steps: int = 8,
     answer_format: AnswerFormat | None = None,
 ) -> AgentAnswer | None:
-    """tool callingを反復し、根拠tool使用後の最終JSONだけを受理する"""
+    """Repeat tool calls and accept final JSON only after an evidence tool has run."""
 
     tools_by_name = {tool.name: tool for tool in tools}
     if not 1 <= max_steps <= 8:
@@ -74,13 +70,13 @@ def run_tool_agent(
         set(tools_by_name),
         RunBudget(actions_remaining=max_actions),
     )
-    # 理由は自由文の思考過程ではなく、直前の観測から決まる固定codeだけを引き継ぐ
+    # Carry forward only a fixed reason code derived from the preceding observation.
     next_action_reason = "need_evidence"
     must_act = False
     forced_terminal: str | None = None
     recovery_attempts = 0
 
-    # 最後のtool観測後にも最終回答を作れるよう、行動上限とは別に1 round確保する
+    # Reserve a round beyond the action limit for a final answer after the last observation.
     for step in range(1, max_actions + _MAX_RECOVERY_ATTEMPTS + 2):
         raise_if_cancelled()
         try:
@@ -90,7 +86,7 @@ def run_tool_agent(
                 "agent_failed",
                 step=step,
                 reason="model_error",
-                # Providerの例外本文にはAPI keyやpathが含まれ得るため記録しない
+                # Keep provider exception details out of logs because they may include API keys or paths.
                 error_type=type(error).__name__,
             )
             raise
@@ -156,7 +152,7 @@ def run_tool_agent(
                 break
             continue
 
-        # parallel_tool_calls=falseに加え、実行側でも一観測につき一行動を強制する
+        # Enforce one action per observation at execution time even with parallel_tool_calls disabled.
         if len(response.tool_calls) != 1:
             recovery_attempts += 1
             emit_trace("action_rejected", step=step, reason="multiple_actions_rejected")
@@ -301,7 +297,7 @@ def run_tool_agent(
                         )
                         forced_terminal = "answer"
                 elif grade.decision == "fallback":
-                    # 根拠がないという判定も最終回答へ反映できる観測として扱う
+                    # Treat a finding of insufficient evidence as an observation for the final answer.
                     forced_terminal = "fallback"
                 else:
                     controller.apply(
@@ -323,7 +319,7 @@ def run_tool_agent(
 def _append_rejected_tool_messages(
     messages: list, tool_calls: list, content: str
 ) -> None:
-    """実行しないtool callにも対応する観測を返し、message列を壊さない"""
+    """Return observations even for skipped tool calls to preserve the message sequence."""
 
     for tool_call in tool_calls:
         messages.append(
@@ -335,5 +331,5 @@ def _append_rejected_tool_messages(
         )
 
 
-# 既存import利用者との互換を保ち、型本体は循環しない専用moduleへ置く
+# Preserve existing imports and keep the type definition in a separate module to avoid cycles.
 __all__ = ["AgentAnswer", "run_tool_agent"]

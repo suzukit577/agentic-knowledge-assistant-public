@@ -1,4 +1,4 @@
-"""書式付き文書ツールに共通する検証、パス解決、正規化を提供する"""
+"""Share validation, path resolution and normalization for formatted documents."""
 
 import re
 import unicodedata
@@ -20,7 +20,7 @@ COLOR_FILTERS = (
 MAX_RESULTS = 50
 W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
 
-# 色名は任意文字列ではなくallowlistで解釈し、曖昧な書式検索を避ける
+# Restrict color names to the approved set to avoid ambiguous format queries.
 
 
 def _color_matches(actual: str | None, requested: str) -> bool:
@@ -101,7 +101,7 @@ def _validate_limit(limit: int) -> None:
 def _tool_result(operation) -> dict:
     try:
         return operation()
-    # Parser/libraryの例外型が形式ごとに異なるためtool境界で固定応答へする
+    # Normalize format-specific parser and library exceptions at the tool boundary.
     except Exception as error:  # noqa: BLE001
         return {"ok": False, "error": str(error)}
 

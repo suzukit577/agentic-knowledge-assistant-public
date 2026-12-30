@@ -1,4 +1,4 @@
-/** 短い受け答えを段階表示し、動きを減らす設定では演出を省く */
+/** Reveal short replies progressively unless the user prefers reduced motion. */
 
 import { useEffect, useState } from "react";
 import { progressiveTextFrames } from "../progressiveText";
@@ -11,7 +11,7 @@ export function useProgressiveText(text: string) {
 
   useEffect(() => {
     const frames = progressiveTextFrames(text, CHARACTERS_PER_FRAME);
-    // Network上で文字を小分けにせず、動きを望む画面だけで読み進められる表示にする
+    // Animate locally for users who allow motion while keeping the network response intact.
     if (
       frames.length < 2 ||
       window.matchMedia("(prefers-reduced-motion: reduce)").matches

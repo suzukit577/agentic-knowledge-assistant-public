@@ -1,4 +1,4 @@
-"""Tool Agentの最終JSONを、内部回答型へ厳格に変換する"""
+"""Validate the tool agent's final JSON and convert it to the internal answer type."""
 
 import json
 import re
@@ -7,7 +7,7 @@ from dataclasses import dataclass
 
 @dataclass(frozen=True)
 class SupportedClaim:
-    """最終回答中の主張と、その主張を支える根拠IDを対応付ける"""
+    """Map an answer claim to the evidence IDs supporting it."""
 
     statement: str
     evidence_ids: tuple[str, ...]
@@ -15,7 +15,7 @@ class SupportedClaim:
 
 @dataclass(frozen=True)
 class AgentAnswer:
-    """Agentが返した回答、説明、Verifierへ渡すtool根拠"""
+    """An agent's answer, explanation and tool evidence for the verifier."""
 
     answer: str
     reason: str
@@ -24,7 +24,7 @@ class AgentAnswer:
 
     @property
     def source_ids(self) -> tuple[str, ...]:
-        """採用されたevidenceから公開可能なdocument IDだけを集める"""
+        """Collect only public document IDs from accepted evidence."""
 
         accepted = set(self.citation_evidence_ids)
         found: list[str] = []
@@ -36,7 +36,7 @@ class AgentAnswer:
 
     @property
     def citation_evidence_ids(self) -> tuple[str, ...]:
-        """Claimへ採用されたlocator単位のevidence IDを返す"""
+        """Return locator-level evidence IDs used by the claims."""
 
         if self.claims:
             return tuple(
@@ -57,7 +57,7 @@ class AgentAnswer:
 
 
 def parse_agent_answer(content: object) -> AgentAnswer | None:
-    """Markdown fenceを許容しつつ、answer/reason以外の形を受理しない"""
+    """Allow Markdown fences and require the answer and reason fields with no extra keys."""
 
     if not isinstance(content, str):
         return None

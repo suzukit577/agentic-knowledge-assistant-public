@@ -1,4 +1,4 @@
-"""固定した公開設問で回答・検索・処理時間・APIの使用量を計測する"""
+"""Measure answers, retrieval, latency and API usage for fixed public questions."""
 
 import argparse
 import hashlib
@@ -29,13 +29,13 @@ from rag_app.workspace_discovery import discover_workspace
 from scripts.evaluate_public_corpus import _git_revision, _prompt_sha256, _utc_now
 
 BASE = ROOT / "evals/public-corpus"
-# 2026-12-19確認、標準料金の100万トークンあたりの米ドル（入力、キャッシュ入力、出力）
+# Standard USD rates per million tokens checked on 2026-12-19 for input, cached input and output.
 RATES = {"gpt-5.5": (5, 0.5, 30), "gpt-4o-mini": (0.15, 0.075, 0.60)}
 EMBEDDING_RATE = 0.13
 
 
 def estimate_usd(usage, embedding_tokens):
-    """複数リクエストの合計に標準の短文単価を適用し、未対応モデルは未集計にする"""
+    """Apply standard short-context rates to request totals and omit prices for unsupported models."""
 
     total = embedding_tokens * EMBEDDING_RATE
     if not usage or embedding_tokens < 0:
@@ -60,7 +60,7 @@ def estimate_usd(usage, embedding_tokens):
 
 
 class EmbeddingUsage:
-    """埋め込み応答から入力トークン数だけを集計し、元の応答をそのまま返す"""
+    """Count only input tokens from embedding responses and return the original responses."""
 
     def __init__(self, client):
         self.client = client
@@ -73,7 +73,7 @@ class EmbeddingUsage:
 
 
 def check_public_index(suite, *, require_ready=True, chunking_version=CHUNKING_VERSION):
-    """資料群と設問を確認し、計測には準備済みの索引を要求する"""
+    """Check the corpus and questions and require a prepared index for measurement."""
 
     manifest = load_registered_manifest(DEMO_CORPUS)
     validate_suite_target(suite, manifest)
@@ -96,14 +96,14 @@ def check_public_index(suite, *, require_ready=True, chunking_version=CHUNKING_V
 
 
 def credit_exhausted(error: Exception) -> bool:
-    """残高不足を示す種別またはコードだけを判定し、通常の利用制限とは区別する"""
+    """Distinguish insufficient credit by its explicit type or code from ordinary rate limits."""
     return getattr(error, "type", None) == "insufficient_quota" or getattr(
         error, "code", None
     ) in ("insufficient_quota", "credit_balance_exhausted")
 
 
 def measure(app, meter, case, trial, quota_exhausted: Event):
-    """検索だけの試行とアプリ全体の試行を分け、例外本文は保存しない"""
+    """Separate retrieval-only trials from application runs and omit exception messages."""
 
     before = meter.tokens
     started = monotonic()
@@ -143,7 +143,7 @@ def measure(app, meter, case, trial, quota_exhausted: Event):
 
 
 def planned_trials(suite):
-    """全設問の初回に加え、先頭2問だけを再測定する"""
+    """Run every question once and repeat only the first two."""
 
     return [(c, 1) for c in suite.cases] + [
         (c, t) for t in (2, 3) for c in suite.cases[:2]
@@ -151,7 +151,7 @@ def planned_trials(suite):
 
 
 def main():
-    """各スレッドが専用のアプリを持ち、同じアプリには同時に質問しない"""
+    """Give each thread its own application so a single instance never handles concurrent questions."""
 
     parser = argparse.ArgumentParser()
     parser.add_argument("suite", choices=["guidelines", "gif", "english"])
@@ -159,7 +159,7 @@ def main():
     parser.add_argument(
         "--prepare",
         action="store_true",
-        help="公開資料だけを確認し、必要なら有料の埋め込みAPIで索引を作成する",
+        help="Check public documents only and build the index if needed. The embedding API incurs charges.",
     )
     parser.add_argument(
         "--recursive",

@@ -1,4 +1,4 @@
-"""計画表から日付を選び、参照元付きで日数を計算する"""
+"""Select schedule dates and compute the number of days with source references."""
 
 from openpyxl.utils import get_column_letter
 
@@ -17,7 +17,7 @@ def _select_schedule_event(
     occurrence: str,
     date_column: str,
 ) -> dict:
-    """イベント文字列を含む行からfirst・last・uniqueで1行を選ぶ"""
+    """Use first, last or unique to select a row containing the event text."""
 
     normalized_event = _normalize(event).casefold().strip()
     matches = []
@@ -50,7 +50,7 @@ def _select_schedule_event(
         raise ValueError(f"イベントに一致する行がありません: {event}")
     if len(matches) > MAX_EVENT_MATCHES:
         raise ValueError(f"イベント一致行が{MAX_EVENT_MATCHES}件の上限を超えています")
-    # 同日tieも曖昧なまま選ばず、一意性を検証してから日数計算へ進む
+    # Check uniqueness even for same-day ties before computing the interval.
     if occurrence == "unique":
         selected = matches
     else:

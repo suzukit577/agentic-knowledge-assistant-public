@@ -1,4 +1,4 @@
-"""検索indexの結果を、pathを含まないAgent向けchunkへ変換する"""
+"""Convert index hits into agent-facing chunks without paths."""
 
 from rag_app.tools.retrieval_helpers import find_line_range
 from rag_app.workspace_file_support import verify_document_version
@@ -11,7 +11,7 @@ def project_result_chunks(
     results,
     records_by_id: dict[str, DocumentRecord],
 ) -> list[dict]:
-    """Active snapshotで解決できる結果だけを公開可能な形へ射影する"""
+    """Expose only results that resolve against the active snapshot."""
 
     chunks = []
     verified_ids: set[str] = set()
@@ -20,7 +20,7 @@ def project_result_chunks(
         if not isinstance(document_id, str):
             continue
         record = records_by_id.get(document_id)
-        # 古いindexや破損metadataを現在の資料として扱わない
+        # Exclude stale indexes and corrupt metadata from current results.
         if record is None:
             continue
         if record.document_id not in verified_ids:

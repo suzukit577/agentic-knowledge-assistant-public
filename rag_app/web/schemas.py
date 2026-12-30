@@ -1,4 +1,4 @@
-"""画面へ公開するFastAPIのリクエスト・レスポンス形式"""
+"""Define FastAPI request and response schemas for the UI."""
 
 from typing import Literal
 
@@ -8,7 +8,7 @@ from rag_app.application import MAX_QUESTION_CHARS
 
 
 class TurnCreateRequest(BaseModel):
-    """作成するturnの質問だけを受け付け、未知fieldは拒否する"""
+    """Accept only a question when creating a turn and reject unknown fields."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -23,9 +23,9 @@ class TurnCreateRequest(BaseModel):
         return value
 
 
-# 以下はHTTPへ出してよいfieldのallowlistでもある。内部traceや実pathを追加しない
+# These fields also define the HTTP allowlist. Keep internal traces and real paths out.
 class SourceResponse(BaseModel):
-    """絶対pathを除いた、回答根拠の公開用参照情報"""
+    """Public evidence reference without absolute paths."""
 
     document_id: str
     title: str
@@ -35,7 +35,7 @@ class SourceResponse(BaseModel):
 
 
 class EventResponse(BaseModel):
-    """raw tool入出力を含まない、公開用の実行概要event"""
+    """Public activity summary without raw tool inputs or outputs."""
 
     stage: Literal[
         "context",
@@ -52,7 +52,7 @@ class EventResponse(BaseModel):
 
 
 class TurnResponse(BaseModel):
-    """質問と安全化済み回答を持つturn resourceの公開DTO"""
+    """Public turn containing a question and sanitized answer."""
 
     conversation_id: str
     turn_id: str
@@ -76,7 +76,7 @@ class TurnResponse(BaseModel):
 
 
 class ConversationSummaryResponse(BaseModel):
-    """本文を含まない会話一覧向けsummary"""
+    """Conversation list entry without message bodies."""
 
     conversation_id: str
     title: str
@@ -87,19 +87,19 @@ class ConversationSummaryResponse(BaseModel):
 
 
 class ConversationDetailResponse(ConversationSummaryResponse):
-    """会話summaryと保存済みturnを返す詳細DTO"""
+    """Conversation details with a summary and stored turns."""
 
     turns: list[TurnResponse]
 
 
 class ConversationListResponse(BaseModel):
-    """更新日時順の会話summary一覧"""
+    """Conversation summaries ordered by update time."""
 
     conversations: list[ConversationSummaryResponse]
 
 
 class DocumentResponse(BaseModel):
-    """原本pathや本文を含まない資料catalogの公開項目"""
+    """Public catalog fields without source paths or text."""
 
     document_id: str
     title: str
@@ -125,7 +125,7 @@ class DocumentResponse(BaseModel):
 
 
 class DocumentListResponse(BaseModel):
-    """filter・pagination情報を含む資料catalog応答"""
+    """Catalog response including filters and pagination."""
 
     items: list[DocumentResponse]
     total: int
@@ -135,7 +135,7 @@ class DocumentListResponse(BaseModel):
 
 
 class HealthResponse(BaseModel):
-    """起動時依存が利用可能な場合だけ返すready応答"""
+    """Readiness response available only when startup dependencies are ready."""
 
     status: Literal["ready"]
     model: str
@@ -147,7 +147,7 @@ class HealthResponse(BaseModel):
 
 
 class ErrorResponse(BaseModel):
-    """内部例外を露出しない共通error envelope"""
+    """Shared error envelope that hides internal exceptions."""
 
     request_id: str
     code: Literal[

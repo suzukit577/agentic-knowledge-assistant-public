@@ -1,4 +1,4 @@
-"""検索結果から回答候補を作り、Verifier後のRouting結果へ確定する"""
+"""Build a candidate from search results and finalize the route after verification."""
 
 from __future__ import annotations
 
@@ -18,7 +18,7 @@ from rag_app.trace import emit_trace
 
 @dataclass(frozen=True)
 class RoutingResult:
-    """1質問の最終回答と採用route"""
+    """Final answer and selected route for one question."""
 
     route: str
     answer: str
@@ -34,7 +34,7 @@ def answer_with_baseline_rag(
     baseline_chain,
     model,
 ) -> RoutingResult:
-    """Plannerが失敗した場合も上位5chunkだけで安全に回答を試みる"""
+    """Attempt an answer from the top five chunks even if planning fails."""
 
     emit_trace("route_selected", route="baseline_rag")
     documents = vector_store.similarity_search(search_query, k=5)
@@ -62,7 +62,7 @@ def answer_with_baseline_rag(
                 {
                     "document_id": document.metadata.get("document_id"),
                     "title": document.metadata.get("title"),
-                    # 同じ文書の複数chunkをVerifierが位置単位で区別できるようにする
+                    # Let the verifier distinguish chunks of one document by location.
                     "locator": source.get("locator"),
                     "content": document.page_content,
                 }
@@ -82,7 +82,7 @@ def answer_with_baseline_rag(
         sources=trace_sources,
     )
     candidate = AgentAnswer(
-        # 箇条書きや表の改行は回答の意味を持つため、前後の空白だけを除く
+        # Trim only surrounding whitespace because line breaks in lists and tables carry meaning.
         answer=answer.replace("\r\n", "\n").replace("\r", "\n").strip(),
         reason=reason,
         evidence=evidence_store.snapshot(),
@@ -106,7 +106,7 @@ def finish_candidate(
     *,
     investigation_started_at: float | None = None,
 ) -> RoutingResult:
-    """検証に失敗した場合は最大1回再調査し、受理した回答だけを返す"""
+    """Allow at most one more investigation after failed verification and return only accepted answers."""
 
     rejection_reasons: list[str] = []
     verified = (
@@ -146,7 +146,7 @@ def finish_candidate(
 
 
 def accepted_result(route: str, answer: AgentAnswer) -> RoutingResult:
-    """受理済み回答をtraceと返却値へ同時に確定する"""
+    """Commit the accepted answer to both the trace and return value."""
 
     emit_trace(
         "answer_finalized",
@@ -166,7 +166,7 @@ def accepted_result(route: str, answer: AgentAnswer) -> RoutingResult:
 
 
 def fallback_result(route: str, reason: str) -> RoutingResult:
-    """根拠不足を推測で埋めず共通の不明回答へ確定する"""
+    """Use the standard unknown answer when evidence is insufficient."""
 
     emit_trace("answer_fallback", route=route, answer=UNKNOWN_ANSWER, reason=reason)
     return RoutingResult(

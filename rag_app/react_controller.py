@@ -1,4 +1,4 @@
-"""ReActの一行動、allowlist、停止条件をmodel出力の外側で強制する"""
+"""Enforce one ReAct action, allowed tools and stopping rules independently of model output."""
 
 from __future__ import annotations
 
@@ -23,7 +23,7 @@ ReasonCode = Literal[
 
 
 class ReActDecision(BaseModel):
-    """自由文commandではなく、実行器が検証できる一つの次行動"""
+    """One next action the executor can validate without interpreting free-form commands."""
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
@@ -35,7 +35,7 @@ class ReActDecision(BaseModel):
 
     @model_validator(mode="after")
     def validate_shape(self) -> ReActDecision:
-        """行動種別と無関係なfieldを混ぜた曖昧な命令を拒否する"""
+        """Reject ambiguous commands that mix fields from different action types."""
 
         if self.decision == "act":
             if (
@@ -60,7 +60,7 @@ class ReActDecision(BaseModel):
 
 
 class ReActController:
-    """Modelの提案を、実在toolとrun budgetの範囲へ制限する"""
+    """Restrict model proposals to existing tools and the remaining run budget."""
 
     def __init__(
         self, allowed_tools: set[str], budget: RunBudget | None = None
@@ -71,10 +71,10 @@ class ReActController:
         self._subqueries: set[str] = set()
 
     def apply(self, decision: ReActDecision) -> None:
-        """実行前にdecisionを登録し、重複または上限超過を停止する"""
+        """Register the decision before execution and stop on duplicates or budget overruns."""
 
         if decision.decision == "act":
-            # Pydanticの検証後でも、最適化時に消えるassertを安全境界に使わない
+            # Use runtime guards even after Pydantic validation because optimization can remove assertions.
             if decision.tool_name is None or decision.arguments is None:
                 raise ValueError("validated act decision is incomplete")
             if decision.tool_name not in self.allowed_tools:
@@ -97,7 +97,7 @@ class ReActController:
 
 
 def _action_fingerprint(tool_name: str, arguments: dict[str, object]) -> str:
-    """Dict順序ではなく、同じ意味のtool呼び出しを同一視する"""
+    """Treat equivalent tool calls as identical regardless of dictionary order."""
 
     serialized = json.dumps(
         {"tool": tool_name, "arguments": arguments},

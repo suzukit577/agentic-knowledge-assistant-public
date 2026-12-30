@@ -1,4 +1,4 @@
-"""会話作成、発言追加、発言取得のREST APIを登録する"""
+"""Register REST routes for creating conversations and adding and retrieving turns."""
 
 import logging
 from typing import Annotated
@@ -36,7 +36,7 @@ _WRITE_ERRORS = {
 
 
 def register_turn_routes(api: FastAPI) -> None:
-    """会話と配下turnを作成・取得するversion付きAPIを登録する"""
+    """Register versioned endpoints for creating and reading conversations and turns."""
 
     @api.post(
         f"{API_PREFIX}/conversations",
@@ -95,7 +95,7 @@ def register_turn_routes(api: FastAPI) -> None:
                 "Conversation history is not ready.",
                 request_id,
             )
-        # DB固有の例外やpathをHTTPへ漏らさないため、このadapterで安全な500へ閉じる
+        # Convert database exceptions to a generic HTTP 500 so paths and internal errors stay private.
         try:
             turn = store.get_turn(
                 conversation_id,
@@ -181,7 +181,7 @@ def _answer_and_store(
             request_id,
         )
     except Exception as error:  # noqa: BLE001
-        # providerの例外本文やローカルpathをHTTP responseへ含めない
+        # Keep provider exception messages and local paths out of HTTP responses.
         LOGGER.error(
             "RAG request failed request_id=%s type=%s",
             request_id,

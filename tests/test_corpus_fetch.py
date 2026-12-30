@@ -1,4 +1,4 @@
-"""公開資料の取得を繰り返せることと、失敗時に元の状態を保てることを検証する"""
+"""Check repeatable public downloads and preservation of the previous state after failures."""
 
 import hashlib
 import json
@@ -56,7 +56,7 @@ class _Opener:
 
 
 class CorpusFetchTest(unittest.TestCase):
-    """失敗した更新が直前のcomplete corpusを壊さないことを固定する"""
+    """Keep the last complete corpus intact after a failed update."""
 
     def setUp(self) -> None:
         self.temporary_directory = TemporaryDirectory()
@@ -163,7 +163,7 @@ class CorpusFetchTest(unittest.TestCase):
     def test_rejects_unofficial_destination_before_building_redirect_request(
         self,
     ) -> None:
-        """公式ホスト以外へ転送要求を作る前に拒否する"""
+        """Reject redirects outside the official host before creating a request."""
         handler = _OfficialRedirectHandler()
         request = Request("https://www.digital.go.jp/assets/ds-100.pdf")
         with patch.object(HTTPRedirectHandler, "redirect_request") as redirect:

@@ -1,4 +1,4 @@
-"""回答検証が、根拠外の修正と未確認の「該当なし」を拒否することを検証する"""
+"""Reject unsupported revisions and unverified claims of absence."""
 
 import json
 import unittest
@@ -8,7 +8,7 @@ from rag_app.agents.verifier import VerifierVerdict, verify_answer
 
 
 class AnswerVerifierTest(unittest.TestCase):
-    """Verifierは検索せず、提示済みevidenceだけを判定する"""
+    """Evaluate only supplied evidence without additional searches."""
 
     def test_revises_answer_once_using_only_evidence(self) -> None:
         model = FakeVerifierModel("revised", "申請前", "表記を修正")
@@ -46,7 +46,7 @@ class AnswerVerifierTest(unittest.TestCase):
         self.assertIsNone(verify_answer("いつ確認しますか", candidate, model))
 
     def test_accepts_natural_revision_without_new_concrete_terms(self) -> None:
-        """同じ固有語を使う文章整理は、完全一致でなくても受理する"""
+        """Allow paraphrases retaining the same specific terms without requiring exact text."""
 
         model = FakeVerifierModel(
             "revised",
@@ -116,7 +116,7 @@ class AnswerVerifierTest(unittest.TestCase):
         )
 
     def test_leading_unknown_answer_requires_complete_search(self) -> None:
-        """検索範囲が不完全な「わかりません」を回答済みにしない"""
+        """Keep an abstention unresolved if search coverage was incomplete."""
 
         candidate = AgentAnswer(
             "わかりません。取得できた検索結果では確認できませんでした。",
@@ -136,7 +136,7 @@ class AnswerVerifierTest(unittest.TestCase):
         )
 
     def test_english_absence_needs_the_same_complete_search(self) -> None:
-        """英語でも上限で打ち切られた検索を不存在の根拠にしない"""
+        """Reject English claims of absence based on truncated searches."""
 
         for text in (
             "No matches found.",
@@ -303,7 +303,7 @@ class AnswerVerifierTest(unittest.TestCase):
 
 
 class _StructuredVerifier:
-    """Verifier responseだけを返すmodel fake"""
+    """Simulate a model returning just the verifier response."""
 
     def __init__(self, owner) -> None:
         self.owner = owner
@@ -336,7 +336,7 @@ class _StructuredVerifier:
 
 
 class FakeVerifierModel:
-    """Structured output境界を通るVerifier model fake"""
+    """Simulate the verifier through the structured output interface."""
 
     def __init__(self, status: str, answer: str, reason: str) -> None:
         self.status = status
@@ -352,7 +352,7 @@ class FakeVerifierModel:
 
 
 class InvalidVerifierModel:
-    """Schemaに合わないprovider応答を返す"""
+    """Return a provider response that violates the schema."""
 
     def with_structured_output(self, schema, **kwargs):
         del schema, kwargs
@@ -364,7 +364,7 @@ class InvalidVerifierModel:
 
 
 class ModelThatMustNotBeCalled:
-    """決定的判定でmodel callがないことを検出する"""
+    """Detect unexpected model calls during deterministic decisions."""
 
     def invoke(self, messages):
         raise AssertionError("model must not be called")

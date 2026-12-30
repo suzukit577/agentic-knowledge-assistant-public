@@ -1,4 +1,4 @@
-"""内容を確認したZIPを、件数と容量の上限内で安全に展開する"""
+"""Extract validated ZIP contents within file count and size limits."""
 
 import hashlib
 import stat
@@ -10,12 +10,12 @@ from rag_app.corpus_manifest_models import ArchivePolicy
 
 
 class UnsafeArchiveError(ValueError):
-    """Archiveがpathまたはresourceの安全条件を満たさないことを表す"""
+    """An archive violates path or resource constraints."""
 
 
 @dataclass(frozen=True)
 class ExtractedFile:
-    """Receiptへ保存する展開fileの相対pathと完全性情報"""
+    """Relative path and integrity metadata for an extracted file in the receipt."""
 
     relative_path: Path
     size: int
@@ -27,7 +27,7 @@ def extract_archive(
     destination: Path,
     policy: ArchivePolicy,
 ) -> tuple[ExtractedFile, ...]:
-    """全memberを検証してからregular fileだけを展開する"""
+    """Validate all entries before extracting regular files."""
 
     try:
         with ZipFile(archive_path) as archive:
@@ -111,7 +111,7 @@ def _extract_member(
     with archive.open(member) as source, output.open("xb") as target:
         while chunk := source.read(1024 * 1024):
             written += len(chunk)
-            # Headerを偽ったarchiveでも展開時上限を超えた時点で停止する
+            # Enforce extraction limits on actual bytes even when archive headers are inaccurate.
             if written > policy.max_member_bytes or written > member.file_size:
                 raise UnsafeArchiveError("archive_member_size_mismatch")
             digest.update(chunk)

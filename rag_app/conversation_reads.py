@@ -1,4 +1,4 @@
-"""会話の概要と発言を、同じ資料の版に限定して読み出す"""
+"""Read conversation summaries and turns only for the same document version."""
 
 from rag_app.conversation_codec import (
     require_positive_integer as _require_positive_integer,
@@ -20,14 +20,14 @@ from rag_app.conversation_models import (
 
 
 class ConversationReadMixin:
-    """公開DTOへ変換できる安全化済みrowだけを返す"""
+    """Return only sanitized rows suitable for conversion to public responses."""
 
     def list_conversations(
         self,
         limit: int = 50,
         snapshot_id: str | None = None,
     ) -> tuple[ConversationSummary, ...]:
-        """更新が新しい順に会話概要を返す"""
+        """List conversation summaries from most recently updated to oldest."""
 
         _require_positive_integer(limit, "limit")
         with self._connection() as connection:
@@ -58,13 +58,13 @@ class ConversationReadMixin:
         turn_limit: int = 200,
         snapshot_id: str | None = None,
     ) -> ConversationDetail | None:
-        """指定会話を古いturn順に返す。見つからない場合はNone"""
+        """Return a conversation in chronological order or None when it is missing."""
 
         resolved_id = _require_text(conversation_id, "conversation_id")
         _require_positive_integer(turn_limit, "turn_limit")
         with self._connection() as connection:
-            # summaryとturnを同じread transactionで読み、並行追記や削除が
-            # あってもturn_countと本文を同一snapshotに揃える
+            # Read the summary and turns in one transaction so concurrent writes or deletions
+            # cannot make turn_count and the returned text refer to different snapshots.
             connection.execute("BEGIN")
             try:
                 conversation = connection.execute(
@@ -151,7 +151,7 @@ class ConversationReadMixin:
         turn_id: str,
         snapshot_id: str | None = None,
     ) -> StoredTurn | None:
-        """会話とturnの両IDが一致する保存済みturnを返す"""
+        """Look up a saved turn by both conversation ID and turn ID."""
 
         resolved_conversation_id = _require_text(conversation_id, "conversation_id")
         resolved_turn_id = _require_text(turn_id, "turn_id")
@@ -183,5 +183,5 @@ class ConversationReadMixin:
                     snapshot_id,
                 ),
             ).fetchone()
-        # turn IDだけで検索せず、別会話のresource存在を推測できないようにする
+        # Scope lookups to the conversation to avoid revealing turns from another conversation.
         return None if row is None else _turn_from_row(row)

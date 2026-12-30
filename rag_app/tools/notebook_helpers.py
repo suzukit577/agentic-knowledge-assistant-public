@@ -1,4 +1,4 @@
-"""Notebookに保存済みのデータを抽出し、安全な形へ整える"""
+"""Extract and sanitize data saved in notebooks."""
 
 import base64
 import re
@@ -7,7 +7,7 @@ from io import BytesIO
 
 from PIL import Image
 
-# 保存済み出力内のローカルpathはproviderへ送る前に伏せる
+# Redact local paths in stored output before sending it to the provider.
 
 
 def _source_text(cell: dict) -> str:
@@ -76,7 +76,7 @@ def _sanitize_saved_text(text: str) -> str:
 def _tool_result(operation) -> dict:
     try:
         return operation()
-    # Notebook/Pillowの例外型をtool境界で安定形式へ変換する
+    # Map notebook and Pillow exceptions to stable tool errors.
     except Exception as error:  # noqa: BLE001
         return {"ok": False, "error": str(error)}
 

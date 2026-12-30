@@ -1,4 +1,4 @@
-"""表計算ファイルの処理で共有する、安全な値変換を提供する"""
+"""Share safe value conversions for spreadsheets."""
 
 import math
 import re
@@ -14,7 +14,7 @@ def _is_total_label(value: object) -> bool:
 
 
 def _json_value(value):
-    # ProviderへNaNやNumPy固有型を渡すとJSON契約が崩れるため、境界で標準型へ閉じ込める
+    # Normalize values for JSON before sending to the provider to exclude NaN and NumPy-specific types.
     if value is None or isinstance(value, (str, int, bool)):
         return value
     if isinstance(value, float):
@@ -39,5 +39,5 @@ def _as_date(value) -> date | None:
 
 
 def _normalize(value: str) -> str:
-    # macOS由来のUnicode表記差を吸収し、同じ資料名を別物として扱わない
+    # Normalize Unicode so macOS spelling variants refer to the same document.
     return unicodedata.normalize("NFKC", value)

@@ -1,4 +1,4 @@
-"""公開資料マニフェストの許可項目と完全性の制約を検証する"""
+"""Check public manifest fields and integrity constraints."""
 
 import json
 import unittest
@@ -41,7 +41,7 @@ def _manifest() -> dict[str, object]:
 
 
 class CorpusManifestTest(unittest.TestCase):
-    """Manifestの未知fieldと曖昧な取得条件を拒否する"""
+    """Reject unknown fields and ambiguous acquisition conditions."""
 
     def setUp(self) -> None:
         self.temporary_directory = TemporaryDirectory()

@@ -1,4 +1,4 @@
-"""公開資料で使う評価質問と実行結果の形式を厳格に定義する"""
+"""Define strict formats for public corpus questions and evaluation results."""
 
 from typing import Literal
 
@@ -15,7 +15,7 @@ ExpectedBehavior = Literal["answer", "fallback", "clarify"]
 
 
 class EvaluationCase(BaseModel):
-    """Productionから独立した1件の代表質問"""
+    """One representative question independent of production."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -37,7 +37,7 @@ class EvaluationCase(BaseModel):
 
 
 class EvaluationSuite(BaseModel):
-    """同じcorpus versionで実行するcase集合"""
+    """Cases evaluated against the same corpus version."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -57,7 +57,7 @@ class EvaluationSuite(BaseModel):
 
 
 class EvaluationSource(BaseModel):
-    """評価結果へ保存してよい公開source"""
+    """Public source eligible for storage in evaluation results."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -69,7 +69,7 @@ class EvaluationSource(BaseModel):
 
 
 class CaseResult(BaseModel):
-    """回答、fallback、失敗を必ず明示するcase結果"""
+    """Case result with explicit answer, fallback or failure status."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -88,7 +88,7 @@ class CaseResult(BaseModel):
 
 
 class EvaluationRun(BaseModel):
-    """比較条件を欠落させない評価実行記録"""
+    """Evaluation record retaining the conditions needed for comparison."""
 
     model_config = ConfigDict(extra="forbid")
 

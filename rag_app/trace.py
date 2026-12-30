@@ -1,4 +1,4 @@
-"""Agent実行を秘密情報なしのJSON Linesへ記録する"""
+"""Record agent runs as JSON Lines with sensitive details filtered out."""
 
 from __future__ import annotations
 
@@ -22,7 +22,7 @@ __all__ = [
 
 
 class TraceWriter:
-    """指定時だけtrace fileを開き、質問単位のcontextを提供する"""
+    """Open a trace file only on request and scope the context to each question."""
 
     def __init__(self, path: Path | None):
         self.path = path
@@ -41,7 +41,7 @@ class TraceWriter:
 
     @contextmanager
     def question(self, question_index: object) -> Iterator[None]:
-        """このcontext内のeventへ質問indexを付ける"""
+        """Attach a question index to events within this context."""
 
         token = _CURRENT_TRACE.set((self, question_index))
         try:
@@ -58,7 +58,7 @@ class TraceWriter:
 
 
 class TraceCollector:
-    """質問単位のtraceをmemoryへ保持するWeb用collector"""
+    """Collect web traces in memory per question."""
 
     def __init__(self, on_record: Callable[[dict], None] | None = None) -> None:
         self.records: list[dict] = []
@@ -66,7 +66,7 @@ class TraceCollector:
 
     @contextmanager
     def question(self, question_index: object) -> Iterator[None]:
-        """このcontext内のeventを、このcollectorだけへ記録する"""
+        """Route events in this context to this collector alone."""
 
         token = _CURRENT_TRACE.set((self, question_index))
         try:
@@ -75,16 +75,16 @@ class TraceCollector:
             _CURRENT_TRACE.reset(token)
 
     def write(self, question_index: object, event: str, payload: dict) -> None:
-        """既存file traceと同じsanitize規則でeventを記録する"""
+        """Apply the same sanitization rules as file tracing when recording events."""
 
         record = make_record(question_index, event, payload)
         self.records.append(record)
         if self._on_record is not None:
-            # Streaming時もsanitize後のrecordだけを次の公開境界へ渡す
+            # Forward only sanitized records to the next public boundary during streaming.
             self._on_record(record)
 
 
-# ContextVarでrequest境界を保ち、並行処理時に別利用者のtraceを混ぜない
+# Use ContextVar to keep traces isolated across concurrent requests.
 _CURRENT_TRACE: ContextVar[tuple[TraceWriter | TraceCollector, object] | None] = (
     ContextVar(
         "agent_trace",
@@ -94,7 +94,7 @@ _CURRENT_TRACE: ContextVar[tuple[TraceWriter | TraceCollector, object] | None] =
 
 
 def emit_trace(event: str, **payload) -> None:
-    """有効な質問traceがあればeventを追記する"""
+    """Append the event to the active question trace if one exists."""
 
     current = _CURRENT_TRACE.get()
     if current is None:

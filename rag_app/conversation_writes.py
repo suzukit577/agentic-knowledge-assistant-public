@@ -1,4 +1,4 @@
-"""回答の一括保存、会話削除、保存期限を過ぎた会話の削除を行う"""
+"""Save answers atomically and delete selected or expired conversations."""
 
 import logging
 import sqlite3
@@ -42,7 +42,7 @@ LOGGER = logging.getLogger(__name__)
 
 
 class ConversationWriteMixin:
-    """LLM実行中はtransactionを持たず、成功結果だけを短く保存する"""
+    """Keep transactions short and write only successful results after model execution."""
 
     def append_turn(
         self,
@@ -50,7 +50,7 @@ class ConversationWriteMixin:
         question: str,
         answer: AnswerForStorage,
     ) -> StoredTurn:
-        """回答成功後の1往復を、会話作成または更新と同じtransactionで保存する"""
+        """Save a successful exchange in the same transaction that creates or updates its conversation."""
 
         normalized_question = _require_text(question, "question")
         standalone_question = _require_text(
@@ -97,8 +97,8 @@ class ConversationWriteMixin:
         with self._connection() as connection:
             connection.execute("BEGIN IMMEDIATE")
             try:
-                # write lock取得後に採時し、並行追記でupdated_atが古い時刻へ
-                # 巻き戻るのを防ぐ
+                # Read the clock after acquiring the write lock so concurrent appends
+                # cannot move updated_at backwards.
                 created_at = _utc_now_text()
                 if conversation_id is None:
                     connection.execute(
@@ -123,7 +123,7 @@ class ConversationWriteMixin:
                     if exists is None:
                         raise ConversationNotFoundError(resolved_conversation_id)
                     if exists["snapshot_id"] != snapshot_id:
-                        # 過去snapshotの会話を現在の回答根拠と混在させない
+                        # Keep conversations from older snapshots separate from current answer evidence.
                         raise ConversationNotFoundError(resolved_conversation_id)
 
                 connection.execute(
@@ -195,7 +195,7 @@ class ConversationWriteMixin:
         *,
         snapshot_id: str | None = None,
     ) -> bool:
-        """会話と配下turnを削除し、存在していたかを返す"""
+        """Delete a conversation and its turns and report whether it existed."""
 
         resolved_id = _require_text(conversation_id, "conversation_id")
         with self._connection() as connection:
@@ -218,7 +218,7 @@ class ConversationWriteMixin:
         return cursor.rowcount > 0
 
     def prune_expired(self) -> int:
-        """最終更新が保持期間より古い会話を削除し、削除件数を返す"""
+        """Delete conversations older than the retention period and return the count."""
 
         if self.retention_days == 0:
             return 0
@@ -241,12 +241,12 @@ class ConversationWriteMixin:
 
 
 def _truncate_wal(connection) -> None:
-    """削除済み本文を通常運用のWALへ長く残さない"""
+    """Limit how long deleted text remains in the WAL during normal operation."""
 
     try:
         row = connection.execute("PRAGMA wal_checkpoint(TRUNCATE)").fetchone()
     except sqlite3.Error:
-        # Deleteはcommit済みなので、checkpoint障害で成功応答を失わせない
+        # The deletion has committed. A checkpoint failure must preserve its success response.
         LOGGER.warning("Conversation WAL checkpoint failed")
         return
     if row is None:
@@ -254,5 +254,5 @@ def _truncate_wal(connection) -> None:
         return
     busy, _log_frames, _checkpointed_frames = row
     if busy:
-        # Delete自体はcommit済みなので失敗へ変えず、固定情報だけを運用logへ残す
+        # Report the committed deletion as successful and log only a fixed diagnostic.
         LOGGER.warning("Conversation WAL checkpoint remained busy")
