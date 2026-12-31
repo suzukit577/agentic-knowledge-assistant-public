@@ -230,6 +230,16 @@ uv run python scripts/evaluate_public_corpus.py
 
 The JSON results go to `evals/public-corpus/retrieval-runs/` and `evals/public-corpus/runs/`, both outside Git. See the [evaluation instructions](../../evals/public-corpus/README.md) for question definitions, grading criteria and baseline update rules.
 
+## Check the denominator before comparing runs
+
+`compare_runs` requires matching corpus IDs, corpus versions, snapshot IDs and suite digests. If a case appears in only one run, the comparison reports it as `unavailable` in either direction. Both comparison and aggregation reject duplicate result IDs. A run with an incomplete case set cannot supply the suite summary.
+
+When calling `summarize_run`, pass the SHA-256 digest of the original suite file as the required keyword argument `suite_sha256`. The CLI derives it from the same bytes it parses. A failed case counts as a miss on the expected behavior and every planned criterion. For example, suppose each case has two criteria and one behavior check. If one case passes every check and another fails to run, the pass rate is 3/6. If a case has the same score in both runs but its outcome or individual check results differ, `compare_runs` reports `changed`. Cases missing from both runs are visible only when checking against the suite.
+
+When you specify `--output`, the CLI reports a path relative to the repository for files inside it and only the filename for files elsewhere.
+
+Run `uv run --locked python -m unittest discover -s tests -p test_evaluation_report.py` to reproduce the checks. These checks protect the evaluation counts. They do not establish that a cited passage supports a claim.
+
 ## Limits on interpretation
 
 - These regression checks cover a small, fixed set. Accuracy on unseen questions remains unknown.

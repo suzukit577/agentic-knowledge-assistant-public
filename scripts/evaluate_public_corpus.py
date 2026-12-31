@@ -51,6 +51,7 @@ def main(argv: list[str] | None = None) -> int:
     arguments = _parse_arguments(argv)
     suite_content = arguments.cases.read_bytes()
     suite = EvaluationSuite.model_validate_json(suite_content)
+    suite_sha256 = hashlib.sha256(suite_content).hexdigest()
     manifest = load_registered_manifest(DEMO_CORPUS)
     try:
         validate_suite_target(suite, manifest)
@@ -91,17 +92,20 @@ def main(argv: list[str] | None = None) -> int:
         ),
         temperature=0,
         prompt_sha256=_prompt_sha256(),
-        suite_sha256=hashlib.sha256(suite_content).hexdigest(),
+        suite_sha256=suite_sha256,
         started_at=started_at,
         finished_at=_utc_now(),
         results=results,
     )
     output = arguments.output or DEFAULT_RUNS / f"{run.run_id}.json"
     write_run(output, run)
+    saved_path = output.resolve()
     summary = {
-        "output": str(output.relative_to(ROOT)),
+        "output": str(saved_path.relative_to(ROOT))
+        if saved_path.is_relative_to(ROOT)
+        else output.name,
         "snapshot_id": run.snapshot_id,
-        **summarize_run(suite, run),
+        **summarize_run(suite, run, suite_sha256=suite_sha256),
     }
     print(json.dumps(summary, ensure_ascii=False))
     return 0 if summary["quality_failure_count"] == 0 else 1
