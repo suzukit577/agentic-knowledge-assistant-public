@@ -69,8 +69,16 @@ def write_run(path: Path, run: EvaluationRun) -> None:
     temporary.replace(path)
 
 
+def _results_by_id(run: EvaluationRun) -> dict[str, CaseResult]:
+    """Require one observation per case before comparing or counting results."""
+    indexed = {result.case_id: result for result in run.results}
+    if len(indexed) != len(run.results):
+        raise ValueError("Duplicate case ID in evaluation results")
+    return indexed
+
+
 def compare_runs(baseline: EvaluationRun, candidate: EvaluationRun) -> dict[str, str]:
-    """Return case-level changes only for runs using the same snapshot."""
+    """Compare one suite and snapshot, marking cases absent on either side as unavailable."""
 
     if (
         baseline.corpus_id != candidate.corpus_id
@@ -78,30 +86,65 @@ def compare_runs(baseline: EvaluationRun, candidate: EvaluationRun) -> dict[str,
         or baseline.snapshot_id != candidate.snapshot_id
     ):
         raise ValueError("異なるsnapshotの評価結果は比較できません")
-    baseline_results = {result.case_id: result for result in baseline.results}
-    changes: dict[str, str] = {}
-    for result in candidate.results:
+    if baseline.suite_sha256 != candidate.suite_sha256:
+        raise ValueError("Cannot compare different evaluation suites")
+    baseline_results = _results_by_id(baseline)
+    candidate_results = _results_by_id(candidate)
+    changes = {
+        case_id: "unavailable"
+        for case_id in baseline_results
+        if case_id not in candidate_results
+    }
+    for result in candidate_results.values():
         previous = baseline_results.get(result.case_id)
         if previous is None:
             changes[result.case_id] = "unavailable"
         elif (
-            previous.behavior_matches == result.behavior_matches
+            previous.status == result.status
+            and previous.behavior_matches == result.behavior_matches
             and previous.criteria_results == result.criteria_results
         ):
             changes[result.case_id] = "unchanged"
         elif _score(result) > _score(previous):
             changes[result.case_id] = "improved"
-        else:
+        elif _score(result) < _score(previous):
             changes[result.case_id] = "regressed"
+        else:
+            changes[result.case_id] = "changed"
     return changes
 
 
-def summarize_run(suite: EvaluationSuite, run: EvaluationRun) -> dict[str, int | float]:
+def summarize_run(
+    suite: EvaluationSuite, run: EvaluationRun, *, suite_sha256: str
+) -> dict[str, int | float]:
     """Summarize safety and usefulness separately by expected behavior and criterion."""
 
     cases = {case.case_id: case for case in suite.cases}
-    if set(cases) != {result.case_id for result in run.results}:
+    if cases.keys() != _results_by_id(run).keys():
         raise ValueError("評価caseとrun resultが一致しません")
+    if (
+        suite_sha256 != run.suite_sha256
+        or suite.corpus_id != run.corpus_id
+        or suite.corpus_version != run.corpus_version
+    ):
+        raise ValueError("Evaluation suite does not match this run")
+
+    checks: list[bool] = []
+    for result in run.results:
+        case = cases[result.case_id]
+        if result.behavior_matches != (result.status == case.expected_behavior):
+            raise ValueError("Result behavior does not match the evaluation suite")
+        checks.append(result.behavior_matches)
+        if result.status == "failure":
+            if result.criteria_results:
+                raise ValueError("Failed cases cannot include criterion results")
+            # A failed attempt still consumes every check planned for this case.
+            checks.extend([False] * len(case.criteria))
+        elif len(result.criteria_results) != len(case.criteria):
+            raise ValueError("Criterion count does not match the evaluation suite")
+        else:
+            checks.extend(result.criteria_results)
+
     answerable = [
         result
         for result in run.results
@@ -111,11 +154,6 @@ def summarize_run(suite: EvaluationSuite, run: EvaluationRun) -> dict[str, int |
         result
         for result in run.results
         if cases[result.case_id].expected_behavior == "fallback"
-    ]
-    checks = [
-        value
-        for result in run.results
-        for value in (result.behavior_matches, *result.criteria_results)
     ]
     quality_failures = [
         result
